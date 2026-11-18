@@ -1,10 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <rect width="256" height="256" rx="52" fill="#0f1a14"/>
-  <rect x="6" y="6" width="244" height="244" rx="47" fill="none" stroke="#1f3a2e" stroke-width="4"/>
-  <g fill="none" stroke="#3ddc84" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="128" cy="128" r="92" stroke-width="10"/>
-    <path d="M128 14V44M128 212V242M14 128H44M212 128H242" stroke-width="10"/>
-    <path d="M128 66 L176 84 V132 C176 160 152 180 128 191 C104 180 80 160 80 132 V84 Z" fill="#3ddc84" fill-opacity="0.18" stroke-width="10"/>
-    <path d="M106 128 L123 146 L153 108" stroke-width="14"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img"><title>Security Agent</title><rect width="256" height="256" rx="52" fill="#0f1a14"/><rect x="6" y="6" width="244" height="244" rx="47" fill="none" stroke="#1f3a2e" stroke-width="4"/><path d="M203.93 87.63A86 86 0 1 1 168.37 52.07" stroke="#3ddc84" stroke-width="14" fill="none"/><circle cx="188.81" cy="67.19" r="13" fill="#3ddc84"/><path d="M163.08 75.91A42 42 0 1 0 128 141A19 19 0 1 1 109.69 165.08L90.26 184.51A45 45 0 1 0 128 115A16 16 0 1 1 143.59 95.4Z" fill="#3ddc84"/></svg>

@@ -1,0 +1,37 @@
+{
+  "brand": "Security Agent",
+  "tagline": "Local security scanner. Nothing leaves your machine.",
+  "brief": "A Windows desktop app that runs 26 open-source security tools locally and issues an inspection certificate with one ordered fix list. The mark should feel like an official seal, precise and calm, and it should not use the shield-and-padlock clichés.",
+  "adjectives": ["certified", "precise", "local", "calm"],
+  "criteria": "Success: reads as an inspection seal and a live scan at once, stays clear at 16 px with the small cut, works in one colour, and uses the app's own greens.",
+  "industry": "software",
+  "mockups": ["readme", "favicon-tab", "website", "terminal", "sticker", "social"],
+  "nav": ["Tools", "Scans", "Certificate"],
+  "brand_color": "#3ddc84",
+  "tile_color": "#0f1a14",
+  "greyscale": false,
+  "designer": "Security Agent",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Scope Seal",
+      "symbol": "../symbol/symbol-bezel.svg",
+      "lockup": "../lockups/horizontal-on-light.svg",
+      "symbol_on_tile": "../symbol/symbol-green.svg",
+      "lockup_on_dark": "../lockups/horizontal-on-dark.svg",
+      "idea": "An inspection seal read off a radar scope: the S is two scan arcs, and the ping sits in the sweep gap.",
+      "rationale": [
+        "The tick bezel and seal ring echo the inspection certificate the app issues",
+        "A custom S with both ends cut parallel to the sweep, so it is not a stock font",
+        "The ping in the gap is the finding: one memorable detail",
+        "A small cut without ticks keeps it clear at 16 px"
+      ]
+    }
+  ],
+  "recommendation": "Scope Seal: Signal Green on Scope Black for the app and the dark docs, Bezel Green on Certificate Stock for light pages.",
+  "next_steps": [
+    "Swap packaging/icon.svg, packaging/icon.ico and ui/public/favicon.svg for the new marks",
+    "Use the horizontal lockup in the README header and the poster",
+    "Run a trademark search before any public release"
+  ]
+}

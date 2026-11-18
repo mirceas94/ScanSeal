@@ -90,7 +90,12 @@ function ToolRow({
             Remove
           </Button>
         )}
-        {t.installed && !t.removable && <span className="ml-auto text-label text-mute">Installed by you: the app does not remove it</span>}
+        {!t.installed && what !== "" && (
+          <Button variant="secondary" size="sm" className="ml-auto" onClick={() => onInstall(t)} disabled={busy}>
+            <Download aria-hidden="true" />
+            {t.venv_broken ? "Repair" : what === "java" ? "Install Java" : "Install"}
+          </Button>
+        )}
       </div>
       {t.purpose && <p className="max-w-[65ch] text-label text-mute">{t.purpose}</p>}
       {t.installed && (latest?.outdated === true || latest?.pinned_newer === true) && (
@@ -113,30 +118,13 @@ function ToolRow({
           )}
         </div>
       )}
-      {!t.installed && t.venv_broken && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <p className="min-w-0 flex-[1_1_16rem] text-label">Its Python was removed. Repair builds its Python environment again.</p>
-          {what && (
-            <Button variant="secondary" size="sm" onClick={() => onInstall(t)} disabled={busy}>
-              <Download aria-hidden="true" />
-              Repair
-            </Button>
-          )}
-        </div>
-      )}
+      {!t.installed && t.venv_broken && <p className="text-label">Its Python was removed. Repair builds its Python environment again.</p>}
       {!t.installed && !t.venv_broken && cmd && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <p className="min-w-0 flex-[1_1_16rem] text-label">
-            {t.hint.command ? "Install: " : "Get it: "}
-            <code className="[overflow-wrap:anywhere]">{cmd}</code>
-          </p>
-          {what && (
-            <Button variant="secondary" size="sm" onClick={() => onInstall(t)} disabled={busy}>
-              <Download aria-hidden="true" />
-              {what === "java" ? "Install Java" : "Install"}
-            </Button>
-          )}
-        </div>
+        // the exact command is also shown in the confirmation before anything runs; here it stays one click away, not a wall of text
+        <details className="text-label">
+          <summary className="w-fit cursor-pointer text-mute">{what ? "Show what Install runs" : "How to get it"}</summary>
+          <code className="mt-1 block [overflow-wrap:anywhere]">{cmd}</code>
+        </details>
       )}
       {!t.installed && !t.venv_broken && !cmd && <p className="text-label text-mute">Install it with your system's package manager, then press Check again.</p>}
       {mine && install.state === "running" && (
@@ -465,7 +453,7 @@ export default function Tools() {
           </Button>
         </div>
         <p className="max-w-[65ch] text-label text-mute">
-          Check for updates asks api.github.com and pypi.org for each tool's latest release. It sends only the tool's public name, nothing about you or this computer. Nothing is updated until you press Update, which runs the command shown, and not during a scan.
+          Check for updates asks api.github.com and pypi.org for each tool's latest release. It sends only the tool's public name, nothing about you or this computer. Nothing is updated until you press Update, which runs the command shown, and not during a scan. A tool without a Remove button was installed by you, so the app leaves it alone.
         </p>
         {updatable.length > 1 && (
           <div>
@@ -530,11 +518,12 @@ export default function Tools() {
           <DatabaseSection />
           <ExploitDataSection />
         </div>
-        <div className="grid items-start gap-6 xl:grid-cols-2">
+        <div className="gap-x-6 xl:columns-2">
         {sections.map((g) => {
           const open = !collapsed.has(g.key)
           return (
-            <section key={g.key} aria-label={g.title} className="grid gap-2">
+            // columns, not grid rows: sections of different height pack together instead of leaving holes
+            <section key={g.key} aria-label={g.title} className="mb-6 grid gap-2 break-inside-avoid">
               <h2 className="caps">
                 <button type="button" className="flex items-center gap-2 rounded-sm" aria-expanded={open} aria-controls={`tools-${g.key}`} onClick={() => toggleSection(g.key)}>
                   <ChevronRight aria-hidden="true" className={`size-4 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
