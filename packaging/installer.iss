@@ -12,7 +12,7 @@
 ; Silent install: SecurityAgent-Setup.exe /VERYSILENT /COMPONENTS="app,grp_dependency,grp_dependency\tool_trivy" (a tool needs its group listed too)
 
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.2.0"
 #endif
 
 [Setup]
@@ -23,6 +23,8 @@ AppPublisher=Security Agent
 DefaultDirName={autopf}\SecurityAgent
 DefaultGroupName=Security Agent
 PrivilegesRequired=lowest
+; timestamped log in %TEMP%\Setup Log ... .txt: shows where the install minutes go (plan 10.15)
+SetupLogging=yes
 OutputDir=..\dist
 OutputBaseFilename=SecurityAgent-Setup
 Compression=lzma2
@@ -101,13 +103,11 @@ end;
 
 #include "components_code.pas"
 
+#include "wait_code.pas"
+
 function RunCmd(const Cmd: String): Integer;
-var
-  rc: Integer;
 begin
-  if not Exec(ExpandConstant('{cmd}'), '/C ' + Cmd, '', SW_HIDE, ewWaitUntilTerminated, rc) then
-    rc := -1;
-  Result := rc;
+  Result := WaitRun(Cmd);
 end;
 
 // installed-tools.txt lists only what this installer put on the computer: the uninstaller (plan 8.4) reads it
@@ -128,9 +128,14 @@ function ExecRc(const Exe, Params: String): Integer;
 var
   rc: Integer;
 begin
-  if not Exec(Exe, Params, '', SW_HIDE, ewWaitUntilTerminated, rc) then
-    rc := -1;
-  Result := rc;
+  if IsUninstaller then
+  begin
+    if not Exec(Exe, Params, '', SW_HIDE, ewWaitUntilTerminated, rc) then
+      rc := -1;
+    Result := rc;
+  end
+  else
+    Result := WaitRun('"' + Exe + '" ' + Params);
 end;
 
 // Packages another install brings along (plan 10.11): Temurin 17 is a winget dependency of ZAP, Npcap comes with Nmap,
@@ -173,6 +178,7 @@ end;
 // Java, Python, Git, then the scanners. Each winget install can show its own Windows permission prompt.
 var
   WingetOk: Boolean;
+  JavaDeferred: Boolean;   // no Java yet, ZAP ticked: its Temurin 17 may be enough (EnsureJava)
 
 // Exit codes are small; -2 means "winget is missing": already reported once, so callers add no line of their own.
 function WingetRun(const Cmd: String): Integer;
@@ -272,7 +278,9 @@ begin
 end;
 
 // Java is a prerequisite (ZAP cannot run without it): always checked, installed only when missing or too old.
-procedure EnsureJava;
+// When ZAP is ticked, its winget package brings Temurin 17 as a dependency (VM run 3: two Javas, one extra UAC prompt),
+// so the first call only defers; InstallTools calls again after the tools, and installs Java 21 only if still none.
+procedure EnsureJava(MayDefer: Boolean);
 var
   rc: Integer;
 begin
@@ -281,8 +289,16 @@ begin
   if JavaFound then
   begin
     Log('Java 17 or newer found, left as it is.');
+    JavaDeferred := False;
     Exit;
   end;
+  if MayDefer and WizardIsComponentSelected('grp_dast\tool_zap') then
+  begin
+    Log('No Java 17 or newer yet: ZAP is ticked and brings Temurin 17, so Java is checked again after the tools.');
+    JavaDeferred := True;
+    Exit;
+  end;
+  JavaDeferred := False;
   Log('No Java 17 or newer found: installing ' + JAVA_PKG);
   if not WizardSilent then
     WizardForm.StatusLabel.Caption := 'Installing Java 21 (needed by ZAP, this can take a few minutes)...';
@@ -438,7 +454,7 @@ var
 begin
   EnsureWinget;
   EnsureWebView2;
-  EnsureJava;
+  EnsureJava(True);
   EnsurePython(Py);
   EnsureGit;
   RegisterTools;
@@ -489,6 +505,8 @@ begin
       Log('FAILED ' + Tools[i].Title + ' code ' + IntToStr(rc));
     end;
   end;
+  if JavaDeferred then
+    EnsureJava(False);   // ZAP failed, was already there, or its Java is not found: install Java 21 as before
   RefreshDatabases;
 end;
 
