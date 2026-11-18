@@ -1055,6 +1055,14 @@ begin
     MsgBox('These could not be removed. Remove them in Settings, Apps:' + #13#10#13#10 + UninstallFailed, mbInformation, MB_OK);
 end;
 
+// API keys for AI help sit in the user's Windows Credential Manager (plan 7.2a), not in the data folder. A secret is not
+// history, so they always go (plan 10.14); the app removes only its own SecurityAgent/ai/* entries.
+procedure RemoveAiKeys;
+begin
+  if FileExists(ExpandConstant('{app}\SecurityAgent.exe')) then
+    Log('AI keys removed, exit code ' + IntToStr(ExecRc(ExpandConstant('{app}\SecurityAgent.exe'), '--remove-ai-keys')));
+end;
+
 // The scan history, reports and ZAP's folder live in the user's profile, not in the app folder: kept unless asked.
 procedure RemoveUserData;
 begin
@@ -1073,6 +1081,7 @@ begin
       RemoveToolCache('Checkov');
     RemoveDownloadedToolConfig;
     RemoveInstalledTools;
+    RemoveAiKeys;
     RemoveUserData;
   end;
 end;

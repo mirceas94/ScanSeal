@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { AISection } from "@/components/AISection"
 import { applyTheme, getTheme, onTheme, type Theme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 import { Page } from "@/pages/Placeholder"
@@ -13,7 +14,7 @@ export default function Settings() {
   const [theme, setTheme] = useState<Theme>(getTheme)
   useEffect(() => onTheme(() => setTheme(getTheme())), [])
   return (
-    <Page title="Settings" lead="Theme and the local API.">
+    <Page title="Settings" lead="Theme, AI help and the local API.">
       <div className="grid max-w-xl gap-8">
         <section aria-labelledby="theme" className="sheet grid gap-2 p-5">
           <h2 id="theme" className="caps">
@@ -38,13 +39,15 @@ export default function Settings() {
           <p className="text-label text-mute">System follows the operating system setting.</p>
         </section>
 
+        <AISection />
+
         <section aria-labelledby="api" className="sheet grid gap-2 p-5">
           <h2 id="api" className="caps">
             Local API
           </h2>
           <p className="text-label text-mute">
             The scanner runs on this computer only, at 127.0.0.1, and every request carries a token made for this run. Nothing is sent to any
-            other host. Scan timeouts and tool paths are fixed by the scan profile for now; they are not editable here.
+            other host, except what you send through AI help above. Scan timeouts and tool paths are fixed by the scan profile for now; they are not editable here.
           </p>
         </section>
       </div>
