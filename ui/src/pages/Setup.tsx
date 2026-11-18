@@ -101,7 +101,7 @@ export default function Setup() {
   const chosenCount = plan.install.filter((i) => chosen.has(i.target)).length
   return (
     <Page title="Set up" lead={LEAD}>
-      <div className="grid max-w-3xl gap-6">
+      <div className="grid max-w-3xl gap-6 xl:max-w-5xl">
         {queue ? (
           <section aria-label="Install progress" className="grid gap-2">
             <h2 className="text-title font-bold">{running ? "Installing" : install.state === "done" ? "Done" : "Finished with problems"}</h2>

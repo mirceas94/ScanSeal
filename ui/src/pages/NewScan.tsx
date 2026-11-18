@@ -149,13 +149,14 @@ export default function NewScan() {
   const summary = tools ? toolSummary(tools, form) : null
 
   return (
-    <form onSubmit={submit} className="flex min-h-full w-full max-w-3xl flex-col px-4 pt-6 sm:px-7 sm:pt-7">
+    <form onSubmit={submit} className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-4 pt-6 sm:px-7 sm:pt-7 xl:max-w-7xl">
       <h1 ref={h1} tabIndex={-1} className="text-verdict font-extrabold focus:outline-none">
         New scan
       </h1>
       <p className="mt-1 max-w-[65ch] text-mute">Choose what to scan, how hard, and which tools run. Nothing starts until you confirm.</p>
 
-      <div className="mt-8">
+      <div className="mt-8 xl:grid xl:grid-cols-2 xl:items-start xl:gap-x-8">
+        <div>
         <Section first no={1} title="Target" hint="Scan a running web app, a source folder or a GitHub repository. At least one is needed.">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Web app address" htmlFor="target" error={urlError} hint="For example http://127.0.0.1:8000">
@@ -198,7 +199,9 @@ export default function NewScan() {
             <p className="text-mute">{profileError ? `Profiles could not be loaded: ${profileError}` : "Loading profiles"}</p>
           )}
         </Section>
+        </div>
 
+        <div className="xl:[&>:first-child]:mt-0">
         {staleNote && (
           <p role="status" className="sheet mt-4 max-w-[65ch] p-4 text-label font-bold text-paper">
             {staleNote}{" "}
@@ -310,6 +313,7 @@ export default function NewScan() {
             </div>
           )}
         </Fold>
+        </div>
       </div>
 
       <div className="sticky bottom-0 mt-auto bg-ground pb-5 pt-8">

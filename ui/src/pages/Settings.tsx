@@ -15,8 +15,8 @@ export default function Settings() {
   useEffect(() => onTheme(() => setTheme(getTheme())), [])
   return (
     <Page title="Settings" lead="Theme, AI help and the local API.">
-      <div className="grid max-w-xl gap-8">
-        <section aria-labelledby="theme" className="sheet grid gap-2 p-5">
+      <div className="grid max-w-xl items-start gap-8 xl:max-w-5xl xl:grid-cols-2">
+        <div className="grid gap-8 xl:order-1"><section aria-labelledby="theme" className="sheet grid gap-2 p-5">
           <h2 id="theme" className="caps">
             Theme
           </h2>
@@ -39,8 +39,6 @@ export default function Settings() {
           <p className="text-label text-mute">System follows the operating system setting.</p>
         </section>
 
-        <AISection />
-
         <section aria-labelledby="api" className="sheet grid gap-2 p-5">
           <h2 id="api" className="caps">
             Local API
@@ -50,6 +48,10 @@ export default function Settings() {
             other host, except what you send through AI help above. Scan timeouts and tool paths are fixed by the scan profile for now; they are not editable here.
           </p>
         </section>
+        </div>
+        <div className="xl:order-2">
+          <AISection />
+        </div>
       </div>
     </Page>
   )

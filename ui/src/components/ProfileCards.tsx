@@ -8,7 +8,7 @@ const describe = (label: string) =>
 
 export function ProfileCards({ profiles, value, onChange }: { profiles: ProfileInfo[]; value: string; onChange: (id: string) => void }) {
   return (
-    <div role="radiogroup" aria-label="Scan profile" className="grid gap-3 sm:grid-cols-3">
+    <div role="radiogroup" aria-label="Scan profile" className="@container grid gap-3 @md:grid-cols-3">
       {profiles.map((p) => {
         const selected = p.id === value
         return (

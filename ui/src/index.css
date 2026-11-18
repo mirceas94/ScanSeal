@@ -156,6 +156,10 @@
 
 @layer base {
   html, body, #root { height: 100%; }
+  /* Big screens (plan 10.16): the type is px-sized, so on a 1440p or 4K window it read tiny next to a lot of empty ground.
+     Chromium's zoom scales type, spacing and borders together; the layout breakpoints still follow the real window. */
+  @media (min-width: 2200px) { html { zoom: 1.25; } }
+  @media (min-width: 3000px) { html { zoom: 1.5; } }
   body {
     background: var(--ground);
     color: var(--paper);

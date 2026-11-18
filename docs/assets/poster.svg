@@ -62,7 +62,7 @@
   </g>
   <g font-family="'JetBrains Mono', Consolas, 'Cascadia Mono', Menlo, monospace" letter-spacing="2.2">
     <text x="50" y="304" font-size="11" fill="#a9cdb6" fill-opacity="0.75">TEST CERTIFICATE</text>
-    <text x="50" y="330" font-size="26" font-weight="800" fill="#ffffff" letter-spacing="1">v0.2.0</text>
+    <text x="50" y="330" font-size="26" font-weight="800" fill="#ffffff" letter-spacing="1">v0.2.1</text>
     <line x1="50" y1="352" x2="250" y2="352" stroke="#a9cdb6" stroke-opacity="0.35"/>
     <g font-size="12" font-weight="700" fill="#e8f1ea">
       <text x="50" y="384"><tspan fill="#3ddc84">&#9632;</tspan>  WINDOWS 10 / 11</text>
@@ -82,7 +82,7 @@
 
   <g font-family="'JetBrains Mono', Consolas, 'Cascadia Mono', Menlo, monospace" letter-spacing="3">
     <text x="368" y="82" font-size="12" font-weight="700" fill="#8fa89a">CERTIFICATE OF INSPECTION</text>
-    <text x="640" y="82" font-size="12" fill="#8fa89a" letter-spacing="1.5">No. SA-0.2.0</text>
+    <text x="640" y="82" font-size="12" fill="#8fa89a" letter-spacing="1.5">No. SA-0.2.1</text>
   </g>
   <g font-family="'Public Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
     <text x="366" y="156" font-size="70" font-weight="800" fill="#e8f1ea" letter-spacing="-1.5">Security <tspan fill="#3ddc84">Agent</tspan></text>
