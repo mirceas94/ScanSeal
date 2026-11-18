@@ -13,7 +13,10 @@ from scanners.scan_config import ScanConfig
 from tools.adapters import ADAPTERS, adapters_for
 from tools.adapters.dalfox import DalfoxAdapter
 from tools.adapters.katana import KatanaAdapter, keep_urls
+import tools.adapters.nuclei as nuclei_mod
 from tools.adapters.nuclei import NucleiAdapter
+
+nuclei_mod.has_templates = lambda: True     # CI has no ~/nuclei-templates; these checks are about the command line
 from tools.adapters.sqlmap import SqlmapAdapter
 from tools.registry import BY_NAME, DOWNLOADS
 

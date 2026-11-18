@@ -37,7 +37,10 @@ import asyncio
 import json as _json
 import tools.adapters.base as base
 from scanners.scan_config import AuthConfig, ScanConfig
+import tools.adapters.nuclei as nuclei_mod
 from tools.adapters.nuclei import NucleiAdapter
+
+nuclei_mod.has_templates = lambda: True     # CI has no ~/nuclei-templates; this test is about the timeout path
 
 
 async def _timeout(cmd, ctx, timeout, cwd):
