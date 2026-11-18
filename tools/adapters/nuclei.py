@@ -5,12 +5,24 @@ Reads `nuclei -jsonl` output from a file in the work dir."""
 import json
 import os
 
-from tools.adapters import register, ToolAdapter, severity_from
+from tools.adapters import register, ToolAdapter, ToolError, severity_from
 from tools.adapters.crawl import url_file
 
 # Standard: focused tag set (fast). Deep: every template except the destructive/noisy tags below.
 _STANDARD_TAGS = "exposure,misconfig,cve,takeover,default-login,tech"
 _NEVER = "dos,fuzz,bruteforce,intrusive"
+
+
+def has_templates() -> bool:
+    """Nuclei keeps its templates in ~/nuclei-templates. They are downloaded only by the database refresh, never during a
+    scan, so a clean install has none and nuclei stops with "no templates provided"."""
+    try:
+        for _, _, files in os.walk(os.path.join(os.path.expanduser("~"), "nuclei-templates")):
+            if any(f.endswith(".yaml") for f in files):
+                return True
+    except OSError:
+        pass
+    return False
 
 
 @register
@@ -23,6 +35,8 @@ class NucleiAdapter(ToolAdapter):
         return 3600 if getattr(self.config, "profile", "standard") == "deep" else 900
 
     def build_cmd(self, exe, target, workdir):
+        if not has_templates():
+            raise ToolError("Nuclei has no templates yet. Download them under Tools → Databases and templates → Refresh, then scan again.")
         deep = getattr(self.config, "profile", "standard") == "deep"
         self._out = os.path.join(workdir, "nuclei.jsonl")
         urls = url_file(self.config, target, workdir, "urls.txt")      # the target plus Katana's pages, when it ran

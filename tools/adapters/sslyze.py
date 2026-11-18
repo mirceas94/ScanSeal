@@ -45,6 +45,11 @@ class SslyzeAdapter(ToolAdapter):
     def parse(self, result, workdir):
         with open(self._out, encoding="utf-8") as fh:
             data = json.load(fh)
+        if not data.get("server_scan_results"):
+            # sslyze returns an empty list when it could not even resolve or reach the host (found in the VM test: a DNS
+            # failure showed up as "list index out of range"); its reason is on stderr
+            why = ((result.stderr or "").strip() or (result.stdout or "").strip())[-200:]
+            raise ToolError(f"TLS connection failed: sslyze could not reach {self._host}" + (f" ({why})" if why else ""))
         scan = data["server_scan_results"][0]
         if scan.get("scan_status") != "COMPLETED" or not scan.get("scan_result"):
             raise ToolError(f"TLS connection failed: {scan.get('connectivity_error_trace') or scan.get('connectivity_status')}")

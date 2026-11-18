@@ -74,6 +74,7 @@ export function DatabaseSection() {
                   Refresh
                 </Button>
               </div>
+              {q?.state === "running" && <p className="text-label text-mute">Downloading. The first time can take several minutes; you can leave this screen.</p>}
               {q?.state === "failed" && q.output && <pre className="whitespace-pre-wrap text-label text-mute [overflow-wrap:anywhere]">{q.output}</pre>}
             </li>
           )
