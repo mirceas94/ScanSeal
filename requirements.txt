@@ -5,7 +5,7 @@ requests==2.34.2  # ZAP JSON API client (tools/zap_tool.py) and DAST checks
 
 # Local API for the UI (backend/). Do not upgrade fastapi past 0.136.1 without checking: newer releases want
 # opentelemetry-api>=1.44, but Semgrep needs opentelemetry-api~=1.37.0.
-fastapi==0.136.1
+fastapi==0.163.0
 pywebview==6.2.1       # desktop window (python -m backend.desktop)
 uvicorn==0.54.0
 websockets==17.4
