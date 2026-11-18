@@ -1,4 +1,4 @@
-import { Download, RefreshCw, Trash2 } from "lucide-react"
+import { ChevronRight, Download, RefreshCw, Trash2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { ConfirmRemove } from "@/components/ConfirmRemove"
@@ -12,11 +12,21 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import type { LatestRow } from "@/lib/databases"
 import { checkLatest } from "@/lib/databasesApi"
 import { type InstallState, getInstall, startInstall, startInstallMany, startUpgrade } from "@/lib/install"
+import { installProgress } from "@/lib/installProgress"
 import type { ToolInfo } from "@/lib/scan"
 import { useTools } from "@/lib/tools"
 import { Empty, Page } from "@/pages/Placeholder"
 
 const LEAD = "Which scanners are installed, and how to add the missing ones."
+const COLLAPSED_KEY = "sa-tools-collapsed" // which categories this viewer folded; a convenience, so failures are ignored
+
+function loadCollapsed(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(COLLAPSED_KEY) || "[]") as string[])
+  } catch {
+    return new Set()
+  }
+}
 
 const GROUPS: { phase: ToolInfo["phase"]; title: string }[] = [
   { phase: "network", title: "Network" },
@@ -244,6 +254,24 @@ export default function Tools() {
   const [latest, setLatest] = useState<Record<string, LatestRow>>({})
   const [checking, setChecking] = useState(false)
   const [latestError, setLatestError] = useState("")
+  const [dismissed, setDismissed] = useState(false) // the finished install's summary was closed
+  const [showQueue, setShowQueue] = useState<boolean | null>(null) // null: open only when something failed
+  const [collapsed, setCollapsed] = useState<Set<string>>(loadCollapsed)
+  const toggleSection = (key: string) =>
+    setCollapsed((c) => {
+      const next = new Set(c)
+      if (!next.delete(key)) next.add(key)
+      try {
+        localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next]))
+      } catch {
+        // private window or blocked storage: the fold still works until the screen is left
+      }
+      return next
+    })
+  const fresh = () => {
+    setDismissed(false)
+    setShowQueue(null)
+  }
   const refreshRef = useRef(refresh)
   refreshRef.current = refresh
 
@@ -281,6 +309,7 @@ export default function Tools() {
     setStartError("")
     try {
       setInstall(await startInstall(target(confirm)))
+      fresh()
       setNote("")
       setConfirm(null)
     } catch (e) {
@@ -300,8 +329,10 @@ export default function Tools() {
     setStartError("")
     try {
       setInstall(await startInstallMany([...picked]))
+      fresh()
       setNote("")
       setPicked(new Set())
+      setWithOptIn(false) // picks are gone, so the box must not stay ticked: the next tick then selects again
       setConfirmMany(false)
     } catch (e) {
       setStartError((e as Error).message)
@@ -325,6 +356,7 @@ export default function Tools() {
     setNote("")
     try {
       setInstall(await startUpgrade(names))
+      fresh()
     } catch (e) {
       setLatestError((e as Error).message)
     }
@@ -363,6 +395,9 @@ export default function Tools() {
   const nameOf = (x: string) => tools.find((t) => target(t) === x || t.name === x)?.title || x
   const updatable = tools.filter((t) => t.installed && latest[t.name] && ((appUpdates(t) && latest[t.name].outdated === true) || latest[t.name].pinned_newer === true)) // only what the server runs
   const outdatedByHand = tools.filter((t) => t.installed && latest[t.name]?.outdated === true && !updatable.includes(t)).length
+  const finished = !!install.queue && install.state !== "running"
+  const done = installProgress(install)
+  const queueOpen = showQueue ?? done.failed > 0
   const sections = [
     ...GROUPS.map((g) => ({ key: g.phase as string, title: g.title, rows: tools.filter((t) => t.in_scan && t.phase === g.phase) })),
     { key: "other", title: "Other tools", rows: tools.filter((t) => !t.in_scan) },
@@ -385,12 +420,13 @@ export default function Tools() {
                     checked={withOptIn}
                     disabled={install.state === "running"}
                     onChange={() => {
-                      // acts at once: ticking selects the opt-in tools, unticking drops them (the other picks stay)
+                      // acts at once: ticking selects every missing tool, opt-in ones included (VM test: ticking only the
+                      // opt-in ones looked like nothing happened); unticking drops the opt-in ones and keeps the other picks
                       const on = !withOptIn
                       setWithOptIn(on)
                       setPicked((p) => {
                         const next = new Set(p)
-                        for (const t of installable) if (t.opt_in) on ? next.add(target(t)) : next.delete(target(t))
+                        for (const t of installable) if (on) next.add(target(t)); else if (t.opt_in) next.delete(target(t))
                         return next
                       })
                     }}
@@ -449,8 +485,27 @@ export default function Tools() {
             {latestError}
           </p>
         )}
-        {(install.queue || install.state === "running") && <InstallProgress state={install} titles={nameOf} />}
-        {install.queue && (
+        {install.state === "running" && <InstallProgress state={install} titles={nameOf} />}
+        {finished && !dismissed && (
+          // a finished batch folds to one line (VM test: the long done list pushed the tools down); open when one failed
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-label font-bold tabular-nums" role="status">
+              Last install: {done.finished - done.failed} of {done.total} installed
+              {done.failed ? `, ${done.failed} did not finish` : ""}
+            </p>
+            <Button variant="secondary" size="sm" aria-expanded={queueOpen} onClick={() => setShowQueue(!queueOpen)}>
+              {queueOpen ? "Hide details" : "Show details"}
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => {
+                setDismissed(true)
+                setNote("")
+              }}
+            >
+              Dismiss
+            </Button>
+          </div>
+        )}
+        {install.queue && (install.state === "running" || (queueOpen && !dismissed)) && (
           <ul className="sheet" aria-live="polite" aria-label="Install and update progress">
             {install.queue.map((q) => (
               <li key={q.tool} className="grid gap-1 border-b border-line px-4 py-3 last:border-b-0">
@@ -473,16 +528,29 @@ export default function Tools() {
         )}
         <DatabaseSection />
         <ExploitDataSection />
-        {sections.map((g) => (
-          <section key={g.key} aria-label={g.title} className="grid gap-2">
-            <h2 className="caps">{g.title}</h2>
-            <ul className="sheet">
-              {g.rows.map((t) => (
-                <ToolRow key={t.name} t={t} install={install} busy={install.state === "running"} onInstall={ask} onUpdate={(x) => update([x.name])} onRemove={setRemoving} latest={latest[t.name]} picked={picked.has(target(t))} onPick={pick} />
-              ))}
-            </ul>
-          </section>
-        ))}
+        {sections.map((g) => {
+          const open = !collapsed.has(g.key)
+          return (
+            <section key={g.key} aria-label={g.title} className="grid gap-2">
+              <h2 className="caps">
+                <button type="button" className="flex items-center gap-2 rounded-sm" aria-expanded={open} aria-controls={`tools-${g.key}`} onClick={() => toggleSection(g.key)}>
+                  <ChevronRight aria-hidden="true" className={`size-4 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
+                  {g.title}
+                  <span className="font-normal normal-case tracking-normal text-mute tabular-nums">
+                    {g.rows.filter((t) => t.installed).length} of {g.rows.length} installed
+                  </span>
+                </button>
+              </h2>
+              {open && (
+                <ul id={`tools-${g.key}`} className="sheet">
+                  {g.rows.map((t) => (
+                    <ToolRow key={t.name} t={t} install={install} busy={install.state === "running"} onInstall={ask} onUpdate={(x) => update([x.name])} onRemove={setRemoving} latest={latest[t.name]} picked={picked.has(target(t))} onPick={pick} />
+                  ))}
+                </ul>
+              )}
+            </section>
+          )
+        })}
       </div>
       <ConfirmInstall tool={confirm} starting={starting} error={startError} onCancel={() => setConfirm(null)} onConfirm={begin} />
       <ConfirmRemove tool={removing} onCancel={() => setRemoving(null)} onDone={removed} />
