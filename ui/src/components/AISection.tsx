@@ -79,8 +79,8 @@ export function AISection() {
           AI help
         </h2>
         <p className="text-label text-mute">
-          Optional, off until you set it up. It will explain findings in plain words; a finding's text goes to the provider you pick here only
-          when you ask for that. Test connection sends one short request with no finding data.
+          Optional, off until you set it up. "Explain with AI" on a finding sends its text (never its evidence) to the provider you pick
+          here, after you have seen that text once for each provider. Test connection sends one short request with no finding data.
         </p>
       </div>
 

@@ -74,6 +74,14 @@ class AIConfigIn(BaseModel):
     clear_key: bool = False
 
 
+class AIFindingIn(BaseModel):
+    """The client names a stored finding; the server builds the text (the client cannot add any)."""
+    model_config = ConfigDict(extra="forbid")
+    scan_id: int
+    finding_id: Annotated[str, StringConstraints(max_length=100)]
+    consent_host: Optional[Annotated[str, StringConstraints(max_length=300)]] = None   # the host the user agreed to
+
+
 class InstallManyIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     tools: List[Annotated[str, StringConstraints(max_length=40)]] = Field(min_length=1, max_length=20)   # names, mapped to winget ids by the server
@@ -402,6 +410,26 @@ def create_app(token: str, history_db=None, output_dir: Optional[Path] = None,
     def ai_test():
         try:
             return ai_settings.test()
+        except ai.AIError as e:
+            raise HTTPException(400, str(e))
+
+    def _stored_finding(scan_id: int, finding_id: str) -> dict:
+        for f in _scan(scan_id).get("findings") or []:
+            if f.get("id") == finding_id:
+                return f
+        raise HTTPException(404, "Unknown finding.")
+
+    @app.post("/api/ai/prompt")     # contacts nobody: the exact text Explain would send, and where
+    def ai_prompt(body: AIFindingIn):
+        return ai_settings.preview(_stored_finding(body.scan_id, body.finding_id))
+
+    @app.post("/api/ai/explain")
+    def ai_explain(body: AIFindingIn):
+        f = _stored_finding(body.scan_id, body.finding_id)
+        try:
+            return ai_settings.explain(f, body.consent_host)
+        except ai.ConsentNeeded as e:
+            raise HTTPException(409, str(e))
         except ai.AIError as e:
             raise HTTPException(400, str(e))
 
