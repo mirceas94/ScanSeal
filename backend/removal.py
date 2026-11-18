@@ -111,6 +111,8 @@ def remove_packages(ids: Sequence[str], run: Callable[[List[str]], int] = _run, 
 
 def main(result_file: str, ids: Sequence[str]) -> int:
     results = remove_packages(ids)
-    with open(result_file, "w", encoding="ascii", errors="replace", newline="") as f:
+    tmp = result_file + ".tmp"      # the installer polls for result_file: it must appear whole
+    with open(tmp, "w", encoding="ascii", errors="replace", newline="") as f:
         f.writelines(f"{p}|{rc}\r\n" for p, rc in results)
+    os.replace(tmp, result_file)
     return 0 if all(rc == 0 for _, rc in results) else 1

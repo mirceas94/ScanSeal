@@ -82,6 +82,14 @@ def boom(url):
     raise OSError("offline")
 r = enrich.refresh(boom, DB, min_epss=3, min_kev=2)
 assert set(r["errors"]) == {"epss", "kev"} and r["epss"]["rows"] == 3, "offline: both kept"
+assert "OSError: offline" in r["errors"]["epss"], "the message says why, not only that it failed"
+def timeout(url):
+    raise TimeoutError()
+assert "(TimeoutError)" in enrich.refresh(timeout, DB, min_epss=3, min_kev=2)["errors"]["epss"]
+import urllib.error
+def blocked(url):
+    raise urllib.error.URLError("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed")
+assert "URLError: [SSL: CERTIFICATE_VERIFY_FAILED]" in enrich.refresh(blocked, DB, min_epss=3, min_kev=2)["errors"]["kev"]
 f1 = [{"id": "x", "cve_ids": ["CVE-2021-44228"]}]
 enrich.apply(f1, DB)
 assert f1[0]["known_exploited"] is True, "old cache still serves"

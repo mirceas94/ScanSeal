@@ -200,6 +200,96 @@ function FixPromptPanel({ f }: { f: FindingFull }) {
   )
 }
 
+interface AIPreview {
+  host: string
+  model: string
+  consented: boolean
+  text: string
+}
+
+/** Plain-words explanation from the AI provider set in Settings (plan 7.2b). The server builds the text from the stored
+ *  finding (never its evidence); the first send to a host shows that exact text and asks first. */
+function ExplainPanel({ f, scanId }: { f: FindingFull; scanId: number }) {
+  const [preview, setPreview] = useState<AIPreview | null>(null)
+  const [answer, setAnswer] = useState<{ text: string; model: string; host: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  useEffect(() => {
+    setPreview(null)
+    setAnswer(null)
+    setError("")
+  }, [f.id])
+  const ids = { scan_id: scanId, finding_id: f.id }
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true)
+    setError("")
+    try {
+      await fn()
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : "The local API did not answer.")
+    } finally {
+      setBusy(false)
+    }
+  }
+  const send = (consent_host?: string) =>
+    run(async () => {
+      setAnswer(await api("/api/ai/explain", { method: "POST", body: JSON.stringify({ ...ids, consent_host }) }))
+      setPreview(null)
+    })
+  const start = () =>
+    run(async () => {
+      const p = await api<AIPreview>("/api/ai/prompt", { method: "POST", body: JSON.stringify(ids) })
+      if (p.consented) {
+        setAnswer(await api("/api/ai/explain", { method: "POST", body: JSON.stringify(ids) }))
+      } else {
+        setPreview(p)
+      }
+    })
+
+  return (
+    <Part title="AI explanation">
+      {answer ? (
+        <div className="grid gap-2">
+          <p className="text-label font-semibold text-mute">
+            AI-generated, may be wrong · {answer.model} via {answer.host}
+          </p>
+          <p className="whitespace-pre-wrap rounded-md border border-line bg-well px-3 py-2 [overflow-wrap:anywhere]">{answer.text}</p>
+        </div>
+      ) : preview ? (
+        <div className="grid gap-2">
+          <p className="text-label">
+            This text will be sent to <span className="font-mono font-semibold">{preview.host || "no provider set"}</span>
+            {preview.model && <> (model {preview.model})</>}. The evidence is never sent. You are asked once for each provider.
+          </p>
+          <textarea readOnly aria-label="Text that will be sent" className={`${FIELD} min-h-40 py-2 font-mono text-label`} value={preview.text} />
+          <div className="flex gap-2">
+            <Button size="sm" disabled={busy || !preview.host} onClick={() => send(preview.host)}>
+              Send to {preview.host || "provider"}
+            </Button>
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => setPreview(null)}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <p className="text-label text-mute">Ask the AI provider from Settings to explain this finding in plain words.</p>
+          <div>
+            <Button variant="secondary" size="sm" disabled={busy} onClick={start}>
+              {busy ? "Asking…" : "Explain with AI"}
+            </Button>
+          </div>
+        </>
+      )}
+      {error && (
+        <p role="alert" className="text-label text-danger-ink">
+          {error}
+        </p>
+      )}
+    </Part>
+  )
+}
+
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="grid gap-1.5">
@@ -376,6 +466,8 @@ export function FindingDrawer({
                   )}
                 </Part>
               )}
+
+              <ExplainPanel f={f} scanId={scanId} />
 
               <FixPromptPanel f={f} />
 

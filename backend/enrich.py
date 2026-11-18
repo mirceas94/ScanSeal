@@ -22,6 +22,8 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 from urllib.parse import urljoin, urlsplit
 
+from backend import tls
+
 DB = Path.home() / ".security-agent" / "enrich.db"
 EPSS_URL = "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
@@ -55,7 +57,8 @@ def fetch(url: str) -> bytes:
     if url not in (EPSS_URL, KEV_URL):
         raise ValueError("refused")
     req = urllib.request.Request(url, headers={"User-Agent": "security-agent"})
-    with urllib.request.build_opener(_SameHost).open(req, timeout=30) as r:      # noqa: S310 (fixed urls above)
+    opener = urllib.request.build_opener(_SameHost, urllib.request.HTTPSHandler(context=tls.context()))
+    with opener.open(req, timeout=30) as r:      # noqa: S310 (fixed urls above)
         data = r.read(MAX_DOWNLOAD + 1)
     if len(data) > MAX_DOWNLOAD:
         raise ValueError("too large")
@@ -133,6 +136,13 @@ def status(db: Optional[Path] = None) -> dict:
         return {"epss": None, "kev": None}
 
 
+def _why(e: Exception) -> str:
+    """The cause in a few words (found in the VM test: a failed download said nothing about why). The urls are fixed
+    public ones, so the reason holds no secret."""
+    reason = getattr(e, "reason", None) or (str(e) if str(e) != "" else "")
+    return f"{type(e).__name__}: {str(reason)[:80]}".rstrip(": ")
+
+
 def refresh(fetch_fn: Optional[Callable[[str], bytes]] = None, db: Optional[Path] = None,
             min_epss: int = MIN_EPSS_ROWS, min_kev: int = MIN_KEV_ROWS) -> dict:
     """Download both files, check each, and replace that feed's cache in one transaction. A feed that fails keeps its old
@@ -145,8 +155,8 @@ def refresh(fetch_fn: Optional[Callable[[str], bytes]] = None, db: Optional[Path
         for name, url, parse, floor in (("epss", EPSS_URL, parse_epss, min_epss), ("kev", KEV_URL, parse_kev, min_kev)):
             try:
                 raw = fetch_fn(url)
-            except Exception:
-                errors[name] = "Could not download it. Check the connection and try again."
+            except Exception as e:
+                errors[name] = f"Could not download it ({_why(e)}). Check the connection and try again."
                 continue
             try:
                 stamp, rows = parse(raw, floor)

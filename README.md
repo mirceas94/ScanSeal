@@ -49,7 +49,10 @@ What you get back:
 | **Results** | The certificate: verdict, defects by grade, what was not tested, the fix order and every finding. |
 | **History** | Past scans, compare two scans, import a SARIF file, delete a scan. |
 | **Tools** | Installed version of every tool, install, update and remove, vulnerability database refresh, EPSS and KEV data. |
-| **Settings** | Theme (light, dark or system) and the local API address and token. |
+| **Settings** | Theme (light, dark or system), the local API address and token, and optional AI help (see [Privacy](#privacy-what-leaves-your-computer)). |
+
+Every finding also has a **Copy fix prompt** button: a ready-made prompt for your own AI assistant. It is only copied, never sent,
+and the evidence (which can hold secrets) is added only if you tick it.
 
 The look is called **Inspection Certificate**: every scan ends as a test certificate with a verdict, the defects by grade and
 what was not tested. The design rules are in [DESIGN.md](DESIGN.md), the product rules in [PRODUCT.md](PRODUCT.md).
@@ -69,10 +72,14 @@ The build writes `dist\SecurityAgent\SecurityAgent.exe` (a folder build, about 5
 
 - installs for the current user (no administrator rights for the app itself);
 - lets you choose **App and all scanners**, **App only**, or pick tools one by one;
-- checks and installs, only when missing, the programs the scanners need: Java 21 (ZAP), Python 3.13 (the pip tools), Git (Gitleaks),
-  Node.js (npm audit) and the WebView2 runtime (the app window). Windows may ask for permission once per install;
+- checks and installs, only when missing, the programs the scanners need: Java (ZAP brings its own Temurin 17, so no second Java is
+  installed), Python 3.13 (the pip tools), Git (Gitleaks), Node.js (npm audit) and the WebView2 runtime (the app window).
+  Windows asks for permission **once** for all the machine-wide ones (Git, Node.js, Nmap, ZAP). The installer window stays
+  responsive while it works, and Setup writes a log you can open from `%TEMP%` if something fails;
 - gives each pip tool its **own virtual environment** under the app folder, so tools never clash with your own Python;
-- removes what it added, and only that, when you uninstall.
+- **uninstalls what it added, and only that.** The uninstaller shows one checklist: the scanners the app installed, the programs
+  other software may use (Git, Node.js, Npcap, Java, Python; leave them unticked if unsure) and your data (scan history, reports,
+  settings). Anything that was on the computer before Security Agent is never listed and stays.
 
 A silent install is supported:
 
@@ -251,6 +258,7 @@ The app itself sends nothing about you. These actions contact the internet, and 
 | Check for tool updates (button) | api.github.com, pypi.org | each tool's public name |
 | Refresh vulnerability databases (button) | the tool publishers | nothing about your scans |
 | Download EPSS and CISA KEV (button) | epss.empiricalsecurity.com, www.cisa.gov | nothing; one file each |
+| AI explanation (off until you set it up in Settings) | the provider you chose: OpenRouter, or an OpenAI-compatible address of your own | one finding's title, location, CWE and advice, never its evidence. The app asks once per provider and shows the exact text first. The API key is kept in the Windows Credential Manager and removed when you uninstall. |
 | Scan a GitHub repository | github.com, api.github.com (size check) | the repository address |
 | OSV-Scanner (off by default) | osv.dev | package names and versions |
 | GuardDog (off by default) | pypi.org, npmjs.org, github.com | package names |

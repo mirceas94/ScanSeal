@@ -25,7 +25,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
 
-from backend import databases, enrich, latest
+from backend import ai, databases, enrich, latest
 from backend.databases import RefreshError
 from backend.installer import Installer, InstallError
 from backend.jobs import FINAL_STATES, JobManager, ScanBusy, scrub
@@ -63,6 +63,23 @@ class SuppressIn(BaseModel):
     status: Literal["false_positive", "accepted"]
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
     expires_days: Optional[int] = Field(default=None, ge=1, le=365)    # None = until undone
+
+
+class AIConfigIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    provider: Literal["openrouter", "custom"]
+    base_url: Annotated[str, StringConstraints(max_length=500)] = ""     # ignored for openrouter
+    model: Annotated[str, StringConstraints(max_length=200)] = ""
+    api_key: Optional[SecretStr] = None      # None or "": keep the saved key for this host
+    clear_key: bool = False
+
+
+class AIFindingIn(BaseModel):
+    """The client names a stored finding; the server builds the text (the client cannot add any)."""
+    model_config = ConfigDict(extra="forbid")
+    scan_id: int
+    finding_id: Annotated[str, StringConstraints(max_length=100)]
+    consent_host: Optional[Annotated[str, StringConstraints(max_length=300)]] = None   # the host the user agreed to
 
 
 class InstallManyIn(BaseModel):
@@ -147,7 +164,7 @@ def create_app(token: str, history_db=None, output_dir: Optional[Path] = None,
                allowed_origins: Optional[List[str]] = None, jobs: Optional[JobManager] = None,
                ui_dir: Optional[Path] = None, launch_nonce: Optional[str] = None,
                installer: Optional[Installer] = None, refresher: Optional[databases.Refresher] = None,
-               remover: Optional[Remover] = None) -> FastAPI:
+               remover: Optional[Remover] = None, ai_settings: Optional[ai.AISettings] = None) -> FastAPI:
     if len(token or "") < 16:
         raise ValueError("API token must be at least 16 characters.")
     extra_origins = set(allowed_origins or [])
@@ -373,6 +390,48 @@ def create_app(token: str, history_db=None, output_dir: Optional[Path] = None,
             return remover.remove(name, body.delete_data)
         except RemoveError as e:
             raise HTTPException(e.status, str(e))
+
+    # ---- AI help (7.2a): settings and a connection test; the key never comes back -----
+    ai_settings = ai_settings or ai.AISettings()
+
+    @app.get("/api/ai/config")
+    def ai_config():
+        return ai_settings.public()
+
+    @app.put("/api/ai/config")
+    def ai_config_save(body: AIConfigIn):
+        key = body.api_key.get_secret_value() if body.api_key else None
+        try:
+            return ai_settings.save(body.provider, body.base_url, body.model, key, body.clear_key)
+        except ai.AIError as e:
+            raise HTTPException(400, str(e))
+
+    @app.post("/api/ai/test")       # POST: it contacts the provider, so only an explicit click triggers it
+    def ai_test():
+        try:
+            return ai_settings.test()
+        except ai.AIError as e:
+            raise HTTPException(400, str(e))
+
+    def _stored_finding(scan_id: int, finding_id: str) -> dict:
+        for f in _scan(scan_id).get("findings") or []:
+            if f.get("id") == finding_id:
+                return f
+        raise HTTPException(404, "Unknown finding.")
+
+    @app.post("/api/ai/prompt")     # contacts nobody: the exact text Explain would send, and where
+    def ai_prompt(body: AIFindingIn):
+        return ai_settings.preview(_stored_finding(body.scan_id, body.finding_id))
+
+    @app.post("/api/ai/explain")
+    def ai_explain(body: AIFindingIn):
+        f = _stored_finding(body.scan_id, body.finding_id)
+        try:
+            return ai_settings.explain(f, body.consent_host)
+        except ai.ConsentNeeded as e:
+            raise HTTPException(409, str(e))
+        except ai.AIError as e:
+            raise HTTPException(400, str(e))
 
     # ---- history ---------------------------------------------------------
     @app.get("/api/history")

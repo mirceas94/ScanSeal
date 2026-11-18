@@ -9,7 +9,12 @@ from types import SimpleNamespace
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from scanners.data_types import Finding, Severity
 from scanners.normalize import FindingNormalizer
+import tools.adapters.nuclei as nuclei_mod
+from tools.adapters import ToolError
 from tools.adapters.nuclei import NucleiAdapter
+
+real_has_templates = nuclei_mod.has_templates
+nuclei_mod.has_templates = lambda: True       # the other tests do not depend on templates on this machine
 
 HEADERS = {"template-id": "http-missing-security-headers", "matcher-name": "content-security-policy",
            "matched-at": "http://127.0.0.1:8766",
@@ -65,8 +70,38 @@ def test_profiles():
     assert std.timeout == 900 and deep.timeout == 3600
 
 
+def test_no_templates_says_where_to_get_them():
+    """Found in the VM test: a clean install has no templates and nuclei failed with "no templates provided for scan"."""
+    nuclei_mod.has_templates = lambda: False
+    try:
+        NucleiAdapter().build_cmd("nuclei", "http://h", ".")
+        raise AssertionError("no error")
+    except ToolError as e:
+        assert "Databases and templates" in str(e) and "Refresh" in str(e), e
+    finally:
+        nuclei_mod.has_templates = lambda: True
+
+
+def test_has_templates_looks_for_yaml_files():
+    home = os.environ.get("USERPROFILE"), os.environ.get("HOME")
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["USERPROFILE"] = os.environ["HOME"] = d
+        try:
+            assert real_has_templates() is False                                  # no folder
+            os.makedirs(os.path.join(d, "nuclei-templates", "http"))
+            assert real_has_templates() is False                                  # folder without templates
+            open(os.path.join(d, "nuclei-templates", "http", "a.yaml"), "w").close()
+            assert real_has_templates() is True
+        finally:
+            for k, v in zip(("USERPROFILE", "HOME"), home):
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+
 if __name__ == "__main__":
     for t in (test_parse, test_no_matches_means_no_output_file, test_missing_csp_header_merges_with_header_check,
-              test_profiles):
+              test_profiles, test_no_templates_says_where_to_get_them, test_has_templates_looks_for_yaml_files):
         t()
     print("all ok")

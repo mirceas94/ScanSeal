@@ -3,16 +3,18 @@
 ;   ISCC packaging\installer.iss
 ; Output: dist\SecurityAgent-Setup.exe
 ; Per-user install (no admin needed for the app itself). The optional scanners come from winget / pip, chosen on the
-; Components page; winget may still ask for administrator rights for some of them (Nmap, ZAP, Java).
+; Components page; some of them need administrator rights (Nmap, ZAP, Java), asked for once (see below).
 ; Java 17 or newer is a prerequisite: always checked after the app is copied, installed (Java 21) only when missing.
 ; Python 3.10 to 3.13 too (found in the registry, installed only when missing); each pip tool gets its own
 ; venv made from it, in {app}\pytools\<tool>, removed with the app.
 ; Also checked, and installed when missing: winget itself (registered, never downloaded), the WebView2 runtime, Git (Gitleaks).
-; Up to 4 or more Windows permission prompts can appear (WebView2, Java, Git, Node.js, Nmap, ZAP), one per winget install.
+; One Windows permission prompt, at the start, for the machine-wide installs (WebView2, Java, Git, Node.js, Nmap, ZAP):
+; they run together in one elevated cmd (elevate_code.pas). A second one only when ZAP's Java did not come and Java 21
+; is still needed. Uninstalling those tools still asks once per package.
 ; Silent install: SecurityAgent-Setup.exe /VERYSILENT /COMPONENTS="app,grp_dependency,grp_dependency\tool_trivy" (a tool needs its group listed too)
 
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.2.0"
 #endif
 
 [Setup]
@@ -23,6 +25,8 @@ AppPublisher=Security Agent
 DefaultDirName={autopf}\SecurityAgent
 DefaultGroupName=Security Agent
 PrivilegesRequired=lowest
+; timestamped log in %TEMP%\Setup Log ... .txt: shows where the install minutes go (plan 10.15)
+SetupLogging=yes
 OutputDir=..\dist
 OutputBaseFilename=SecurityAgent-Setup
 Compression=lzma2
@@ -101,13 +105,13 @@ end;
 
 #include "components_code.pas"
 
+#include "wait_code.pas"
+
+#include "elevate_code.pas"
+
 function RunCmd(const Cmd: String): Integer;
-var
-  rc: Integer;
 begin
-  if not Exec(ExpandConstant('{cmd}'), '/C ' + Cmd, '', SW_HIDE, ewWaitUntilTerminated, rc) then
-    rc := -1;
-  Result := rc;
+  Result := WaitRun(Cmd);
 end;
 
 // installed-tools.txt lists only what this installer put on the computer: the uninstaller (plan 8.4) reads it
@@ -125,12 +129,8 @@ begin
 end;
 
 function ExecRc(const Exe, Params: String): Integer;
-var
-  rc: Integer;
 begin
-  if not Exec(Exe, Params, '', SW_HIDE, ewWaitUntilTerminated, rc) then
-    rc := -1;
-  Result := rc;
+  Result := WaitRun('"' + Exe + '" ' + Params);
 end;
 
 // Packages another install brings along (plan 10.11): Temurin 17 is a winget dependency of ZAP, Npcap comes with Nmap,
@@ -142,7 +142,7 @@ begin
   else if Pkg = NPCAP_PKG then
     Result := FileExists(ExpandConstant('{commonpf64}\Npcap\uninstall.exe'))
   else
-    Result := RunCmd('winget list --id ' + Pkg + ' --exact >nul 2>&1') = 0;
+    Result := RunCmd('winget list --id ' + Pkg + ' --exact --accept-source-agreements --disable-interactivity >nul 2>&1') = 0;   // without the first flag a clean PC waits for a Y/N nobody can see
 end;
 
 function CompanionOf(const Pkg: String): String;
@@ -169,18 +169,161 @@ begin
 end;
 
 // ---- Prerequisites: each is checked first and installed only when missing ---------------------------------------
-// Everything below installs through winget, so winget is checked once, first. Order in InstallTools: winget, WebView2,
-// Java, Python, Git, then the scanners. Each winget install can show its own Windows permission prompt.
+// Everything below installs through winget, so winget is checked once, first. Order in InstallTools: winget, the one
+// elevated run (PrepareAdmin), WebView2, Java, Python, Git, then the scanners.
 var
   WingetOk: Boolean;
+  JavaDeferred: Boolean;   // no Java yet, ZAP ticked: its Temurin 17 may be enough (EnsureJava)
+  // The machine-wide packages, queued by PrepareAdmin and run in one elevated cmd (elevate_code.pas); steps 0..QRan-1 ran
+  QId, QTitle, QCmd: TArrayOfString;
+  QCode: array of Integer;
+  QBefore: array of Boolean;   // was the package's companion (Npcap, Temurin) there before the run
+  QRan: Integer;
+  QDeclined: Boolean;   // the user said No once: never asked again during this install
 
-// Exit codes are small; -2 means "winget is missing": already reported once, so callers add no line of their own.
-function WingetRun(const Cmd: String): Integer;
+// The packages whose installers asked for permission in the VM test, plus Java 21 and WebView2 (machine-wide too).
+// Everything else (Python, Trivy, Gitleaks, the other portable tools) keeps installing for this user only, unelevated:
+// an elevated run as another administrator account would put them in that account's profile.
+function InstallNeedsAdmin(const Pkg: String): Boolean;
 begin
-  if WingetOk then
-    Result := RunCmd(Cmd)
+  Result := (Pkg = GIT_PKG) or (Pkg = NODE_PKG) or (Pkg = NMAP_PKG) or (Pkg = ZAP_PKG) or (Pkg = JAVA_PKG) or (Pkg = WV2_PKG);
+end;
+
+function QueueIndex(const Pkg: String): Integer;
+var
+  i: Integer;
+begin
+  Result := -1;
+  for i := 0 to GetArrayLength(QId) - 1 do
+    if QId[i] = Pkg then
+      Result := i;
+end;
+
+function Queued(const Pkg: String): Boolean;
+begin
+  Result := QueueIndex(Pkg) >= 0;
+end;
+
+procedure Queue(const Pkg, Title, Cmd: String; Before: Boolean);
+var
+  n: Integer;
+begin
+  n := GetArrayLength(QId);
+  SetArrayLength(QId, n + 1);
+  SetArrayLength(QTitle, n + 1);
+  SetArrayLength(QCmd, n + 1);
+  SetArrayLength(QCode, n + 1);
+  SetArrayLength(QBefore, n + 1);
+  QId[n] := Pkg;
+  QTitle[n] := Title;
+  QCmd[n] := Cmd;
+  QCode[n] := -1;
+  QBefore[n] := Before;
+end;
+
+// Runs the queued steps that have not run yet in one elevated cmd: one permission prompt. Started without waiting, then
+// polled with the message pump, so the window stays movable. No means -2 for each step ("already reported").
+procedure RunQueue;
+var
+  Ids, Cmds, Lines: TArrayOfString;
+  i, n, Err, Step: Integer;
+  Results, Done, Names: String;
+  t0: Cardinal;
+  Ok: Boolean;
+begin
+  n := GetArrayLength(QId) - QRan;
+  if n <= 0 then
+    Exit;
+  SetArrayLength(Ids, n);
+  SetArrayLength(Cmds, n);
+  Names := '';
+  for i := 0 to n - 1 do
+  begin
+    Ids[i] := QId[QRan + i];
+    Cmds[i] := QCmd[QRan + i];
+    if Names <> '' then
+      Names := Names + ', ';
+    Names := Names + QTitle[QRan + i];
+  end;
+  Results := ExpandConstant('{tmp}\elevated-' + IntToStr(QRan) + '.txt');
+  Done := ExpandConstant('{tmp}\elevated-' + IntToStr(QRan) + '.done');
+  DeleteFile(Results);
+  DeleteFile(Done);
+  if not WizardSilent then
+  begin
+    WizardForm.StatusLabel.Caption := 'Windows asks once for permission ("Windows Command Processor") to install: ' + Names;
+    Pump;   // draw the text before ShellExec blocks behind the prompt
+  end;
+  Log('One Windows permission prompt for: ' + Names);
+  t0 := GetTickCount;
+  Err := 0;
+  if QDeclined then
+    Ok := False
   else
-    Result := -2;
+    Ok := ShellExec('runas', ExpandConstant('{cmd}'), ElevArgs(ElevLine(Ids, Cmds, Results, Done)), '', SW_HIDE, ewNoWait, Err);
+  if not Ok then
+  begin
+    QDeclined := True;
+    for i := QRan to GetArrayLength(QId) - 1 do
+      QCode[i] := -2;
+    QRan := GetArrayLength(QId);
+    Failed := Failed + '- Windows permission was not given, so these were not installed: ' + Names + '.' + #13#10 +
+              '  Install them later from the Tools screen.' + #13#10;
+    Log('Windows permission was not given (code ' + IntToStr(Err) + '): skipped ' + Names);
+    Exit;
+  end;
+  Step := -1;
+  for i := 1 to 144000 do   // 144000 x 50 ms = 2 hours
+  begin
+    if FileExists(Done) then
+      Break;
+    if (i mod 20 = 1) and not WizardSilent then   // once a second: which install is running now
+    begin
+      if not LoadStringsFromFile(Results, Lines) then
+        SetArrayLength(Lines, 1);   // nothing written yet: the first one
+      if (GetArrayLength(Lines) - 1 <> Step) and (GetArrayLength(Lines) - 1 < n) then
+      begin
+        Step := GetArrayLength(Lines) - 1;   // the first line is "start"
+        if Step < 0 then
+          Step := 0;
+        WizardForm.StatusLabel.Caption := 'Installing ' + QTitle[QRan + Step] + ' (' + IntToStr(Step + 1) + ' of ' +
+                                          IntToStr(n) + ', this can take several minutes)...';
+      end;
+    end;
+    Pump;
+    Sleep(50);
+  end;
+  if not LoadStringsFromFile(Results, Lines) then
+    SetArrayLength(Lines, 0);
+  for i := 0 to GetArrayLength(Lines) - 1 do
+    Log('Elevated: ' + Lines[i]);   // "<id> <exit code> <time it ended>", after "start <time>"
+  for i := 0 to n - 1 do
+    QCode[QRan + i] := ElevCode(Lines, Ids[i]);
+  Log('The elevated installs took ' + IntToStr((GetTickCount - t0) div 1000) + ' s');
+  QRan := GetArrayLength(QId);
+end;
+
+// Exit codes are small; -2 means "winget is missing" or "permission was not given": already reported once, so callers
+// add no line of their own. A machine-wide package PrepareAdmin queued has already run: its code is returned. One it did
+// not foresee (Java 21 when ZAP's Temurin did not come) runs on its own, with a second prompt.
+function WingetRun(const Pkg, Title, Cmd: String): Integer;
+var
+  i: Integer;
+begin
+  if not WingetOk then
+    Result := -2
+  else if InstallNeedsAdmin(Pkg) then
+  begin
+    if not Queued(Pkg) then
+    begin
+      Queue(Pkg, Title, Cmd, False);
+      RunQueue;
+    end;
+    i := QueueIndex(Pkg);
+    Result := QCode[i];
+  end
+  else
+    Result := RunCmd(Cmd);
 end;
 
 procedure EnsureWinget;
@@ -226,15 +369,18 @@ var
 begin
   if not WizardSilent then
     WizardForm.StatusLabel.Caption := 'Checking for the WebView2 runtime...';
-  if AppCheck('--check-webview2') then
+  if not Queued(WV2_PKG) and AppCheck('--check-webview2') then   // queued: PrepareAdmin found it missing and ran it
   begin
     Log('WebView2 runtime found, left as it is.');
     Exit;
   end;
-  Log('No WebView2 runtime found: installing ' + WV2_PKG);
+  if Queued(WV2_PKG) then
+    Log(WV2_PKG + ': installed in the elevated run above')
+  else
+    Log('No WebView2 runtime found: installing ' + WV2_PKG);
   if not WizardSilent then
     WizardForm.StatusLabel.Caption := 'Installing the WebView2 runtime (Windows may ask for permission)...';
-  rc := WingetRun(WV2_INSTALL);
+  rc := WingetRun(WV2_PKG, 'WebView2 runtime', WV2_INSTALL);
   if AppCheck('--check-webview2') or (rc = -2) then
     Exit;
   Failed := Failed + '- WebView2 runtime (the app window needs it): code ' + IntToStr(rc) + #13#10 + '  Install it by hand: ' + WV2_INSTALL + #13#10;
@@ -254,15 +400,18 @@ var
 begin
   if not WizardSilent then
     WizardForm.StatusLabel.Caption := 'Checking for Git...';
-  if GitFound then
+  if not Queued(GIT_PKG) and GitFound then
   begin
     Log('Git found, left as it is.');
     Exit;
   end;
-  Log('No Git found: installing ' + GIT_PKG);
+  if Queued(GIT_PKG) then
+    Log(GIT_PKG + ': installed in the elevated run above')
+  else
+    Log('No Git found: installing ' + GIT_PKG);
   if not WizardSilent then
     WizardForm.StatusLabel.Caption := 'Installing Git (needed by Gitleaks, this can take a few minutes)...';
-  rc := WingetRun(GIT_INSTALL);
+  rc := WingetRun(GIT_PKG, 'Git', GIT_INSTALL);
   if rc = 0 then
     Remember('winget|' + GIT_PKG + '|Git');
   if GitFound or (rc = -2) then
@@ -272,21 +421,34 @@ begin
 end;
 
 // Java is a prerequisite (ZAP cannot run without it): always checked, installed only when missing or too old.
-procedure EnsureJava;
+// When ZAP is ticked, its winget package brings Temurin 17 as a dependency (VM run 3: two Javas, one extra UAC prompt),
+// so the first call only defers; InstallTools calls again after the tools, and installs Java 21 only if still none.
+procedure EnsureJava(MayDefer: Boolean);
 var
   rc: Integer;
 begin
   if not WizardSilent then
     WizardForm.StatusLabel.Caption := 'Checking for Java 17 or newer...';
-  if JavaFound then
+  if not Queued(JAVA_PKG) and JavaFound then
   begin
     Log('Java 17 or newer found, left as it is.');
+    JavaDeferred := False;
     Exit;
   end;
-  Log('No Java 17 or newer found: installing ' + JAVA_PKG);
+  if MayDefer and not Queued(JAVA_PKG) and WizardIsComponentSelected('grp_dast\tool_zap') then
+  begin
+    Log('No Java 17 or newer yet: ZAP is ticked and brings Temurin 17, so Java is checked again after the tools.');
+    JavaDeferred := True;
+    Exit;
+  end;
+  JavaDeferred := False;
+  if Queued(JAVA_PKG) then
+    Log(JAVA_PKG + ': installed in the elevated run above')
+  else
+    Log('No Java 17 or newer found: installing ' + JAVA_PKG);
   if not WizardSilent then
     WizardForm.StatusLabel.Caption := 'Installing Java 21 (needed by ZAP, this can take a few minutes)...';
-  rc := WingetRun(JAVA_INSTALL);
+  rc := WingetRun(JAVA_PKG, JAVA_TITLE, JAVA_INSTALL);
   if rc = 0 then
     Remember('winget|' + JAVA_PKG + '|' + JAVA_TITLE);
   if JavaFound or (rc = -2) then   // second check: also proves the app finds the new JDK although this process has the old PATH
@@ -382,7 +544,7 @@ begin
   if not WizardSilent then
     WizardForm.StatusLabel.Caption := 'Installing Python (needed by Semgrep and pip-audit, this can take a few minutes)...';
   Before := CompanionPresent(PYLAUNCHER_PKG);
-  rc := WingetRun(PY_INSTALL);
+  rc := WingetRun(PY_PKG, 'Python', PY_INSTALL);
   if rc = 0 then
   begin
     Remember('winget|' + PY_PKG + '|Python');
@@ -425,23 +587,56 @@ begin
   Venv := ExpandConstant('{app}\pytools\') + Pkg;
   Result := ExecRc(Py, '-m venv --clear "' + Venv + '"');   // --clear: a venv whose Python was uninstalled is made anew
   if Result = 0 then
-    Result := ExecRc(Venv + '\Scripts\python.exe', '-m pip install --disable-pip-version-check ' + Pkg);
+    // no cache: it stayed in %LOCALAPPDATA%\pip after uninstall. The variable too, because VM run 5 still wrote a cache file
+    // during sslyze's install despite the flag (a build step that runs its own pip does not get the flag, but gets the variable).
+    Result := RunCmd('set PIP_NO_CACHE_DIR=1&& "' + Venv + '\Scripts\python.exe" -m pip install --disable-pip-version-check --no-cache-dir ' + Pkg);
   if Result <> 0 then
     DelTree(Venv, True, True, True);
 end;
 
+// Finds the missing machine-wide packages first and installs them all in one elevated run, so Windows asks once, at the
+// start (VM run 4: five prompts spread over the install). The Ensure* steps and the tool loop below then take the codes.
+// Java 21 is queued only when ZAP is not being installed: ZAP's Temurin 17 usually covers it.
+procedure PrepareAdmin;
+var
+  i: Integer;
+  ZapQueued: Boolean;
+begin
+  if not WingetOk then
+    Exit;
+  if not WizardSilent then
+    WizardForm.StatusLabel.Caption := 'Checking which programs need Windows permission to install...';
+  if not AppCheck('--check-webview2') then
+    Queue(WV2_PKG, 'WebView2 runtime', WV2_INSTALL, False);
+  if not GitFound then
+    Queue(GIT_PKG, 'Git', GIT_INSTALL, False);
+  ZapQueued := False;
+  for i := 0 to GetArrayLength(Tools) - 1 do
+    if WizardIsComponentSelected(Tools[i].Comp) and (Tools[i].Kind = 'winget') and InstallNeedsAdmin(Tools[i].Pkg) and
+       (RunCmd(Tools[i].Check) <> 0) then
+    begin
+      Queue(Tools[i].Pkg, Tools[i].Title, Tools[i].Install, CompanionPresent(CompanionOf(Tools[i].Pkg)));
+      if Tools[i].Pkg = ZAP_PKG then
+        ZapQueued := True;
+    end;
+  if not ZapQueued and not JavaFound then
+    Queue(JAVA_PKG, JAVA_TITLE, JAVA_INSTALL, False);
+  RunQueue;
+end;
+
 procedure InstallTools;
 var
-  i, rc: Integer;
+  i, q, rc: Integer;
   Hint, Py: String;
   Present, Before: Boolean;
 begin
   EnsureWinget;
+  RegisterTools;
+  PrepareAdmin;
   EnsureWebView2;
-  EnsureJava;
+  EnsureJava(True);
   EnsurePython(Py);
   EnsureGit;
-  RegisterTools;
   for i := 0 to GetArrayLength(Tools) - 1 do
   begin
     if not WizardIsComponentSelected(Tools[i].Comp) then
@@ -453,7 +648,10 @@ begin
     end;
     if not WizardSilent then
       WizardForm.StatusLabel.Caption := 'Checking ' + Tools[i].Title + '...';
-    if Tools[i].Kind = 'pip' then   // the app's own lookup: any copy it can run counts, not only one Python's packages
+    q := QueueIndex(Tools[i].Pkg);
+    if q >= 0 then   // PrepareAdmin found it missing and has already run it
+      Present := False
+    else if Tools[i].Kind = 'pip' then   // the app's own lookup: any copy it can run counts, not only one Python's packages
       Present := AppCheck('--check-tool ' + Tools[i].Pkg)
     else
       Present := RunCmd(Tools[i].Check) = 0;
@@ -464,11 +662,14 @@ begin
     end;
     if not WizardSilent then
       WizardForm.StatusLabel.Caption := 'Installing ' + Tools[i].Title + ' (this can take a few minutes)...';
-    Before := CompanionPresent(CompanionOf(Tools[i].Pkg));
+    if q >= 0 then
+      Before := QBefore[q]   // looked at before the elevated run installed it
+    else
+      Before := CompanionPresent(CompanionOf(Tools[i].Pkg));
     if Tools[i].Kind = 'pip' then
       rc := InstallPipTool(Py, Tools[i].Pkg)
     else
-      rc := WingetRun(Tools[i].Install);
+      rc := WingetRun(Tools[i].Pkg, Tools[i].Title, Tools[i].Install);
     if rc = 0 then
     begin
       if Tools[i].Kind <> 'pip' then   // a pip tool lives in {app}\pytools, which the uninstaller deletes as a whole
@@ -478,7 +679,7 @@ begin
       end;
     end
     else if rc = -2 then
-      Log('SKIPPED ' + Tools[i].Title + ': winget is missing')
+      Log('SKIPPED ' + Tools[i].Title + ': winget is missing or Windows permission was not given')
     else
     begin
       Hint := '';
@@ -489,6 +690,8 @@ begin
       Log('FAILED ' + Tools[i].Title + ' code ' + IntToStr(rc));
     end;
   end;
+  if JavaDeferred then
+    EnsureJava(False);   // ZAP failed, was already there, or its Java is not found: install Java 21 as before
   RefreshDatabases;
 end;
 
@@ -550,12 +753,12 @@ var
   Script: String;
   rc: Integer;
 begin
-  Exec(ExpandConstant('{cmd}'), '/C taskkill /IM SecurityAgent.exe /T /F >nul 2>&1', '', SW_HIDE, ewWaitUntilTerminated, rc);
+  rc := RunCmd('taskkill /IM SecurityAgent.exe /T /F >nul 2>&1');
   Script := ExpandConstant('{tmp}\sa-stop-zap.ps1');
   SaveStringToFile(Script,
     'Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "java.exe" -and $_.CommandLine -like "*\.security-agent\zap*" } | ' +
     'ForEach-Object { Stop-Process -Id $_.ProcessId -Force }', False);
-  Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '"', '', SW_HIDE, ewWaitUntilTerminated, rc);
+  rc := ExecRc('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '"');
 end;
 
 // Prerequisites other programs may use too: removed only after their own question, default No.
@@ -638,8 +841,28 @@ begin
   end;
 end;
 
-// A winget portable package (Trivy, Gitleaks, ...) leaves its empty folder in WinGet\Packages. RemoveDir deletes a
-// folder only when it is empty; Pkg passed IsSafeId, so it holds no wildcard or path.
+// Deletes Dir and its subfolders when none of them holds a file: RemoveDir only ever deletes an empty folder, so a file
+// anywhere keeps it. Links (reparse points, $400) are not entered.
+function RemoveEmptyTree(const Dir: String): Boolean;
+var
+  F: TFindRec;
+begin
+  if FindFirst(Dir + '\*', F) then
+  try
+    repeat
+      if (F.Name <> '.') and (F.Name <> '..') and ((F.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and
+         ((F.Attributes and $400) = 0) then
+        RemoveEmptyTree(Dir + '\' + F.Name);
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
+  Result := RemoveDir(Dir);
+end;
+
+// A winget portable package (Trivy, Gitleaks, ...) leaves its folder in WinGet\Packages with no files in it (VM run 4:
+// six such folders stayed). Tried again after a pause in case winget still holds it; Pkg passed IsSafeId, so it holds no
+// wildcard or path.
 procedure RemoveEmptyWingetFolders(const Pkg: String);
 var
   F: TFindRec;
@@ -649,16 +872,25 @@ begin
   if FindFirst(Base + Pkg + '_*', F) then
   try
     repeat
-      if (F.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
-        if RemoveDir(Base + F.Name) then
+      if ((F.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and ((F.Attributes and $400) = 0) then
+      begin
+        if not RemoveEmptyTree(Base + F.Name) then
+        begin
+          Sleep(2000);
+          RemoveEmptyTree(Base + F.Name);
+        end;
+        if DirExists(Base + F.Name) then
+          Log('Left ' + Base + F.Name + ': not empty or in use')
+        else
           Log('Removed empty folder ' + Base + F.Name);
+      end;
     until not FindNext(F);
   finally
     FindClose(F);
   end;
 end;
 
-// The Python uninstaller leaves empty %LOCALAPPDATA%\Programs\Python\Python3xx folders. RemoveDir deletes only empty ones.
+// The Python uninstaller leaves empty %LOCALAPPDATA%\Programs\Python\Python3xx folders (with empty subfolders). Only empty ones go.
 procedure RemoveEmptyPythonFolders;
 var
   F: TFindRec;
@@ -668,8 +900,8 @@ begin
   if FindFirst(Base + 'Python3*', F) then
   try
     repeat
-      if (F.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
-        RemoveDir(Base + F.Name);
+      if ((F.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and ((F.Attributes and $400) = 0) then
+        RemoveEmptyTree(Base + F.Name);   // VM run 6: an empty Lib\site-packages inside kept the folder
     until not FindNext(F);
   finally
     FindClose(F);
@@ -677,19 +909,56 @@ begin
   RemoveDir(Base);
 end;
 
-// Config folders the ProjectDiscovery tools write when they run; removed only when the app downloaded the tool itself.
+// DelTree, but never through a link (a junction could point at a folder that is not the tool's).
+procedure DelTreeNoLink(const Path: String);
+var
+  F: TFindRec;
+  IsLink: Boolean;
+begin
+  if (Path = '') or not DirExists(Path) then
+    Exit;
+  IsLink := True;
+  if FindFirst(Path, F) then
+  try
+    IsLink := (F.Attributes and $400) <> 0;
+  finally
+    FindClose(F);
+  end;
+  if IsLink then
+    Log('Left ' + Path + ': it is a link')
+  else
+    WaitRun('rmdir /s /q "' + Path + '"');   // not DelTree: 14,500 template files would freeze the window
+end;
+
+// Folders the downloaded tools write when they run; removed only when the app downloaded the tool itself (its {app}\bin
+// copy is still there). The nuclei templates (about 14,500 files), Local\nuclei, katana and dalfox stayed in VM run 4.
 procedure RemoveDownloadedToolConfig;
 var
-  Roam: String;
+  Roam, Local, Home: String;
 begin
   Roam := ExpandConstant('{userappdata}');
+  Local := ExpandConstant('{localappdata}');
+  Home := ExpandConstant('{%USERPROFILE}');
   if DirExists(ExpandConstant('{app}\bin\nuclei')) then
   begin
-    DelTree(Roam + '\nuclei', True, True, True);
-    DelTree(Roam + '\uncover', True, True, True);      // nuclei's own dependency tool
+    DelTreeNoLink(Roam + '\nuclei');
+    DelTreeNoLink(Roam + '\uncover');      // nuclei's own dependency tool
+    DelTreeNoLink(Local + '\nuclei');
+    if Home <> '' then
+      DelTreeNoLink(Home + '\nuclei-templates');
   end;
   if DirExists(ExpandConstant('{app}\bin\httpx')) then
-    DelTree(Roam + '\httpx', True, True, True);
+    DelTreeNoLink(Roam + '\httpx');
+  if DirExists(ExpandConstant('{app}\bin\katana')) then
+  begin
+    DelTreeNoLink(Roam + '\katana');
+    if Home <> '' then
+      DelTreeNoLink(Home + '\.config\katana');
+  end;
+  if (Home <> '') and DirExists(ExpandConstant('{app}\bin\dalfox')) then
+    DelTreeNoLink(Home + '\.config\dalfox');
+  if Home <> '' then
+    RemoveDir(Home + '\.config');   // only when empty: other programs keep settings there too
 end;
 
 var
@@ -708,8 +977,7 @@ begin
   begin
     if Kind = 'winget' then
     begin
-      if not Exec(ExpandConstant('{cmd}'), '/C winget uninstall --id ' + Pkg + ' --exact --silent', '', SW_HIDE, ewWaitUntilTerminated, rc) then
-        rc := -1;
+      rc := RunCmd('winget uninstall --id ' + Pkg + ' --exact --silent');
     end
     else if (Kind = 'pip') and FindPython(Py) then
       rc := ExecRc(Py, '-m pip uninstall -y ' + Pkg)
@@ -752,8 +1020,15 @@ begin
   ResultFile := ExpandConstant('{tmp}\sa-removed.txt');
   DeleteFile(ResultFile);
   Log('Removing as administrator:' + AdminIds);
-  if not ShellExec('runas', ExpandConstant('{app}\SecurityAgent.exe'), '--remove-packages "' + ResultFile + '"' + AdminIds,
-                   '', SW_HIDE, ewWaitUntilTerminated, Err) then
+  // Not started and waited for in one call: that would freeze the window. The helper writes the result file when it is
+  // done (written under another name and renamed, so a half-written file is never read).
+  if ShellExec('runas', ExpandConstant('{app}\SecurityAgent.exe'), '--remove-packages "' + ResultFile + '"' + AdminIds,
+               '', SW_HIDE, ewNoWait, Err) then
+  begin
+    if not WaitForFile(ResultFile, 1800) then
+      Log('The elevated removal wrote no result within 30 minutes');
+  end
+  else
     Log('The elevated removal did not start: code ' + IntToStr(Err));
   if not LoadStringsFromFile(ResultFile, Lines) then
     SetArrayLength(Lines, 0);
@@ -908,7 +1183,7 @@ var
   i: Integer;
   Group: Boolean;
 begin
-  Form := CreateCustomForm(ScaleX(460), ScaleY(400), False, False);
+  Form := CreateCustomForm(ScaleX(520), ScaleY(600), False, False);   // VM run 4: the list scrolled with space left below it
   try
     Form.Caption := 'Uninstall Security Agent';
 
@@ -926,7 +1201,7 @@ begin
     UList.Left := ScaleX(12);
     UList.Top := ScaleY(52);
     UList.Width := Form.ClientWidth - ScaleX(24);
-    UList.Height := ScaleY(200);   // leaves about six lines for the warning above the buttons
+    UList.Height := Form.ClientHeight - UList.Top - ScaleY(100 + 49);   // fills the form; 100 for the warning, 49 for the buttons
 
     Group := False;
     for i := 0 to GetArrayLength(UItems) - 1 do
@@ -1055,6 +1330,14 @@ begin
     MsgBox('These could not be removed. Remove them in Settings, Apps:' + #13#10#13#10 + UninstallFailed, mbInformation, MB_OK);
 end;
 
+// API keys for AI help sit in the user's Windows Credential Manager (plan 7.2a), not in the data folder. A secret is not
+// history, so they always go (plan 10.14); the app removes only its own SecurityAgent/ai/* entries.
+procedure RemoveAiKeys;
+begin
+  if FileExists(ExpandConstant('{app}\SecurityAgent.exe')) then
+    Log('AI keys removed, exit code ' + IntToStr(ExecRc(ExpandConstant('{app}\SecurityAgent.exe'), '--remove-ai-keys')));
+end;
+
 // The scan history, reports and ZAP's folder live in the user's profile, not in the app folder: kept unless asked.
 procedure RemoveUserData;
 begin
@@ -1073,6 +1356,7 @@ begin
       RemoveToolCache('Checkov');
     RemoveDownloadedToolConfig;
     RemoveInstalledTools;
+    RemoveAiKeys;
     RemoveUserData;
   end;
 end;

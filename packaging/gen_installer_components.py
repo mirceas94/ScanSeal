@@ -59,7 +59,7 @@ def entries():
         comp = f"grp_{t.phase}\\tool_" + t.name.replace("-", "_")     # Inno shows a backslash as a child of its group
         if t.winget:
             # npm: look for the program, not the winget package: Node from nvm or the nodejs.org installer must not be installed twice
-            check = "where npm >nul 2>&1" if t.name == "npm" else f"winget list --id {t.winget} --exact >nul 2>&1"
+            check = "where npm >nul 2>&1" if t.name == "npm" else f"winget list --id {t.winget} --exact --accept-source-agreements --disable-interactivity >nul 2>&1"   # on a clean PC the first winget call asks to accept the source terms and, with output hidden, waits for ever
             steps = [(t.title, "winget", t.winget, check, " ".join(winget_args(t.winget) + ["--silent"]))]
         else:
             # no check command: installer.iss runs pip with the python.exe it found (PATH is stale after installing

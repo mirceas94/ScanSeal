@@ -45,8 +45,11 @@ def _data_paths(name: str) -> List[str]:
     """The folders a tool makes outside the app folder (templates, caches, settings). Read from the environment on each call."""
     home, roaming, local = os.path.expanduser("~"), os.environ.get("APPDATA"), os.environ.get("LOCALAPPDATA")
     table: Dict[str, List[Optional[str]]] = {
-        "nuclei": [_under(roaming, "nuclei"), _under(roaming, "uncover"), _under(home, "nuclei-templates")],
+        # VM run 4: nuclei also writes Local\nuclei; katana and dalfox write their settings under ~/.config
+        "nuclei": [_under(roaming, "nuclei"), _under(roaming, "uncover"), _under(local, "nuclei"), _under(home, "nuclei-templates")],
         "httpx": [_under(roaming, "httpx")],
+        "katana": [_under(roaming, "katana"), _under(home, ".config", "katana")],
+        "dalfox": [_under(home, ".config", "dalfox")],
         "semgrep": [_under(home, ".semgrep"), _under(home, ".cache", "semgrep_version")],
         "checkov": [_under(local, "checkov")],
         "trivy": [_under(local, "trivy")],

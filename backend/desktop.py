@@ -115,12 +115,17 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--check-webview2", action="store_true", help="exit 0 if the WebView2 runtime is installed, else 1 (used by the installer)")
     p.add_argument("--refresh-databases", action="store_true", help="download the Trivy and Grype databases and exit (used by the installer)")
     p.add_argument("--check-tool", metavar="NAME", help="exit 0 if this scanner is found, else 1 (used by the installer)")
+    p.add_argument("--remove-ai-keys", action="store_true", help="delete the API keys saved in Windows Credential Manager and exit (used by the uninstaller)")
     p.add_argument("--remove-packages", nargs="+", metavar="ARG",
                    help="RESULT_FILE ID...: remove these packages (run elevated by the uninstaller); writes id|code lines")
     a = p.parse_args(argv)
     if a.remove_packages:
         from backend.removal import main as remove
         return remove(a.remove_packages[0], a.remove_packages[1:])
+    if a.remove_ai_keys:
+        from backend.ai import WinCredStore
+        WinCredStore().delete_all()
+        return 0
     from tools.binpath import refresh_path
     refresh_path()   # started by the installer right after it put tools on the PATH: this process still has the old one
     if a.refresh_databases:

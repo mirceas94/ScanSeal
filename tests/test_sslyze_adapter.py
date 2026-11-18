@@ -72,6 +72,25 @@ def test_connect_failure_is_not_zero_findings():
         assert "refused" in str(e)
 
 
+def test_unreachable_host_gives_a_reason():
+    """Found in the VM test: a DNS failure gave sslyze an empty result list and the scan said "list index out of range"."""
+    a = SslyzeAdapter()
+    with tempfile.TemporaryDirectory() as d:
+        a.build_cmd("sslyze", "https://gone.example", d)
+        with open(a._out, "w") as f:
+            json.dump({"server_scan_results": []}, f)
+        try:
+            a.parse(subprocess.CompletedProcess([], 0, "", "Could not connect to gone.example: name not known"), d)
+            raise AssertionError("no error")
+        except Exception as e:
+            assert "could not reach gone.example" in str(e) and "name not known" in str(e), e
+        try:
+            a.parse(subprocess.CompletedProcess([], 0, "", ""), d)
+            raise AssertionError("no error")
+        except Exception as e:
+            assert "could not reach gone.example" in str(e) and "index" not in str(e), e
+
+
 def test_http_target_skipped():
     real = base.resolve
     base.resolve = lambda spec: "sslyze"
@@ -84,6 +103,6 @@ def test_http_target_skipped():
 
 if __name__ == "__main__":
     for t in (test_findings, test_hsts_merges_with_header_check, test_connect_failure_is_not_zero_findings,
-              test_http_target_skipped):
+              test_unreachable_host_gives_a_reason, test_http_target_skipped):
         t()
     print("all ok")
