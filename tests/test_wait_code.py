@@ -21,5 +21,5 @@ assert r.returncode == 0, r.stdout + r.stderr
 out = tmp / "result.txt"
 subprocess.run([str(tmp / "wait_check.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", f"/OUT={out}", f"/PY={sys.executable}"], timeout=120)
 got = dict(line.split("=", 1) for line in out.read_text().splitlines() if "=" in line)
-assert got == {"exit3": "3", "exit7": "7", "quoted5": "5", "redirect0": "0", "pctrc": "0", "pcttext": "100%", "missing": "1", "slow0": "0", "pyver": "0"}, got
+assert got == {"exit3": "3", "exit7": "7", "quoted5": "5", "redirect0": "0", "pctrc": "0", "pcttext": "100%", "missing": "1", "slow0": "0", "pyver": "0", "elev": "3,1,0,-1,4"}, got
 print("ok")

@@ -42,7 +42,8 @@ def build():
         touch(APP / "pytools" / pkg / "pyvenv.cfg", f"home = {ROOT / 'py-home'}\n")
         touch(APP / "pytools" / pkg / "Scripts" / f"{pkg}.exe")
     touch(APP / "scan-history.db", "history")                                    # scan history lives next to the tools: it stays
-    for d in (ROAMING / "nuclei", ROAMING / "uncover", ROAMING / "httpx", HOME / "nuclei-templates", HOME / ".semgrep", ROAMING / "other-app"):
+    for d in (ROAMING / "nuclei", ROAMING / "uncover", LOCAL / "nuclei", ROAMING / "httpx", HOME / "nuclei-templates", HOME / ".semgrep", ROAMING / "other-app",
+              HOME / ".config" / "dalfox"):
         touch(d / "data.txt")
     touch(HOME / ".cache" / "semgrep_version")
     touch(OUTSIDE / "sentinel.txt")
@@ -84,7 +85,8 @@ try:
     # --- the plan lists what would go and deletes nothing
     p = c.get("/api/tools/nuclei/remove", headers=AUTH).json()
     assert p["folder"] == str(APP / "bin" / "nuclei"), p
-    assert sorted(p["data"]) == sorted(str(x) for x in (ROAMING / "nuclei", ROAMING / "uncover", HOME / "nuclei-templates")), p
+    assert sorted(p["data"]) == sorted(str(x) for x in (ROAMING / "nuclei", ROAMING / "uncover", LOCAL / "nuclei", HOME / "nuclei-templates")), p
+    assert c.get("/api/tools/dalfox/remove", headers=AUTH).json()["data"] == [str(HOME / ".config" / "dalfox")], "VM run 4: dalfox settings stayed"
     assert (APP / "bin" / "nuclei").is_dir() and (ROAMING / "nuclei").is_dir()
     assert c.get("/api/tools/katana/remove", headers=AUTH).status_code == 409
 

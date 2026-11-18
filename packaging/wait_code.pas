@@ -10,6 +10,7 @@ type
 function PeekMessage(var M: TMsg; H: LongInt; Lo, Hi, Rm: LongInt): LongInt; external 'PeekMessageW@user32.dll stdcall';
 function TranslateMessage(var M: TMsg): LongInt; external 'TranslateMessage@user32.dll stdcall';
 function DispatchMessage(var M: TMsg): LongInt; external 'DispatchMessageW@user32.dll stdcall';
+function GetTickCount: Cardinal; external 'GetTickCount@kernel32.dll stdcall';
 
 var
   WaitSeq: Integer;
@@ -25,21 +26,31 @@ begin
   end;
 end;
 
+// Waits until Path exists, at most Seconds, with the window kept alive. True when it appeared.
+function WaitForFile(const Path: String; Seconds: Integer): Boolean;
+var
+  i: Integer;
+begin
+  for i := 1 to Seconds * 20 do   // 20 x 50 ms = 1 s
+  begin
+    if FileExists(Path) then
+      Break;
+    Pump;
+    Sleep(50);
+  end;
+  Result := FileExists(Path);
+end;
+
 // Runs one command line and returns its exit code, or -1 if it could not start or ran past an hour.
-// The uninstaller keeps the plain wait: it is short and has no wizard window to keep alive.
+// Used by the uninstaller too: its progress window froze the same way (VM run 4).
 function WaitRun(const Line: String): Integer;
 var
   Bat, RcFile, Body: String;
   Code: AnsiString;
   rc, i: Integer;
+  t0: Cardinal;
 begin
-  if IsUninstaller then
-  begin
-    if not Exec(ExpandConstant('{cmd}'), '/C ' + Line, '', SW_HIDE, ewWaitUntilTerminated, rc) then
-      rc := -1;
-    Result := rc;
-    Exit;
-  end;
+  t0 := GetTickCount;
   WaitSeq := WaitSeq + 1;
   Bat := ExpandConstant('{tmp}\wait' + IntToStr(WaitSeq) + '.cmd');
   RcFile := ExpandConstant('{tmp}\wait' + IntToStr(WaitSeq) + '.rc');
@@ -65,7 +76,9 @@ begin
       Sleep(50);
     end;
   if not FileExists(RcFile) then
-    Log('Gave up waiting for: ' + Line);
+    Log('Gave up waiting for: ' + Line)
+  else if GetTickCount - t0 >= 2000 then   // where the install minutes go; the many quick checks are left out
+    Log(Line + ': exit code ' + IntToStr(Result) + ' after ' + IntToStr((GetTickCount - t0) div 1000) + ' s');
   DeleteFile(Bat);
   DeleteFile(RcFile);
 end;

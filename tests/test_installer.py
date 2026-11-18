@@ -172,7 +172,7 @@ try:
         if pv.status()["state"] != "running":
             break
         time.sleep(0.05)
-    assert ran == [[str(vpy), "-m", "pip", "install", "--upgrade", "--disable-pip-version-check", "bandit"]], ran
+    assert ran == [[str(vpy), "-m", "pip", "install", "--upgrade", "--disable-pip-version-check", "--no-cache-dir", "bandit"]], ran
     pv._python = lambda: None                                          # no Python 3.10 to 3.13: a pip install is refused
     for names, up_, code_ in ((["bandit"], False, 409), (["semgrep"], True, 404), (["bandit", "trivy"], True, 409)):
         try:
@@ -227,7 +227,7 @@ try:
         venv = str(app2 / "pytools" / "sqlmap")
         assert s["state"] == "done" and pip_ran == [
             [r"C:\Py313\python.exe", "-m", "venv", "--clear", venv],
-            [os.path.join(venv, "Scripts", "python.exe"), "-m", "pip", "install", "--disable-pip-version-check", "sqlmap"]], pip_ran
+            [os.path.join(venv, "Scripts", "python.exe"), "-m", "pip", "install", "--disable-pip-version-check", "--no-cache-dir", "sqlmap"]], pip_ran
         assert "sqlmap" not in man.read_text().lower(), "a venv is not listed: the uninstaller deletes all of pytools"
         pip_rc[0] = 1                                                   # a failed pip leaves no half-made venv behind
         assert c7.post("/api/tools/sqlmap/install", headers=AUTH).status_code == 202

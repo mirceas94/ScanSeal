@@ -267,7 +267,7 @@ class Installer:
         spec = BY_NAME.get(name)
         venv_py = binpath.pytools_python(name) if spec and spec.pip else None
         if upgrade and venv_py:
-            return {"cmds": [[venv_py, "-m", "pip", "install", "--upgrade", "--disable-pip-version-check", spec.pip_arg]], "venv": "", "record": None}
+            return {"cmds": [[venv_py, "-m", "pip", "install", "--upgrade", "--disable-pip-version-check", "--no-cache-dir", spec.pip_arg]], "venv": "", "record": None}
         if spec and spec.pip and not spec.winget and not upgrade:
             if not py:
                 msg = f"No Python 3.10 to 3.13 was found. Install it first (winget install --id {PYTHON_WINGET} --exact), then try again."
@@ -281,7 +281,7 @@ class Installer:
                 return {"cmds": [], "venv": "", "record": None, "error": msg}
             venv = os.path.join(binpath.APP_DIR, "pytools", spec.pip)
             vpy = os.path.join(venv, "Scripts", "python.exe")
-            return {"cmds": [[py, "-m", "venv", "--clear", venv], [vpy, "-m", "pip", "install", "--disable-pip-version-check", spec.pip_arg]],
+            return {"cmds": [[py, "-m", "venv", "--clear", venv], [vpy, "-m", "pip", "install", "--disable-pip-version-check", "--no-cache-dir", spec.pip_arg]],
                     "venv": venv, "record": None}
         # --silent: the package's own installer shows no window; the app's Tools screen is the only progress display
         return {"cmds": [[exe, "upgrade" if upgrade else "install"] + winget_args(targets()[name])[2:] + ["--silent", "--disable-interactivity"]], "venv": "",
