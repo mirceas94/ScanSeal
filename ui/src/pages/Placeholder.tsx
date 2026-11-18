@@ -13,7 +13,7 @@ export function useScreenHeading(title: string) {
 export function Page({ title, lead, children }: { title: string; lead: string; children?: ReactNode }) {
   const h1 = useScreenHeading(title)
   return (
-    <div className="w-full max-w-5xl px-4 py-6 sm:px-7 sm:py-7">
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-7 sm:py-7">
       <h1 ref={h1} tabIndex={-1} className="text-verdict font-extrabold focus:outline-none">
         {title}
       </h1>

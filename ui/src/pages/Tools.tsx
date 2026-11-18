@@ -526,8 +526,11 @@ export default function Tools() {
             {note}
           </p>
         )}
-        <DatabaseSection />
-        <ExploitDataSection />
+        <div className="grid items-start gap-6 xl:grid-cols-2">
+          <DatabaseSection />
+          <ExploitDataSection />
+        </div>
+        <div className="grid items-start gap-6 xl:grid-cols-2">
         {sections.map((g) => {
           const open = !collapsed.has(g.key)
           return (
@@ -551,6 +554,7 @@ export default function Tools() {
             </section>
           )
         })}
+        </div>
       </div>
       <ConfirmInstall tool={confirm} starting={starting} error={startError} onCancel={() => setConfirm(null)} onConfirm={begin} />
       <ConfirmRemove tool={removing} onCancel={() => setRemoving(null)} onDone={removed} />
