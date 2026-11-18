@@ -1,0 +1,46 @@
+# Security Agent - Semgrep rules (valid Semgrep rule syntax)
+rules:
+  - id: sqli-python-string-format
+    pattern-either:
+      - pattern: $CUR.execute($Q % ..., ...)
+      - pattern: $CUR.execute($Q.format(...), ...)
+      - pattern: $CUR.execute(f"...", ...)
+    languages: [python]
+    severity: ERROR
+    message: "Possible SQL injection: query built with string formatting. Use parameterized queries."
+
+  - id: command-injection-python-os-system
+    pattern-either:
+      - pattern: os.system(...)
+      - pattern: subprocess.$F(..., shell=True, ...)
+    languages: [python]
+    severity: ERROR
+    message: "Possible command injection: shell execution. Avoid shell=True and validate input."
+
+  - id: code-exec-python-eval
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+    languages: [python]
+    severity: ERROR
+    message: "Use of eval/exec on dynamic input can lead to code execution."
+
+  - id: unsafe-deserialization-pickle
+    pattern-either:
+      - pattern: pickle.load(...)
+      - pattern: pickle.loads(...)
+    languages: [python]
+    severity: WARNING
+    message: "Unpickling untrusted data allows arbitrary code execution."
+
+  - id: xss-js-innerhtml
+    pattern: $EL.innerHTML = $X
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Assigning to innerHTML can cause XSS. Use textContent or sanitize."
+
+  - id: code-exec-js-eval
+    pattern: eval(...)
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "eval() on dynamic input can lead to code execution."

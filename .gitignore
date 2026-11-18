@@ -1,0 +1,80 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+.eggs/
+build/
+dist/
+venv/
+ENV/
+env/
+.venv/
+.venv-build/
+
+# Test and tool caches
+.pytest_cache/
+.hypothesis/
+.schemathesis/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# Node
+node_modules/
+
+# Build output (the installer and the exe are published as release assets, not committed)
+*.exe
+*.spec
+!packaging/*.spec
+*.zip
+*.tar.gz
+*.bak
+# written by packaging/gen_installer_components.py
+packaging/components.iss
+packaging/components_code.pas
+
+# Secrets and local environment
+.env
+.env.*
+*.env
+!.env.example
+*.pem
+*.key
+
+# Local data, logs and temporary files
+.security-agent/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+logs/
+*.tmp
+temp/
+.cache/
+
+# Scan results and reports
+output/
+scan-results/
+quick-scan/
+report_*.html
+zap_test_results_*.json
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+nul
+
+# AI assistant and design-tool working files (not part of the project)
+.claude/
+.impeccable/
+graphify-out/

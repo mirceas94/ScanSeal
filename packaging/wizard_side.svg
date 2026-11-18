@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 314" width="164" height="314">
+  <rect width="164" height="314" fill="#0f1a14"/>
+  <rect x="0" y="0" width="164" height="3" fill="#3ddc84"/>
+  <g transform="translate(32 40) scale(0.375)" fill="none" stroke="#3ddc84" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="128" cy="128" r="92" stroke-width="10"/>
+    <path d="M128 14V44M128 212V242M14 128H44M212 128H242" stroke-width="10"/>
+    <path d="M128 66 L176 84 V132 C176 160 152 180 128 191 C104 180 80 160 80 132 V84 Z" fill="#3ddc84" fill-opacity="0.18" stroke-width="10"/>
+    <path d="M106 128 L123 146 L153 108" stroke-width="14"/>
+  </g>
+  <text x="82" y="170" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#e8f3ec">Security Agent</text>
+  <line x1="52" y1="186" x2="112" y2="186" stroke="#1f3a2e" stroke-width="2"/>
+  <text x="82" y="208" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#9db5a8">Scan your own apps,</text>
+  <text x="82" y="224" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#9db5a8">code and servers</text>
+  <text x="82" y="292" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="8" letter-spacing="0.6" fill="#3ddc84">RUNS ON THIS COMPUTER ONLY</text>
+</svg>

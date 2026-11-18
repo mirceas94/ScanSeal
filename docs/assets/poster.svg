@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-labelledby="t d">
+  <title id="t">Security Agent</title>
+  <desc id="d">Poster: Security Agent, a local Windows security scanner. 26 open-source tools, one de-duplicated fix list, nothing leaves your machine.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14231b"/>
+      <stop offset="0.55" stop-color="#0d1511"/>
+      <stop offset="1" stop-color="#0a110d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.14" cy="0.3" r="0.55">
+      <stop offset="0" stop-color="#3ddc84" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#3ddc84" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#3ddc84" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="560" fill="url(#bg)"/>
+  <rect width="1200" height="560" fill="url(#grid)"/>
+  <rect width="1200" height="560" fill="url(#glow)"/>
+  <rect x="0.5" y="0.5" width="1199" height="559" fill="none" stroke="#1f3a2e"/>
+
+  <g font-family="Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace" font-size="12" letter-spacing="1.2">
+    <text x="40" y="38" fill="#5f7a6b">SECURITY-AGENT  /  MAIN  /  README</text>
+    <text x="1160" y="38" fill="#8fb39f" text-anchor="end">github.com/mirceas94/Security-Agent</text>
+  </g>
+
+  <!-- crosshair + shield mark -->
+  <g transform="translate(40 76) scale(0.62)">
+    <rect width="256" height="256" rx="52" fill="#0f1a14"/>
+    <rect x="6" y="6" width="244" height="244" rx="47" fill="none" stroke="#1f3a2e" stroke-width="4"/>
+    <g fill="none" stroke="#3ddc84" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="128" cy="128" r="92" stroke-width="10"/>
+      <path d="M128 14V44M128 212V242M14 128H44M212 128H242" stroke-width="10"/>
+      <path d="M128 66 L176 84 V132 C176 160 152 180 128 191 C104 180 80 160 80 132 V84 Z" fill="#3ddc84" fill-opacity="0.18" stroke-width="10"/>
+      <path d="M106 128 L123 146 L153 108" stroke-width="14"/>
+    </g>
+  </g>
+
+  <!-- title -->
+  <g font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="84">
+    <text x="228" y="188" fill="#f2f7f3">security</text>
+    <text x="578" y="188" fill="#4f6b5c" font-weight="300">/</text>
+    <text x="618" y="188" fill="#3ddc84" filter="url(#soft)">agent</text>
+  </g>
+  <rect x="618" y="204" width="236" height="4" fill="#3ddc84"/>
+
+  <g font-family="Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="700" letter-spacing="1.6">
+    <text x="228" y="244" fill="#e8f1ea"><tspan fill="#3ddc84">&#9632;</tspan>  LOCAL SCANNER</text>
+    <text x="428" y="244" fill="#e8f1ea"><tspan fill="#3ddc84">&#9632;</tspan>  ONE CONSENT GATE</text>
+    <text x="668" y="244" fill="#e8f1ea"><tspan fill="#3ddc84">&#9632;</tspan>  ONE FIX LIST</text>
+  </g>
+  <text x="228" y="284" fill="#9dbbab" font-family="Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace" font-size="15">26 open-source security tools. One de-duplicated, ordered list of what to fix. Nothing leaves your machine.</text>
+
+  <!-- info box -->
+  <g font-family="Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace" letter-spacing="1">
+    <rect x="930" y="62" width="230" height="124" fill="#0d1511" fill-opacity="0.8" stroke="#3ddc84" stroke-opacity="0.7"/>
+    <rect x="930" y="62" width="230" height="4" fill="#3ddc84"/>
+    <text x="946" y="90" font-size="12" font-weight="700" fill="#3ddc84">&#9632;  LOCAL-ONLY</text>
+    <g font-size="10.5" fill="#5f7a6b">
+      <text x="946" y="116">PLATFORM</text>
+      <text x="946" y="136">LICENSE</text>
+      <text x="946" y="156">AUTHOR</text>
+      <text x="946" y="176">UPDATED</text>
+    </g>
+    <g font-size="11.5" font-weight="700" fill="#e8f1ea" text-anchor="end">
+      <text x="1144" y="116">Windows 10 / 11</text>
+      <text x="1144" y="136">MIT</text>
+      <text x="1144" y="156">Mircea S.</text>
+      <text x="1144" y="176">2026-11</text>
+    </g>
+  </g>
+
+  <!-- what it does -->
+  <g font-family="Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace" letter-spacing="1.4">
+    <text x="40" y="334" font-size="11" fill="#5f7a6b">WHAT IT DOES</text>
+    <line x1="150" y1="330" x2="1160" y2="330" stroke="#1f3a2e"/>
+  </g>
+  <g font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+    <g font-size="14" font-weight="700" fill="#e8f1ea" letter-spacing="0.8">
+      <text x="40" y="366"><tspan fill="#3ddc84">&gt;</tspan>  FOUR PHASES, ONE RUN</text>
+      <text x="440" y="366"><tspan fill="#3ddc84">&gt;</tspan>  FINDINGS YOU CAN ACT ON</text>
+      <text x="840" y="366"><tspan fill="#3ddc84">&gt;</tspan>  SAFE BY DEFAULT</text>
+      <text x="40" y="420"><tspan fill="#3ddc84">&gt;</tspan>  NEVER A SILENT GAP</text>
+      <text x="440" y="420"><tspan fill="#3ddc84">&gt;</tspan>  GUIDED TOOL SETUP</text>
+      <text x="840" y="420"><tspan fill="#3ddc84">&gt;</tspan>  EXPORTS AND HISTORY</text>
+    </g>
+    <g font-size="12.5" fill="#8fb39f">
+      <text x="58" y="386">Network, code, dependencies, running web app</text>
+      <text x="458" y="386">CWE, OWASP Top 10, CVSS, EPSS, CISA KEV</text>
+      <text x="858" y="386">Passive Quick profile, consent for the rest</text>
+      <text x="58" y="440">A missing tool reads INCOMPLETE, never READY</text>
+      <text x="458" y="440">Install, update and remove from the Tools screen</text>
+      <text x="858" y="440">HTML, PDF, JSON, SARIF, SBOM, compare scans</text>
+    </g>
+  </g>
+
+  <!-- stats -->
+  <line x1="40" y1="468" x2="1160" y2="468" stroke="#1f3a2e"/>
+  <g font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="40" text-anchor="middle">
+    <text x="110" y="512" fill="#3ddc84">26</text>
+    <text x="295" y="512" fill="#3ddc84">4</text>
+    <text x="480" y="512" fill="#3ddc84">3</text>
+    <text x="665" y="512" fill="#3ddc84">5</text>
+    <text x="850" y="512" fill="#e8f1ea">0</text>
+    <text x="1050" y="512" fill="#f0c24b">MIT</text>
+  </g>
+  <g font-family="Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace" font-size="10.5" letter-spacing="1.6" fill="#5f7a6b" text-anchor="middle">
+    <text x="110" y="534">TOOLS</text>
+    <text x="295" y="534">PHASES</text>
+    <text x="480" y="534">PROFILES</text>
+    <text x="665" y="534">EXPORTS</text>
+    <text x="850" y="534">TELEMETRY</text>
+    <text x="1050" y="534">LICENSE</text>
+  </g>
+</svg>

@@ -1,0 +1,69 @@
+"""Tests for tools/registry.py (no tool needs to be installed)."""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from tools import registry as r
+
+
+def test_specs_consistent():
+    names = [t.name for t in r.TOOLS]
+    assert len(names) == len(set(names))
+    for t in r.TOOLS:
+        assert t.phase in ("network", "sast", "dependency", "dast") and t.tier in ("core", "A", "B")
+        assert t.winget or t.pip or t.url, f"{t.name} has no install route"
+    # every Tier A and Tier B tool from the plan is registered
+    for n in "nuclei bandit syft grype sslyze ffuf feroxbuster httpx checkov hadolint trufflehog dalfox sqlmap".split():
+        assert n in r.BY_NAME, n
+
+
+def test_hints():
+    assert r.install_hint(r.BY_NAME["bandit"]) == {"method": "pip", "command": "python -m pip install bandit"}
+    assert r.install_hint(r.BY_NAME["syft"])["command"].startswith("winget install --id Anchore.Syft --exact")
+    assert r.install_hint(r.BY_NAME["dalfox"])["method"] == "manual"
+
+
+def test_pip_hint_in_installed_app():
+    """Plan 10.9: in the installed app a pip tool gets a target (an install button) and names its own venv."""
+    if os.name != "nt":
+        return
+    r._binpath.APP_DIR = r"C:\App"
+    try:
+        h = r.install_hint(r.BY_NAME["sqlmap"])
+        assert h["target"] == "sqlmap" and r"C:\App\pytools\sqlmap\Scripts\python.exe" in h["command"], h
+        assert "--clear" in h["command"], "Repair deletes the old venv: the user sees it"
+        # one key for the venv folder: install builds pytools\<pip>, detection and Repair look in pytools\<exe>, update in pytools\<name>
+        assert all(t.name == t.exe == t.pip for t in r.TOOLS if t.pip)
+    finally:
+        r._binpath.APP_DIR = None
+
+
+def test_health_check_shape():
+    out = r.health_check()
+    assert len(out) == len(r.TOOLS)
+    for d in out:
+        assert d["installed"] == bool(d["path"]) and (d["installed"] or d["hint"])
+    assert all(d["tier"] == "A" for d in r.health_check("A"))
+
+
+def test_same_name_other_program_rejected():
+    spec = r.BY_NAME["httpx"]
+    real_find, real_probe = r.find, r._probe
+    try:
+        r.find = lambda s: "C:/py/httpx.exe"
+        r._probe = lambda p, s: "Usage: httpx [OPTIONS] URL"           # the Python package
+        r.clear_cache()
+        assert not r.check_tool(spec)["installed"] and r.resolve(spec) is None
+        r._probe = lambda p, s: "[INF] Current Version: v1.6.0 projectdiscovery.io"
+        r.clear_cache()
+        d = r.check_tool(spec)
+        assert d["installed"] and d["version"].startswith("1.6") and r.resolve(spec) == "C:/py/httpx.exe"
+    finally:
+        r.find, r._probe = real_find, real_probe
+        r.clear_cache()
+
+
+if __name__ == "__main__":
+    for f in (test_specs_consistent, test_hints, test_pip_hint_in_installed_app, test_health_check_shape, test_same_name_other_program_rejected):
+        f()
+    print("all ok")

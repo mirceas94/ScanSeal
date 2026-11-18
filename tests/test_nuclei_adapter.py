@@ -1,0 +1,72 @@
+"""NucleiAdapter test on JSONL shaped like real `nuclei -jsonl` output (no nuclei install needed)."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from types import SimpleNamespace
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from scanners.data_types import Finding, Severity
+from scanners.normalize import FindingNormalizer
+from tools.adapters.nuclei import NucleiAdapter
+
+HEADERS = {"template-id": "http-missing-security-headers", "matcher-name": "content-security-policy",
+           "matched-at": "http://127.0.0.1:8766",
+           "info": {"name": "HTTP Missing Security Headers", "severity": "info", "description": "Missing headers.\n",
+                    "classification": {"cve-id": None, "cwe-id": ["cwe-693"]}}}
+CVE = {"template-id": "CVE-2021-1234", "matched-at": "http://127.0.0.1:8766/admin?x=1", "extracted-results": ["v1.2"],
+       "info": {"name": "Demo CMS RCE", "severity": "critical", "remediation": "Upgrade to 1.3",
+                "reference": ["https://nvd.nist.gov/vuln/detail/CVE-2021-1234"],
+                "classification": {"cve-id": ["CVE-2021-1234"], "cwe-id": ["cwe-94"], "cvss-score": 9.8}}}
+
+
+def parse(*lines):
+    a = NucleiAdapter()
+    with tempfile.TemporaryDirectory() as d:
+        a.build_cmd("nuclei", "http://127.0.0.1:8766", d)
+        with open(a._out, "w") as f:
+            f.write("\n".join(json.dumps(x) for x in lines) + "\n")
+        return a.parse(subprocess.CompletedProcess([], 0, "", ""), d)
+
+
+def test_parse():
+    h, c = parse(HEADERS, CVE)
+    assert h.severity == Severity.INFO and h.title == "HTTP Missing Security Headers (content-security-policy)"
+    assert h.cwe_ids == ["CWE-693"] and h.location == "http://127.0.0.1:8766"
+    assert c.severity == Severity.CRITICAL and c.cve_ids == ["CVE-2021-1234"] and c.cwe_ids == ["CWE-94"]
+    assert c.cvss_score == 9.8 and c.remediation == "Upgrade to 1.3" and c.evidence == "v1.2"
+
+
+def test_no_matches_means_no_output_file():
+    a = NucleiAdapter()
+    with tempfile.TemporaryDirectory() as d:
+        a.build_cmd("nuclei", "http://x", d)
+        assert a.parse(subprocess.CompletedProcess([], 0, "", ""), d) == []
+
+
+def test_missing_csp_header_merges_with_header_check():
+    nuc = parse(HEADERS)[0]
+    mine = Finding(id="", severity=Severity.LOW, type="Missing Security Header - CSP",
+                   location="http://127.0.0.1:8766", tool_source=["custom_header_checker"])
+    n = FindingNormalizer()
+    n.add(mine, "network")
+    n.add(nuc, "dast")
+    assert len(n.findings) == 1 and set(n.findings[0].tool_source) == {"custom_header_checker", "nuclei"}
+
+
+def test_profiles():
+    std = NucleiAdapter(SimpleNamespace(profile="standard"))
+    deep = NucleiAdapter(SimpleNamespace(profile="deep"))
+    cs, cd = std.build_cmd("nuclei", "http://h", "."), deep.build_cmd("nuclei", "http://h", ".")
+    assert "-tags" in cs and "-tags" not in cd and "-ni" in cs
+    assert cs[cs.index("-severity") + 1] == "low,medium,high,critical" and "info" in cd[cd.index("-severity") + 1]
+    assert cs[cs.index("-etags") + 1] == "dos,fuzz,bruteforce,intrusive"
+    assert std.timeout == 900 and deep.timeout == 3600
+
+
+if __name__ == "__main__":
+    for t in (test_parse, test_no_matches_means_no_output_file, test_missing_csp_header_merges_with_header_check,
+              test_profiles):
+        t()
+    print("all ok")

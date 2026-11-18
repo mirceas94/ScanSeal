@@ -1,0 +1,125 @@
+// Pure form logic of the New scan screen. Run: npm --prefix ui test   (Node's built-in runner, no extra packages)
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import {
+  buildRequest, consentFor, defaultOn, emptyForm, hasUserinfo, hostOf, isLoopback, repoError, targetError, timeEstimate, toolOn, withProfile, withTool,
+  type ProfileInfo, type ToolInfo,
+} from "../src/lib/scan.ts"
+
+const ALL = (q: boolean, s = true, d = true) => ({ quick: q, standard: s, deep: d })
+const tool = (name: string, o: Partial<ToolInfo> = {}): ToolInfo => ({
+  name, title: name, purpose: "", phase: "dast", tier: "A", active: false, installed: true, version: "", hint: {},
+  in_scan: true, switchable: true, opt_in: false, defaults: ALL(true), ...o,
+})
+const NUCLEI = tool("nuclei", { active: true, defaults: ALL(false) })           // active tools: off in Quick
+const SQLMAP = tool("sqlmap", { active: true, opt_in: true, defaults: ALL(false, false, false) })
+const TRIVY = tool("trivy", { phase: "dependency", switchable: false })
+const BANDIT = tool("bandit", { phase: "sast" })
+const ZAP = tool("zap", { active: true })                                        // ZAP runs in every profile
+const TOOLS = [NUCLEI, SQLMAP, TRIVY, BANDIT, ZAP]
+const PROFILES: ProfileInfo[] = [
+  { id: "quick", label: "Quick - passive (~1-3 min)", active: false },
+  { id: "standard", label: "Standard - adds active scan (~5-20 min)", active: true },
+]
+
+test("defaults follow the profile; opt-in is always off; built-in is always on", () => {
+  assert.equal(defaultOn(NUCLEI, "quick"), false)
+  assert.equal(defaultOn(NUCLEI, "standard"), true)
+  assert.equal(defaultOn(BANDIT, "quick"), true)
+  assert.equal(defaultOn(SQLMAP, "deep"), false)
+  assert.equal(defaultOn(TRIVY, "quick"), true)
+  assert.equal(defaultOn(ZAP, "quick"), true)
+})
+
+test("overrides are stored only when they differ from the default", () => {
+  let f = { ...emptyForm(), profile: "standard" }
+  f = withTool(f, NUCLEI, false)
+  assert.deepEqual(f.tools, { nuclei: false })
+  f = withTool(f, NUCLEI, true)
+  assert.deepEqual(f.tools, {})
+  f = withTool(f, SQLMAP, true)
+  assert.equal(toolOn(SQLMAP, f), true)
+  assert.equal(toolOn(TRIVY, { ...f, tools: { trivy: false } }), true) // locked tools ignore overrides
+})
+
+test("switching profile drops overrides that became the default", () => {
+  let f = { ...emptyForm(), profile: "standard" }
+  f = withTool(f, NUCLEI, false) // off in standard = override
+  const q = withProfile(f, "quick", TOOLS) // off is the default in quick
+  assert.deepEqual(q.tools, {})
+})
+
+test("consent: remote active scan needs authorization, loopback does not, source-only needs nothing", () => {
+  const remote = { ...emptyForm(), target_url: "https://example.com", profile: "standard" }
+  const c = consentFor(remote, PROFILES, TOOLS)
+  assert.deepEqual([c.needed, c.active, c.needsAuthorization, c.host], [true, true, true, "example.com"])
+  const local = consentFor({ ...remote, target_url: "http://127.0.0.1:8766" }, PROFILES, TOOLS)
+  assert.deepEqual([local.needed, local.active, local.needsAuthorization], [true, true, false]) // confirm, but no ownership tick
+  assert.equal(consentFor({ ...remote, profile: "quick" }, PROFILES, TOOLS).needed, false)
+  assert.equal(consentFor({ ...emptyForm(), source_path: "/work/x", profile: "standard" }, PROFILES, TOOLS).needed, false)
+  const sql = consentFor({ ...remote, target_url: "http://localhost:1", tools: { sqlmap: true } }, PROFILES, TOOLS)
+  assert.deepEqual([sql.needed, sql.sqlmap, sql.needsAuthorization], [true, true, false]) // SQLMap always confirms
+  const q = consentFor({ ...remote, profile: "quick", tools: { nuclei: true } }, PROFILES, TOOLS)
+  assert.deepEqual([q.active, q.needsAuthorization], [true, true]) // an active tool switched on makes Quick active
+})
+
+test("hosts and loopback", () => {
+  assert.equal(hostOf("http://[::1]:8000/x"), "::1")
+  assert.equal(hostOf("not a url"), "")
+  for (const h of ["localhost", "a.localhost", "127.0.0.1", "127.1.2.3", "::1"]) assert.equal(isLoopback(h), true, h)
+  for (const h of ["example.com", "127.0.0.1.evil.com", "10.0.0.1", ""]) assert.equal(isLoopback(h), false, h)
+})
+
+test("request body leaves out empty fields and other modes' credentials", () => {
+  const f = { ...emptyForm(), target_url: " http://127.0.0.1:1 ", profile: "quick" }
+  assert.deepEqual(buildRequest(f, false), { profile: "quick", target_url: "http://127.0.0.1:1" })
+  const hdr = { ...f, auth: { ...f.auth, mode: "header" as const, header: "X-Key: abc", password: "leftover", login_url: "http://x/login" } }
+  const b1 = buildRequest(hdr, true) as { auth: Record<string, string>; authorized: boolean }
+  assert.deepEqual(b1.auth, { header: "X-Key: abc" })
+  assert.equal(b1.authorized, true)
+  const form = { ...f, auth: { ...f.auth, mode: "form" as const, header: "stale", login_url: "http://127.0.0.1:1/login", username: "u", password: "p", logged_in_regex: "Sign out" } }
+  const b2 = buildRequest(form, false) as { auth: Record<string, string> }
+  assert.equal("header" in b2.auth, false)
+  assert.deepEqual(b2.auth, { login_url: "http://127.0.0.1:1/login", username: "u", password: "p", username_field: "username", password_field: "password", logged_in_regex: "Sign out" })
+  const folderOnly = { ...emptyForm(), source_path: "/work/src", api_spec: "x.json", auth: { ...emptyForm().auth, mode: "header" as const, header: "A: b" } }
+  assert.deepEqual(buildRequest(folderOnly, false), { profile: "standard", source_path: "/work/src" }) // web-only options dropped
+})
+
+test("small helpers", () => {
+  assert.equal(targetError("ftp://x"), "Use a full address that starts with http:// or https://")
+  assert.equal(targetError("http://x"), "")
+  assert.equal(targetError(""), "")
+  assert.match(targetError("http://user:pass@127.0.0.1:1"), /Remove the user name/)
+  assert.equal(hasUserinfo("http://user@host"), true)
+  assert.equal(hasUserinfo("http://host/a@b"), false)
+  assert.equal(timeEstimate("Quick - x (~1-3 min)"), "about 1-3 min")
+  assert.equal(timeEstimate("Deep - x, up to 1 hour"), "up to 1 hour")
+  assert.equal(timeEstimate("Custom"), "")
+})
+
+test("login regexes keep their spaces; other fields are trimmed", () => {
+  const f = { ...emptyForm(), target_url: "http://127.0.0.1:1", auth: { ...emptyForm().auth, mode: "form" as const, login_url: " http://127.0.0.1:1/login ",
+    username: "u", password: "p", logged_in_regex: " Logout ", logged_out_regex: "  " } }
+  const a = (buildRequest(f, false) as { auth: Record<string, string> }).auth
+  assert.equal(a.logged_in_regex, " Logout ")
+  assert.equal(a.login_url, "http://127.0.0.1:1/login")
+  assert.equal("logged_out_regex" in a, false)
+})
+
+test("license notes are sent only when switched on and there is a folder or repository", () => {
+  const folder = { ...emptyForm(), source_path: "/work/src" }
+  assert.deepEqual(buildRequest(folder, false), { profile: "standard", source_path: "/work/src" }) // off by default
+  assert.deepEqual(buildRequest({ ...folder, licenses: true }, false), { profile: "standard", source_path: "/work/src", licenses: true })
+  assert.deepEqual(buildRequest({ ...emptyForm(), target_url: "http://127.0.0.1:1", licenses: true }, false), { profile: "standard", target_url: "http://127.0.0.1:1" }) // web only: no packages
+})
+
+test("a repository address is sent alone, with shallow only when asked, and never together with a folder", () => {
+  const repo = { ...emptyForm(), repo_url: " https://github.com/octocat/Hello-World " }
+  assert.deepEqual(buildRequest(repo, false), { profile: "standard", repo_url: "https://github.com/octocat/Hello-World" })
+  assert.deepEqual(buildRequest({ ...repo, shallow: true }, false), { profile: "standard", repo_url: "https://github.com/octocat/Hello-World", shallow: true })
+  assert.deepEqual(buildRequest({ ...emptyForm(), shallow: true }, false), { profile: "standard" }) // no address: the flag means nothing
+  for (const ok of ["https://github.com/a/b", "https://github.com/a/b.git", "https://GitHub.com/a-b/c.d/", ""]) assert.equal(repoError({ ...emptyForm(), repo_url: ok }), "", ok)
+  for (const bad of ["github.com/a/b", "http://github.com/a/b", "https://github.com/a", "https://evil.com/a/b", "https://github.com/a/b/tree/main", "git@github.com:a/b"])
+    assert.notEqual(repoError({ ...emptyForm(), repo_url: bad }), "", bad)
+  assert.match(repoError({ ...emptyForm(), repo_url: "https://github.com/a/b", source_path: "C:\\x" }), /not both/)
+})
