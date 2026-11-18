@@ -381,7 +381,21 @@ export default function Tools() {
               </Button>
               {installable.some((t) => t.opt_in) && (
                 <label className="flex items-center gap-2 text-label">
-                  <Checkbox checked={withOptIn} onChange={() => setWithOptIn(!withOptIn)} aria-label="Include opt-in tools" />
+                  <Checkbox
+                    checked={withOptIn}
+                    disabled={install.state === "running"}
+                    onChange={() => {
+                      // acts at once: ticking selects the opt-in tools, unticking drops them (the other picks stay)
+                      const on = !withOptIn
+                      setWithOptIn(on)
+                      setPicked((p) => {
+                        const next = new Set(p)
+                        for (const t of installable) if (t.opt_in) on ? next.add(target(t)) : next.delete(target(t))
+                        return next
+                      })
+                    }}
+                    aria-label="Include opt-in tools"
+                  />
                   Include opt-in tools
                 </label>
               )}
