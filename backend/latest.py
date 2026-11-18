@@ -11,6 +11,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Dict, List, Optional, Tuple
 
+from backend import tls
 from tools.binpath import which
 from tools.registry import BY_NAME, DOWNLOADS, health_check
 
@@ -37,7 +38,7 @@ def fetch(url: str) -> bytes:
     if not url.startswith(("https://api.github.com/", "https://pypi.org/")):
         raise ValueError("refused")
     req = urllib.request.Request(url, headers={"User-Agent": "security-agent", "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=8) as r:       # noqa: S310 (host checked above)
+    with urllib.request.urlopen(req, timeout=8, context=tls.context()) as r:       # noqa: S310 (host checked above)
         return r.read(MAX_BYTES)
 
 

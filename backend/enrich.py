@@ -22,6 +22,8 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 from urllib.parse import urljoin, urlsplit
 
+from backend import tls
+
 DB = Path.home() / ".security-agent" / "enrich.db"
 EPSS_URL = "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
@@ -55,7 +57,8 @@ def fetch(url: str) -> bytes:
     if url not in (EPSS_URL, KEV_URL):
         raise ValueError("refused")
     req = urllib.request.Request(url, headers={"User-Agent": "security-agent"})
-    with urllib.request.build_opener(_SameHost).open(req, timeout=30) as r:      # noqa: S310 (fixed urls above)
+    opener = urllib.request.build_opener(_SameHost, urllib.request.HTTPSHandler(context=tls.context()))
+    with opener.open(req, timeout=30) as r:      # noqa: S310 (fixed urls above)
         data = r.read(MAX_DOWNLOAD + 1)
     if len(data) > MAX_DOWNLOAD:
         raise ValueError("too large")

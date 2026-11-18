@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Callable, List, Optional, Tuple
 from urllib.parse import urlsplit
 
+from backend import tls
 from scanners.events import WatchStopped, child_env, run_cmd
 
 REPOS_DIR = Path.home() / ".security-agent" / "repos"
@@ -60,7 +61,7 @@ def _api_json(url: str) -> dict:
     if not url.startswith("https://api.github.com/repos/"):
         raise ValueError("refused")
     req = urllib.request.Request(url, headers={"User-Agent": "security-agent", "Accept": "application/vnd.github+json"})
-    with urllib.request.urlopen(req, timeout=15) as r:      # noqa: S310 (host checked above)
+    with urllib.request.urlopen(req, timeout=15, context=tls.context()) as r:      # noqa: S310 (host checked above)
         return json.loads(r.read(1_000_000))
 
 
