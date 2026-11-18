@@ -296,8 +296,9 @@ npm --prefix ui test
 npm --prefix ui run typecheck
 ```
 
-To change the app icon, edit `packaging/icon.svg`, then run `python packaging/make_icon.py` (needs Pillow and Edge). It writes
-`packaging/icon.ico` and `docs/assets/icon.png`. Copy the SVG to `ui/public/favicon.svg` too, and update the mark in `docs/assets/poster.svg`.
+To change the app icon, edit `packaging/icon.svg` (full mark) and `packaging/icon-small.svg` (simplified cut for 16 to 32 px), then run
+`python packaging/make_icon.py` (needs Pillow and Edge). It writes `packaging/icon.ico` and `docs/assets/icon.png`. Copy `icon-small.svg`
+to `ui/public/favicon.svg` too, and update the mark in `docs/assets/poster.svg`. The logo kit, colours and rules are in `docs/brand/GUIDELINES.md`.
 
 ## Project layout
 

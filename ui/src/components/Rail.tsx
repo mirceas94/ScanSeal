@@ -23,14 +23,13 @@ const LINK_TEXT: Record<Link, { text: string; dot: string }> = {
 
 const THEME_ICON: Record<Theme, LucideIcon> = { system: Monitor, dark: Moon, light: Sun }
 
-/** A small inspection stamp: a tilted ruled box with a tick. */
+/** The Scope Seal, small cut (docs/brand/symbol/symbol-small-mark.svg): an S in a ring with a sweep gap and a ping. */
 function Logo() {
   return (
-    <svg viewBox="0 0 256 256" className="size-[26px] shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="14">
-      <circle cx="128" cy="128" r="88" />
-      <path d="M128 18V48M128 208V238M18 128H48M208 128H238" />
-      <path d="M128 68 L174 85 V131 C174 158 152 177 128 188 C104 177 82 158 82 131 V85 Z" />
-      <path d="M106 128 L123 146 L152 108" strokeWidth="16" />
+    <svg viewBox="0 0 256 256" className="size-[26px] shrink-0" aria-hidden="true" fill="currentColor">
+      <path d="M203.93 87.63A86 86 0 1 1 168.37 52.07" fill="none" stroke="currentColor" strokeWidth="14" />
+      <circle cx="188.81" cy="67.19" r="13" />
+      <path d="M163.08 75.91A42 42 0 1 0 128 141A19 19 0 1 1 109.69 165.08L90.26 184.51A45 45 0 1 0 128 115A16 16 0 1 1 143.59 95.4Z" />
     </svg>
   )
 }
