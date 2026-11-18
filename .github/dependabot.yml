@@ -5,6 +5,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # newer fastapi wants opentelemetry-api>=1.44 but Semgrep needs ~=1.37.0 (see requirements.txt); CI does not install Semgrep
+      - dependency-name: fastapi
   # the deliberately vulnerable test app: its old versions are the point, so no update PRs (limit 0 also stops security updates)
   - package-ecosystem: pip
     directory: "/scripts/e2e/vuln_app"
@@ -16,6 +19,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # a TypeScript major bump breaks the UI build: do it by hand as its own task
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
