@@ -1,37 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-labelledby="t d">
   <title id="t">Security Agent</title>
-  <desc id="d">Poster: Security Agent, a local Windows security scanner. 26 open-source tools, one de-duplicated fix list, nothing leaves your machine.</desc>
+  <desc id="d">Poster styled like the app's inspection certificate: Security Agent, a local Windows security scanner. 26 open-source tools, four phases, one ordered fix list, nothing leaves your machine.</desc>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#14231b"/>
-      <stop offset="0.55" stop-color="#0d1511"/>
-      <stop offset="1" stop-color="#0a110d"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.14" cy="0.3" r="0.55">
-      <stop offset="0" stop-color="#3ddc84" stop-opacity="0.16"/>
-      <stop offset="1" stop-color="#3ddc84" stop-opacity="0"/>
-    </radialGradient>
-    <filter id="soft" x="-20%" y="-40%" width="140%" height="180%">
-      <feGaussianBlur stdDeviation="7" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M40 0H0V40" fill="none" stroke="#3ddc84" stroke-opacity="0.045" stroke-width="1"/>
+    <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#1f3a2e"/>
+      <rect width="3" height="9" fill="#27493a"/>
     </pattern>
+    <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#f7f9f4"/>
+      <circle cx="1" cy="1" r="0.5" fill="#16241d" fill-opacity="0.035"/>
+    </pattern>
+    <!-- rubber-stamp ink: speckled holes and a slightly rough edge -->
+    <filter id="ink" x="-10%" y="-20%" width="120%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -5 3.7" result="holes"/>
+      <feComposite in="SourceGraphic" in2="holes" operator="in" result="speck"/>
+      <feTurbulence type="turbulence" baseFrequency="0.05" numOctaves="2" seed="3" result="w"/>
+      <feDisplacementMap in="speck" in2="w" scale="2.4"/>
+    </filter>
   </defs>
 
-  <rect width="1200" height="560" fill="url(#bg)"/>
-  <rect width="1200" height="560" fill="url(#grid)"/>
-  <rect width="1200" height="560" fill="url(#glow)"/>
-  <rect x="0.5" y="0.5" width="1199" height="559" fill="none" stroke="#1f3a2e"/>
+  <rect width="1200" height="560" fill="#eef2ea"/>
 
-  <g font-family="Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace" font-size="12" letter-spacing="1.2">
-    <text x="40" y="38" fill="#5f7a6b">SECURITY-AGENT  /  MAIN  /  README</text>
-    <text x="1160" y="38" fill="#8fb39f" text-anchor="end">github.com/mirceas94/Security-Agent</text>
-  </g>
-
-  <!-- crosshair + shield mark -->
-  <g transform="translate(40 76) scale(0.62)">
+  <!-- rail -->
+  <rect width="300" height="560" fill="url(#hatch)"/>
+  <rect width="300" height="560" fill="#1f3a2e" fill-opacity="0.82"/>
+  <rect x="300" width="4" height="560" fill="#3ddc84"/>
+  <g transform="translate(50 56) scale(0.78)">
     <rect width="256" height="256" rx="52" fill="#0f1a14"/>
     <rect x="6" y="6" width="244" height="244" rx="47" fill="none" stroke="#1f3a2e" stroke-width="4"/>
     <g fill="none" stroke="#3ddc84" stroke-linecap="round" stroke-linejoin="round">
@@ -41,81 +36,99 @@
       <path d="M106 128 L123 146 L153 108" stroke-width="14"/>
     </g>
   </g>
-
-  <!-- title -->
-  <g font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="84">
-    <text x="228" y="188" fill="#f2f7f3">security</text>
-    <text x="578" y="188" fill="#4f6b5c" font-weight="300">/</text>
-    <text x="618" y="188" fill="#3ddc84" filter="url(#soft)">agent</text>
-  </g>
-  <rect x="618" y="204" width="236" height="4" fill="#3ddc84"/>
-
-  <g font-family="Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="700" letter-spacing="1.6">
-    <text x="228" y="244" fill="#e8f1ea"><tspan fill="#3ddc84">&#9632;</tspan>  LOCAL SCANNER</text>
-    <text x="428" y="244" fill="#e8f1ea"><tspan fill="#3ddc84">&#9632;</tspan>  ONE CONSENT GATE</text>
-    <text x="668" y="244" fill="#e8f1ea"><tspan fill="#3ddc84">&#9632;</tspan>  ONE FIX LIST</text>
-  </g>
-  <text x="228" y="284" fill="#9dbbab" font-family="Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace" font-size="15">26 open-source security tools. One de-duplicated, ordered list of what to fix. Nothing leaves your machine.</text>
-
-  <!-- info box -->
-  <g font-family="Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace" letter-spacing="1">
-    <rect x="930" y="62" width="230" height="124" fill="#0d1511" fill-opacity="0.8" stroke="#3ddc84" stroke-opacity="0.7"/>
-    <rect x="930" y="62" width="230" height="4" fill="#3ddc84"/>
-    <text x="946" y="90" font-size="12" font-weight="700" fill="#3ddc84">&#9632;  LOCAL-ONLY</text>
-    <g font-size="10.5" fill="#5f7a6b">
-      <text x="946" y="116">PLATFORM</text>
-      <text x="946" y="136">LICENSE</text>
-      <text x="946" y="156">AUTHOR</text>
-      <text x="946" y="176">UPDATED</text>
+  <g font-family="'JetBrains Mono', Consolas, 'Cascadia Mono', Menlo, monospace" letter-spacing="2.2">
+    <text x="50" y="304" font-size="11" fill="#a9cdb6" fill-opacity="0.75">TEST CERTIFICATE</text>
+    <text x="50" y="330" font-size="26" font-weight="800" fill="#ffffff" letter-spacing="1">v0.2.0</text>
+    <line x1="50" y1="352" x2="250" y2="352" stroke="#a9cdb6" stroke-opacity="0.35"/>
+    <g font-size="12" font-weight="700" fill="#e8f1ea">
+      <text x="50" y="384"><tspan fill="#3ddc84">&#9632;</tspan>  WINDOWS 10 / 11</text>
+      <text x="50" y="410"><tspan fill="#3ddc84">&#9632;</tspan>  NO ACCOUNT</text>
+      <text x="50" y="436"><tspan fill="#3ddc84">&#9632;</tspan>  NO CLOUD</text>
+      <text x="50" y="462"><tspan fill="#3ddc84">&#9632;</tspan>  NO TELEMETRY</text>
     </g>
-    <g font-size="11.5" font-weight="700" fill="#e8f1ea" text-anchor="end">
-      <text x="1144" y="116">Windows 10 / 11</text>
-      <text x="1144" y="136">MIT</text>
-      <text x="1144" y="156">Mircea S.</text>
-      <text x="1144" y="176">2026-11</text>
+    <text x="50" y="520" font-size="10.5" fill="#a9cdb6" fill-opacity="0.7">MIT LICENSE</text>
+  </g>
+
+  <!-- certificate sheet -->
+  <rect x="332" y="32" width="832" height="496" fill="url(#paper)" stroke="#c3cfc0"/>
+  <rect x="342" y="42" width="812" height="476" fill="none" stroke="#1f3a2e" stroke-opacity="0.45"/>
+
+  <g font-family="'JetBrains Mono', Consolas, 'Cascadia Mono', Menlo, monospace" letter-spacing="3">
+    <text x="368" y="82" font-size="12" font-weight="700" fill="#4d5e54">CERTIFICATE OF INSPECTION</text>
+    <text x="640" y="82" font-size="12" fill="#4d5e54" letter-spacing="1.5">No. SA-0.2.0</text>
+  </g>
+  <g font-family="'Public Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+    <text x="366" y="156" font-size="70" font-weight="800" fill="#16241d" letter-spacing="-1.5">Security Agent</text>
+    <text x="368" y="194" font-size="19" fill="#4d5e54">26 scanners. One fix list. Nothing leaves your machine.</text>
+  </g>
+  <line x1="368" y1="218" x2="1128" y2="218" stroke="#16241d" stroke-width="2"/>
+  <line x1="368" y1="223" x2="1128" y2="223" stroke="#c3cfc0"/>
+
+  <!-- defects by grade -->
+  <g font-family="'JetBrains Mono', Consolas, 'Cascadia Mono', Menlo, monospace">
+    <text x="368" y="256" font-size="11" font-weight="700" fill="#4d5e54" letter-spacing="2.4">DEFECTS BY GRADE</text>
+    <g font-size="12" font-weight="700" fill="#16241d" letter-spacing="1.4">
+      <text x="368" y="288">CRITICAL</text>
+      <text x="368" y="316">HIGH</text>
+      <text x="368" y="344">MEDIUM</text>
+      <text x="368" y="372">LOW</text>
+      <text x="368" y="400">INFO</text>
+    </g>
+    <g>
+      <rect x="456" y="276" width="46" height="14" fill="#b3261e"/>
+      <rect x="456" y="304" width="118" height="14" fill="#a35512"/>
+      <rect x="456" y="332" width="210" height="14" fill="#86690f"/>
+      <rect x="456" y="360" width="140" height="14" fill="#1d5fa8"/>
+      <rect x="456" y="388" width="70" height="14" fill="#4d5e54"/>
+    </g>
+    <g font-size="12" font-weight="700" fill="#16241d">
+      <text x="512" y="288">2</text>
+      <text x="584" y="316">5</text>
+      <text x="676" y="344">9</text>
+      <text x="606" y="372">6</text>
+      <text x="536" y="400">3</text>
+    </g>
+    <text x="368" y="424" font-size="9.5" fill="#4d5e54" letter-spacing="1">EXAMPLE SCAN, NOT REAL FINDINGS</text>
+  </g>
+
+  <!-- four phases -->
+  <g font-family="'JetBrains Mono', Consolas, 'Cascadia Mono', Menlo, monospace">
+    <text x="730" y="256" font-size="11" font-weight="700" fill="#4d5e54" letter-spacing="2.4">FOUR PHASES, ONE RUN</text>
+  </g>
+  <g font-family="'Public Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+    <g font-size="22" font-weight="800" fill="#1f3a2e">
+      <text x="730" y="290">1</text>
+      <text x="730" y="326">2</text>
+      <text x="730" y="362">3</text>
+      <text x="730" y="398">4</text>
+    </g>
+    <g font-size="14" font-weight="700" fill="#16241d" letter-spacing="0.6">
+      <text x="762" y="288">NETWORK</text>
+      <text x="762" y="324">CODE (SAST)</text>
+      <text x="762" y="360">DEPENDENCIES</text>
+      <text x="762" y="396">RUNNING APP (DAST)</text>
+    </g>
+    <g font-size="12.5" fill="#4d5e54">
+      <text x="762" y="304">headers, ports, TLS, fingerprints</text>
+      <text x="762" y="340">insecure code, secrets, IaC, Dockerfiles</text>
+      <text x="762" y="376">known CVEs, bad packages, licences</text>
+      <text x="762" y="412">XSS, SQL injection, hidden paths, API fuzzing</text>
     </g>
   </g>
 
-  <!-- what it does -->
-  <g font-family="Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace" letter-spacing="1.4">
-    <text x="40" y="334" font-size="11" fill="#5f7a6b">WHAT IT DOES</text>
-    <line x1="150" y1="330" x2="1160" y2="330" stroke="#1f3a2e"/>
-  </g>
-  <g font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
-    <g font-size="14" font-weight="700" fill="#e8f1ea" letter-spacing="0.8">
-      <text x="40" y="366"><tspan fill="#3ddc84">&gt;</tspan>  FOUR PHASES, ONE RUN</text>
-      <text x="440" y="366"><tspan fill="#3ddc84">&gt;</tspan>  FINDINGS YOU CAN ACT ON</text>
-      <text x="840" y="366"><tspan fill="#3ddc84">&gt;</tspan>  SAFE BY DEFAULT</text>
-      <text x="40" y="420"><tspan fill="#3ddc84">&gt;</tspan>  NEVER A SILENT GAP</text>
-      <text x="440" y="420"><tspan fill="#3ddc84">&gt;</tspan>  GUIDED TOOL SETUP</text>
-      <text x="840" y="420"><tspan fill="#3ddc84">&gt;</tspan>  EXPORTS AND HISTORY</text>
-    </g>
-    <g font-size="12.5" fill="#8fb39f">
-      <text x="58" y="386">Network, code, dependencies, running web app</text>
-      <text x="458" y="386">CWE, OWASP Top 10, CVSS, EPSS, CISA KEV</text>
-      <text x="858" y="386">Passive Quick profile, consent for the rest</text>
-      <text x="58" y="440">A missing tool reads INCOMPLETE, never READY</text>
-      <text x="458" y="440">Install, update and remove from the Tools screen</text>
-      <text x="858" y="440">HTML, PDF, JSON, SARIF, SBOM, compare scans</text>
+  <!-- not tested + stamp -->
+  <rect x="368" y="440" width="760" height="1" fill="#c3cfc0"/>
+  <g font-family="'JetBrains Mono', Consolas, 'Cascadia Mono', Menlo, monospace">
+    <text x="368" y="470" font-size="11" font-weight="700" fill="#4d5e54" letter-spacing="2.4">NOT TESTED</text>
+    <text x="478" y="470" font-size="13" fill="#16241d">A missing tool reads INCOMPLETE, never READY. No silent gaps.</text>
+    <g font-size="11.5" font-weight="700" fill="#16241d" letter-spacing="1.6">
+      <text x="368" y="500"><tspan fill="#2f7d50">&#9632;</tspan> HTML  <tspan fill="#2f7d50">&#9632;</tspan> PDF  <tspan fill="#2f7d50">&#9632;</tspan> JSON  <tspan fill="#2f7d50">&#9632;</tspan> SARIF  <tspan fill="#2f7d50">&#9632;</tspan> SBOM  <tspan fill="#2f7d50">&#9632;</tspan> COMPARE SCANS</text>
     </g>
   </g>
-
-  <!-- stats -->
-  <line x1="40" y1="468" x2="1160" y2="468" stroke="#1f3a2e"/>
-  <g font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="40" text-anchor="middle">
-    <text x="110" y="512" fill="#3ddc84">26</text>
-    <text x="295" y="512" fill="#3ddc84">4</text>
-    <text x="480" y="512" fill="#3ddc84">3</text>
-    <text x="665" y="512" fill="#3ddc84">5</text>
-    <text x="850" y="512" fill="#e8f1ea">0</text>
-    <text x="1050" y="512" fill="#f0c24b">MIT</text>
-  </g>
-  <g font-family="Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace" font-size="10.5" letter-spacing="1.6" fill="#5f7a6b" text-anchor="middle">
-    <text x="110" y="534">TOOLS</text>
-    <text x="295" y="534">PHASES</text>
-    <text x="480" y="534">PROFILES</text>
-    <text x="665" y="534">EXPORTS</text>
-    <text x="850" y="534">TELEMETRY</text>
-    <text x="1050" y="534">LICENSE</text>
+  <g transform="translate(1022 122) rotate(-8)" filter="url(#ink)" font-family="'Public Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" fill="#2f7d50" text-anchor="middle">
+    <rect x="-98" y="-52" width="196" height="104" fill="none" stroke="#2f7d50" stroke-width="5"/>
+    <rect x="-90" y="-44" width="180" height="88" fill="none" stroke="#2f7d50" stroke-width="1.6"/>
+    <text x="0" y="-8" font-size="34" font-weight="800" letter-spacing="5">CHECKED</text>
+    <text x="0" y="30" font-size="26" font-weight="800" letter-spacing="7">LOCALLY</text>
   </g>
 </svg>

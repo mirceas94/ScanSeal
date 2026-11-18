@@ -57,7 +57,7 @@ the programs the installer only **downloads and runs as separate programs**. Gen
 | cookie 1.1.1 | MIT | https://www.npmjs.com/package/cookie |
 | detect-node-es 1.1.0 | MIT | https://www.npmjs.com/package/detect-node-es |
 | get-nonce 1.0.1 | MIT | https://www.npmjs.com/package/get-nonce |
-| lucide-react 1.72.0 | ISC | https://www.npmjs.com/package/lucide-react |
+| lucide-react 1.73.0 | ISC | https://www.npmjs.com/package/lucide-react |
 | react 19.3.1 | MIT | https://www.npmjs.com/package/react |
 | react-dom 19.3.1 | MIT | https://www.npmjs.com/package/react-dom |
 | react-remove-scroll 2.7.2 | MIT | https://www.npmjs.com/package/react-remove-scroll |
@@ -2124,7 +2124,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### lucide-react 1.72.0
+#### lucide-react 1.73.0
 
 ```text
 ISC License
