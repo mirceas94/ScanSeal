@@ -133,6 +133,13 @@ def status(db: Optional[Path] = None) -> dict:
         return {"epss": None, "kev": None}
 
 
+def _why(e: Exception) -> str:
+    """The cause in a few words (found in the VM test: a failed download said nothing about why). The urls are fixed
+    public ones, so the reason holds no secret."""
+    reason = getattr(e, "reason", None) or (str(e) if str(e) != "" else "")
+    return f"{type(e).__name__}: {str(reason)[:80]}".rstrip(": ")
+
+
 def refresh(fetch_fn: Optional[Callable[[str], bytes]] = None, db: Optional[Path] = None,
             min_epss: int = MIN_EPSS_ROWS, min_kev: int = MIN_KEV_ROWS) -> dict:
     """Download both files, check each, and replace that feed's cache in one transaction. A feed that fails keeps its old
@@ -145,8 +152,8 @@ def refresh(fetch_fn: Optional[Callable[[str], bytes]] = None, db: Optional[Path
         for name, url, parse, floor in (("epss", EPSS_URL, parse_epss, min_epss), ("kev", KEV_URL, parse_kev, min_kev)):
             try:
                 raw = fetch_fn(url)
-            except Exception:
-                errors[name] = "Could not download it. Check the connection and try again."
+            except Exception as e:
+                errors[name] = f"Could not download it ({_why(e)}). Check the connection and try again."
                 continue
             try:
                 stamp, rows = parse(raw, floor)
