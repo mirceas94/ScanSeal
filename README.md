@@ -272,6 +272,7 @@ There is no telemetry. The API listens on `127.0.0.1` and needs the bearer token
 | What | Where |
 |------|-------|
 | History database, reports | `%USERPROFILE%\.security-agent` (`history.db` inside) |
+| GitHub clones (temporary) | `%USERPROFILE%\.security-agent\repos` (deleted when the scan ends, and swept on startup) |
 | The app | the folder you chose in the installer (per user) |
 | Pip tools | `<app folder>\pytools\<tool>` |
 | Downloaded tools | `<app folder>\bin\<tool>` |
