@@ -57,17 +57,17 @@ the programs the installer only **downloads and runs as separate programs**. Gen
 | cookie 1.1.1 | MIT | https://www.npmjs.com/package/cookie |
 | detect-node-es 1.1.0 | MIT | https://www.npmjs.com/package/detect-node-es |
 | get-nonce 1.0.1 | MIT | https://www.npmjs.com/package/get-nonce |
-| lucide-react 1.73.0 | ISC | https://www.npmjs.com/package/lucide-react |
+| lucide-react 1.77.0 | ISC | https://www.npmjs.com/package/lucide-react |
 | react 19.3.1 | MIT | https://www.npmjs.com/package/react |
 | react-dom 19.3.1 | MIT | https://www.npmjs.com/package/react-dom |
 | react-remove-scroll 2.7.2 | MIT | https://www.npmjs.com/package/react-remove-scroll |
 | react-remove-scroll-bar 2.3.8 | MIT | https://www.npmjs.com/package/react-remove-scroll-bar |
-| react-router 7.18.5 | MIT | https://www.npmjs.com/package/react-router |
-| react-router-dom 7.18.5 | MIT | https://www.npmjs.com/package/react-router-dom |
+| react-router 7.18.6 | MIT | https://www.npmjs.com/package/react-router |
+| react-router-dom 7.18.6 | MIT | https://www.npmjs.com/package/react-router-dom |
 | react-style-singleton 2.2.3 | MIT | https://www.npmjs.com/package/react-style-singleton |
 | scheduler 0.28.0 | MIT | https://www.npmjs.com/package/scheduler |
 | set-cookie-parser 2.7.3 | MIT | https://www.npmjs.com/package/set-cookie-parser |
-| tailwind-merge 3.7.0 | MIT | https://www.npmjs.com/package/tailwind-merge |
+| tailwind-merge 3.7.1 | MIT | https://www.npmjs.com/package/tailwind-merge |
 | tslib 2.9.1 | 0BSD | https://www.npmjs.com/package/tslib |
 | use-callback-ref 1.3.3 | MIT | https://www.npmjs.com/package/use-callback-ref |
 | use-sidecar 1.1.3 | MIT | https://www.npmjs.com/package/use-sidecar |
@@ -2124,7 +2124,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### lucide-react 1.73.0
+#### lucide-react 1.77.0
 
 ```text
 ISC License
@@ -2256,7 +2256,7 @@ SOFTWARE.
 (no license file in the package: see the project page)
 ```
 
-#### react-router 7.18.5
+#### react-router 7.18.6
 
 ```text
 MIT License
@@ -2284,7 +2284,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### react-router-dom 7.18.5
+#### react-router-dom 7.18.6
 
 ```text
 MIT License
@@ -2390,7 +2390,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### tailwind-merge 3.7.0
+#### tailwind-merge 3.7.1
 
 ```text
 MIT License

@@ -148,11 +148,13 @@ hist = []
 for outcome in ("ok", "crash", "cancel"):
     o = Orch(config=ScanConfig(repo_url="https://github.com/A/B.git", shallow=True), output_dir=Path(tempfile.mkdtemp()), history_db=db)
     Orch.outcome = outcome
+    ev = []
     try:
-        asyncio.run(o.run_full_scan(ScanContext()))
+        asyncio.run(o.run_full_scan(ScanContext(on_event=ev.append)))
     except (RuntimeError, ScanCancelled):
         assert outcome != "ok"
     assert not os.path.exists(made[-1]), f"clone left behind after {outcome}"
+    assert any(e.type == "log" and e.message == "Deleted cloned repository" for e in ev), (outcome, ev)
 assert o.config.repo_url == "https://github.com/a/b", "canonical url"
 # a clone refused or failed ends the history row as failed, nothing left behind
 def bad_clone(canonical, ctx=None, shallow=False):

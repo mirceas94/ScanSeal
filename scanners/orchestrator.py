@@ -187,6 +187,10 @@ class SecurityAgentOrchestrator:
         finally:
             if folder:
                 repo.remove_tree(folder)
+                if not os.path.exists(folder):
+                    ctx.log("Deleted cloned repository")
+                else:
+                    ctx.log("Could not fully delete cloned repository; leftover files will be removed on next startup")
 
     async def _scan(self, ctx: ScanContext, checked: bool = False):
         self.cancelled = False
