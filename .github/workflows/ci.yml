@@ -4,6 +4,9 @@ on:
   push:
     branches: [main, test]
   pull_request:
+  schedule:
+    # Weekly dependency & workflow security audit
+    - cron: "0 6 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -14,13 +17,18 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: requirements-dev.txt
       - run: python -m pip install -r requirements-dev.txt
-      - run: python -m pytest tests -q
+      - name: Lint & security rules (Ruff)
+        run: python -m ruff check backend scanners tools packaging tests
+      - name: Unit & API tests (pytest)
+        run: python -m pytest tests -q
 
   ui:
     runs-on: windows-latest
@@ -29,6 +37,8 @@ jobs:
         working-directory: ui
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
@@ -38,3 +48,34 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Audit production npm dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+  secrets:
+    name: Secret scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  security-audit:
+    name: Dependency & workflow audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Audit Python dependencies (pip-audit)
+        run: |
+          python -m pip install --upgrade pip pip-audit zizmor
+          python -m pip_audit -r requirements.txt
+      - name: Audit GitHub Actions workflows (zizmor)
+        run: zizmor --persona=regular .github/workflows

@@ -8,7 +8,6 @@ Performs Static Application Security Testing (SAST) including:
 - Code pattern detection for common vulnerabilities
 """
 
-import asyncio
 import json
 import os
 import re
@@ -17,7 +16,6 @@ import logging
 from pathlib import Path
 from typing import List, Optional
 from dataclasses import dataclass
-from datetime import datetime
 
 from scanners.data_types import Finding, Severity
 from tools.binpath import which
@@ -306,7 +304,7 @@ class SASTScanner:
     async def _check_semgrep(self):
         """Check if Semgrep is installed."""
         try:
-            result = await self._run_command(["semgrep", "--version"])
+            await self._run_command(["semgrep", "--version"])
             return True
         except FileNotFoundError:
             return False

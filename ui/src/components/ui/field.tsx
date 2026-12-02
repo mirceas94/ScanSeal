@@ -4,12 +4,12 @@ import type { ReactNode } from "react"
 export function Field({ label, htmlFor, hint, error, children }: { label: string; htmlFor: string; hint?: ReactNode; error?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="font-semibold">
+      <label htmlFor={htmlFor} className="text-label font-semibold text-paper">
         {label}
       </label>
       {children}
       {error ? (
-        <p id={`${htmlFor}-msg`} role="alert" className="text-label text-danger-ink">
+        <p id={`${htmlFor}-msg`} role="alert" className="text-label font-medium text-danger-ink">
           {error}
         </p>
       ) : (

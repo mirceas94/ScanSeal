@@ -15,11 +15,8 @@ import os
 import json
 import asyncio
 import logging
-from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional
-from dataclasses import dataclass, asdict
-from enum import Enum
+from typing import List, Optional
 
 # Try to import yaml, fall back to mock if not available
 try:
@@ -80,7 +77,7 @@ except ImportError:
     NetworkScanner = MockNetworkScanner
 
 
-from scanners.data_types import Finding, Severity  # single shared definition
+from scanners.data_types import Finding  # single shared definition
 from scanners.events import ScanContext, ScanCancelled, tool_status
 from scanners.scan_config import ScanConfig
 from scanners import repo
@@ -215,6 +212,7 @@ class SecurityAgentOrchestrator:
         self.scanners["dast"].zap_ajax_minutes = st["zap_ajax_minutes"]
         self.scanners["dast"].api_spec = self.config.api_spec
         self.scanners["dast"].graphql_url = self.config.graphql_url
+        self.scanners["dast"].profile = self.config.profile
         self.scanners["dast"].zap_auth = self.config.auth
         self.scanners["dependency"].licenses = self.config.licenses
         self.scanners["network"].use_nmap = self.config.tools.get("nmap", st["nmap"])  # explicit toggle wins

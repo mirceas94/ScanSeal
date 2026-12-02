@@ -55,6 +55,34 @@ def _no_files(path: str) -> bool:
     return all(not files for _, _, files in os.walk(path))
 
 
+def _is_reparse(path: str) -> bool:
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return True
+    return os.path.islink(path) or bool(getattr(st, "st_file_attributes", 0) & 0x400)
+
+
+def _remove_empty_winget_folders(pkg: str, sleep=time.sleep) -> None:
+    """Winget portable packages (Trivy, Gitleaks, Hadolint, ShellCheck, ...) leave empty folders in
+    %LOCALAPPDATA%\\Microsoft\\WinGet\\Packages\\<pkg>_*. Mirror installer.iss RemoveEmptyWingetFolders:
+    delete only plain directories with no files left inside, never through links/junctions."""
+    local = os.environ.get("LOCALAPPDATA")
+    if not local or not pkg or any(c in pkg for c in r'\/:*?"<>|'):
+        return
+    base = os.path.join(local, "Microsoft", "WinGet", "Packages")
+    if not os.path.isdir(base):
+        return
+    for folder in glob.glob(os.path.join(glob.escape(base), glob.escape(pkg) + "_*")):
+        if not os.path.isdir(folder) or _is_reparse(folder) or not _no_files(folder):
+            continue
+        shutil.rmtree(folder, ignore_errors=True)
+        if os.path.isdir(folder):
+            sleep(2)
+            if not _is_reparse(folder) and _no_files(folder):
+                shutil.rmtree(folder, ignore_errors=True)
+
+
 def remove_winget(pkg: str, run: Callable[[List[str]], int] = _run, sleep=time.sleep) -> int:
     winget = which("winget")
     if not winget:
@@ -63,6 +91,7 @@ def remove_winget(pkg: str, run: Callable[[List[str]], int] = _run, sleep=time.s
     for _ in range(3):      # two Windows Installer packages in a row can collide (1618): try again
         rc = run([winget, "uninstall", "--id", pkg, "--exact", "--silent", "--disable-interactivity", "--accept-source-agreements"])
         if rc in (0, WINGET_GONE):
+            _remove_empty_winget_folders(pkg, sleep=sleep)
             return 0
         sleep(5)
     return rc

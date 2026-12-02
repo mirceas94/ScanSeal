@@ -1,7 +1,7 @@
 import sys; sys.path.insert(0, __import__('os').path.join(__import__('os').path.dirname(__file__), '..'))
 import asyncio
 from scanners.scan_config import ScanConfig
-from scanners.auth_gate import check_scan_allowed, AuthorizationError, validate_http_target
+from scanners.auth_gate import check_scan_allowed, AuthorizationError
 def bad(**kw):
     try: check_scan_allowed(ScanConfig(**kw)); return False
     except AuthorizationError as e: return str(e)[:60]

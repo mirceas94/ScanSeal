@@ -1,31 +1,33 @@
+import { AlertOctagon, AlertTriangle, CheckCircle2, Info } from "lucide-react"
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 export type Level = "danger" | "warn" | "caution" | "notice" | "safe" | "info"
 
-// Ink on the sheet inside a ruled box: the grade colour is the word, the mark and the rule, never a fill.
-const INK: Record<Level, string> = {
-  danger: "text-danger-ink",
-  warn: "text-warn-ink",
-  caution: "text-caution-ink",
-  notice: "text-notice-ink",
-  safe: "text-safe-ink",
-  info: "text-info-ink",
+const STYLE: Record<Level, { box: string; word: string }> = {
+  danger: { box: "border-danger/35 bg-danger/10", word: "text-danger-ink" },
+  warn: { box: "border-warn/35 bg-warn/10", word: "text-warn-ink" },
+  caution: { box: "border-caution/35 bg-caution/10", word: "text-caution-ink" },
+  notice: { box: "border-notice/35 bg-notice/10", word: "text-notice-ink" },
+  safe: { box: "border-safe/35 bg-safe/10", word: "text-safe-ink" },
+  info: { box: "border-line-strong bg-surface/70", word: "text-info-ink" },
 }
 
-/** Signal word in a ruled box: triangle mark, always text + shape + colour. */
+function LevelIcon({ level }: { level: Level }) {
+  const cls = cn("size-4 shrink-0", STYLE[level].word)
+  if (level === "danger") return <AlertOctagon className={cls} aria-hidden="true" />
+  if (level === "warn" || level === "caution") return <AlertTriangle className={cls} aria-hidden="true" />
+  if (level === "safe") return <CheckCircle2 className={cls} aria-hidden="true" />
+  return <Info className={cls} aria-hidden="true" />
+}
+
+/** High-contrast semantic status banner: icon + status word + message. */
 export function SignalBand({ level, word, children, className }: { level: Level; word: string; children?: ReactNode; className?: string }) {
   return (
-    <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 border-2 border-current bg-panel px-4 py-2.5", INK[level], className)}>
-      <svg viewBox="0 0 32 28" className="size-5 shrink-0" aria-hidden="true">
-        <path
-          fill="currentColor"
-          fillRule="evenodd"
-          d="M16 1 31 27H1Z M14.5 10h3v8h-3Z M14.5 20h3v3h-3Z"
-        />
-      </svg>
-      <span className="whitespace-nowrap text-label font-black uppercase tracking-[0.08em]">{word}</span>
-      {children && <span className="min-w-0 flex-[1_1_12rem] font-semibold text-paper">{children}</span>}
+    <div className={cn("flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border px-3.5 py-2.5", STYLE[level].box, className)}>
+      <LevelIcon level={level} />
+      <span className={cn("whitespace-nowrap text-[11.5px] font-extrabold uppercase tracking-[0.07em]", STYLE[level].word)}>{word}</span>
+      {children && <span className="min-w-0 flex-[1_1_12rem] font-medium text-paper">{children}</span>}
     </div>
   )
 }

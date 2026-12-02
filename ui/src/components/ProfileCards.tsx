@@ -1,4 +1,4 @@
-import { Check } from "lucide-react"
+import { Check, Clock } from "lucide-react"
 import { Tag } from "@/components/Tag"
 import { timeEstimate, type ProfileInfo } from "@/lib/scan"
 import { cn } from "@/lib/utils"
@@ -15,18 +15,27 @@ export function ProfileCards({ profiles, value, onChange }: { profiles: ProfileI
           <label
             key={p.id}
             className={cn(
-              "relative flex cursor-pointer flex-col gap-2 border-2 p-4 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
-              selected ? "border-paper bg-select" : "border-line bg-panel hover:border-mute",
+              "relative flex cursor-pointer flex-col gap-2.5 rounded-lg border p-4 transition-all duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
+              selected
+                ? "border-primary bg-select shadow-[inset_0_0_0_1px_var(--primary)]"
+                : "border-line-strong bg-well/70 hover:border-field hover:bg-surface/60",
             )}
           >
             <input type="radio" name="profile" value={p.id} checked={selected} onChange={() => onChange(p.id)} className="sr-only" />
             <span className="flex items-center gap-2">
-              <span className="text-title font-extrabold capitalize">{p.id}</span>
-              {p.active ? <Tag tone="caution">Active</Tag> : <Tag>Passive</Tag>}
-              {selected && <Check className="ml-auto size-5" aria-label="Selected" />}
+              <span className="text-title font-bold capitalize text-paper">{p.id}</span>
+              {p.active ? <Tag tone="caution">Active</Tag> : <Tag tone="safe">Passive</Tag>}
+              {selected && (
+                <span className="ml-auto grid size-5 place-items-center rounded-full bg-primary text-primary-foreground" aria-label="Selected">
+                  <Check className="size-3.5" aria-hidden="true" />
+                </span>
+              )}
             </span>
-            <span className="text-mute">{describe(p.label)}</span>
-            <span className="mt-auto font-semibold first-letter:uppercase">{timeEstimate(p.label) || "Duration varies"}</span>
+            <span className="text-label text-mute">{describe(p.label)}</span>
+            <span className="mt-auto flex items-center gap-1.5 pt-1 text-label font-semibold text-paper">
+              <Clock className="size-3.5 text-mute" aria-hidden="true" />
+              <span className="first-letter:uppercase">{timeEstimate(p.label) || "Duration varies"}</span>
+            </span>
           </label>
         )
       })}

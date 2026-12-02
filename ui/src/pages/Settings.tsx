@@ -1,58 +1,618 @@
-import { useEffect, useState } from "react"
+import {
+  Check,
+  Copy,
+  Database,
+  ExternalLink,
+  FolderOpen,
+  Info,
+  Keyboard,
+  Lock,
+  Monitor,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RefreshCw,
+  RotateCcw,
+  SlidersHorizontal,
+  Sun,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react"
+import { useCallback, useEffect, useState } from "react"
+import { useNavigate } from "react-router-dom"
 import { AISection } from "@/components/AISection"
+import { Tag } from "@/components/Tag"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { api } from "@/lib/api"
+import {
+  buildDiagnostics,
+  formatBytes,
+  getDefaultLicenses,
+  getDefaultProfile,
+  getRailCollapsed,
+  onPrefs,
+  setDefaultLicenses,
+  setDefaultProfile,
+  setRailCollapsed,
+  type DefaultProfile,
+} from "@/lib/prefs"
+import { resetSetup } from "@/lib/setup"
 import { applyTheme, getTheme, onTheme, type Theme } from "@/lib/theme"
+import { useTools } from "@/lib/tools"
 import { cn } from "@/lib/utils"
+import { APP_VERSION } from "@/lib/version"
 import { Page } from "@/pages/Placeholder"
 
-const THEMES: { id: Theme; label: string }[] = [
-  { id: "system", label: "System" },
-  { id: "dark", label: "Dark" },
-  { id: "light", label: "Light" },
+interface SystemInfo {
+  version: string
+  packaged: boolean
+  python: string
+  os: string
+  license: string
+  repo_url: string
+  data_dir: string
+  history_db: string
+  db_bytes: number
+  scan_count: number
+  oldest_scan: number | null
+}
+
+interface AppLatest {
+  current: string
+  latest: string | null
+  outdated: boolean | null
+  release_url: string
+  published_at: string | null
+  error: string | null
+}
+
+interface PruneResult {
+  deleted: number
+  would_delete: number
+  remaining: number
+  db_bytes: number
+}
+
+const THEMES: { id: Theme; label: string; icon: LucideIcon }[] = [
+  { id: "dark", label: "Dark", icon: Moon },
+  { id: "light", label: "Light", icon: Sun },
+  { id: "system", label: "System", icon: Monitor },
 ]
 
-export default function Settings() {
-  const [theme, setTheme] = useState<Theme>(getTheme)
-  useEffect(() => onTheme(() => setTheme(getTheme())), [])
-  return (
-    <Page title="Settings" lead="Theme, AI help and the local API.">
-      <div className="grid max-w-xl items-start gap-8 xl:max-w-5xl xl:grid-cols-2">
-        <div className="grid gap-8 xl:order-1"><section aria-labelledby="theme" className="sheet grid gap-2 p-5">
-          <h2 id="theme" className="caps">
-            Theme
-          </h2>
-          <div role="group" aria-labelledby="theme" className="flex flex-wrap gap-2">
-            {THEMES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                aria-pressed={theme === t.id}
-                onClick={() => applyTheme(t.id)}
-                className={cn(
-                  "h-9 rounded-md border px-4 text-label font-semibold transition-colors",
-                  theme === t.id ? "border-paper bg-select" : "border-line text-mute hover:border-mute",
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <p className="text-label text-mute">System follows the operating system setting.</p>
-        </section>
+const PROFILES: { id: DefaultProfile; label: string; note: string }[] = [
+  { id: "quick", label: "Quick", note: "Passive" },
+  { id: "standard", label: "Standard", note: "Active" },
+  { id: "deep", label: "Deep", note: "Thorough" },
+]
 
-        <section aria-labelledby="api" className="sheet grid gap-2 p-5">
-          <h2 id="api" className="caps">
-            Local API
-          </h2>
-          <p className="text-label text-mute">
-            The scanner runs on this computer only, at 127.0.0.1, and every request carries a token made for this run. Nothing is sent to any
-            other host, except what you send through AI help above. Scan timeouts and tool paths are fixed by the scan profile for now; they are not editable here.
-          </p>
-        </section>
+const PRUNE_WINDOWS = [
+  { days: 30, label: "30 days" },
+  { days: 90, label: "90 days" },
+  { days: 180, label: "180 days" },
+] as const
+
+const SHORTCUTS: { keys: string[]; action: string; where: string }[] = [
+  { keys: ["↓", "J"], action: "Select next finding", where: "Results & Compare" },
+  { keys: ["↑", "K"], action: "Select previous finding", where: "Results & Compare" },
+  { keys: ["Esc"], action: "Close open drawer, menu, or dialog", where: "Anywhere" },
+]
+
+function Kbd({ children }: { children: string }) {
+  return (
+    <kbd className="inline-flex min-w-6 items-center justify-center rounded border border-line-strong bg-well px-1.5 py-0.5 font-mono text-[11px] font-semibold text-paper shadow-[inset_0_-1px_0_var(--line)]">
+      {children}
+    </kbd>
+  )
+}
+
+export default function Settings() {
+  const nav = useNavigate()
+  const { tools } = useTools()
+  const [theme, setTheme] = useState<Theme>(getTheme)
+  const [defaultProfile, setProfileState] = useState<DefaultProfile>(getDefaultProfile)
+  const [defaultLicenses, setLicensesState] = useState<boolean>(getDefaultLicenses)
+  const [railCollapsed, setRailState] = useState<boolean>(getRailCollapsed)
+
+  const [system, setSystem] = useState<SystemInfo | null>(null)
+  const [systemError, setSystemError] = useState("")
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
+  const [updateInfo, setUpdateInfo] = useState<AppLatest | null>(null)
+  const [copiedDiag, setCopiedDiag] = useState(false)
+  const [copiedPath, setCopiedPath] = useState(false)
+  const [folderNote, setFolderNote] = useState("")
+
+  const [pruneDays, setPruneDays] = useState<number>(30)
+  const [prunePreview, setPrunePreview] = useState<{ open: boolean; count: number; busy: boolean; note: string }>({
+    open: false,
+    count: 0,
+    busy: false,
+    note: "",
+  })
+
+  useEffect(() => onTheme(() => setTheme(getTheme())), [])
+  useEffect(
+    () =>
+      onPrefs(() => {
+        setProfileState(getDefaultProfile())
+        setLicensesState(getDefaultLicenses())
+        setRailState(getRailCollapsed())
+      }),
+    [],
+  )
+
+  const loadSystem = useCallback(() => {
+    api<SystemInfo>("/api/system").then(
+      (data) => {
+        setSystem(data)
+        setSystemError("")
+      },
+      (e: unknown) => setSystemError(e instanceof Error ? e.message : "Could not load system info."),
+    )
+  }, [])
+
+  useEffect(() => {
+    loadSystem()
+  }, [loadSystem])
+
+  const version = system?.version || APP_VERSION
+  const installedCount = tools ? tools.filter((t) => t.installed).length : 0
+  const totalTools = tools ? tools.length : 0
+
+  async function checkUpdates() {
+    setCheckingUpdate(true)
+    try {
+      const res = await api<AppLatest>("/api/app/latest", { method: "POST" })
+      setUpdateInfo(res)
+    } catch (e: unknown) {
+      setUpdateInfo({
+        current: version,
+        latest: null,
+        outdated: null,
+        release_url: system?.repo_url ? `${system.repo_url}/releases` : "https://github.com/mirceas94/Security-Agent/releases",
+        published_at: null,
+        error: e instanceof Error ? e.message : "Update check failed.",
+      })
+    } finally {
+      setCheckingUpdate(false)
+    }
+  }
+
+  async function copyDiagnostics() {
+    const text = buildDiagnostics({
+      version,
+      packaged: system?.packaged ?? false,
+      os: system?.os ?? "",
+      python: system?.python ?? "",
+      installedTools: installedCount,
+      totalTools,
+    })
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedDiag(true)
+      window.setTimeout(() => setCopiedDiag(false), 2000)
+    } catch {
+      setCopiedDiag(false)
+    }
+  }
+
+  async function openDataFolder() {
+    setFolderNote("")
+    try {
+      await api("/api/system/open-data-dir", { method: "POST" })
+    } catch (e: unknown) {
+      setFolderNote(e instanceof Error ? e.message : "Could not open folder.")
+    }
+  }
+
+  async function copyDataPath() {
+    if (!system?.data_dir) return
+    try {
+      await navigator.clipboard.writeText(system.data_dir)
+      setCopiedPath(true)
+      window.setTimeout(() => setCopiedPath(false), 2000)
+    } catch {
+      setCopiedPath(false)
+    }
+  }
+
+  function rerunSetup() {
+    resetSetup()
+    nav("/setup")
+  }
+
+  async function previewPrune() {
+    setPrunePreview((p) => ({ ...p, busy: true, note: "" }))
+    try {
+      const res = await api<PruneResult>("/api/history/prune", {
+        method: "POST",
+        body: JSON.stringify({ older_than_days: pruneDays, dry_run: true }),
+      })
+      if (res.would_delete === 0) {
+        setPrunePreview({ open: false, count: 0, busy: false, note: `No scans older than ${pruneDays} days.` })
+      } else {
+        setPrunePreview({ open: true, count: res.would_delete, busy: false, note: "" })
+      }
+    } catch (e: unknown) {
+      setPrunePreview({
+        open: false,
+        count: 0,
+        busy: false,
+        note: e instanceof Error ? e.message : "Could not check scan history.",
+      })
+    }
+  }
+
+  async function confirmPrune() {
+    setPrunePreview((p) => ({ ...p, busy: true }))
+    try {
+      const res = await api<PruneResult>("/api/history/prune", {
+        method: "POST",
+        body: JSON.stringify({ older_than_days: pruneDays, dry_run: false }),
+      })
+      setPrunePreview({
+        open: false,
+        count: 0,
+        busy: false,
+        note: `Deleted ${res.deleted} ${res.deleted === 1 ? "scan" : "scans"}.`,
+      })
+      loadSystem()
+    } catch (e: unknown) {
+      setPrunePreview({
+        open: false,
+        count: 0,
+        busy: false,
+        note: e instanceof Error ? e.message : "Could not prune scan history.",
+      })
+    }
+  }
+
+  return (
+    <Page title="Settings" lead="Appearance, scan defaults, local storage, version info, and optional AI assistance.">
+      <div className="grid max-w-5xl items-start gap-6 xl:grid-cols-2">
+        {/* Left column: Theme, Scan Defaults, Storage & Data, Local API */}
+        <div className="grid gap-6">
+          <section aria-labelledby="theme" className="sheet grid gap-3.5 p-5">
+            <div>
+              <h2 id="theme" className="text-title font-bold text-paper">
+                Theme
+              </h2>
+              <p className="mt-0.5 text-label text-mute">Midnight Blueprint dark is the default. Light mode uses Alabaster Blueprint.</p>
+            </div>
+            <div role="group" aria-labelledby="theme" className="grid grid-cols-3 gap-2">
+              {THEMES.map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={theme === id}
+                  onClick={() => applyTheme(id)}
+                  className={cn(
+                    "flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 text-label font-semibold transition-colors",
+                    theme === id
+                      ? "border-primary bg-select text-primary-ink"
+                      : "border-line-strong bg-surface text-mute hover:border-field hover:text-paper",
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section aria-labelledby="defaults" className="sheet grid gap-4 p-5">
+            <div>
+              <h2 id="defaults" className="flex items-center gap-2 text-title font-bold text-paper">
+                <SlidersHorizontal className="size-4 text-primary-ink" aria-hidden="true" />
+                Scan defaults
+              </h2>
+              <p className="mt-0.5 text-label text-mute">Pre-selected whenever you open New scan. Stored locally in this app.</p>
+            </div>
+
+            <div className="grid gap-2">
+              <span id="default-profile-label" className="text-label font-semibold text-paper">
+                Default scan profile
+              </span>
+              <div role="group" aria-labelledby="default-profile-label" className="grid grid-cols-3 gap-2">
+                {PROFILES.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={defaultProfile === p.id}
+                    onClick={() => setDefaultProfile(p.id)}
+                    className={cn(
+                      "flex cursor-pointer flex-col items-center justify-center rounded-md border px-3 py-2 text-label transition-colors",
+                      defaultProfile === p.id
+                        ? "border-primary bg-select text-primary-ink"
+                        : "border-line-strong bg-surface text-mute hover:border-field hover:text-paper",
+                    )}
+                  >
+                    <span className="font-semibold">{p.label}</span>
+                    <span className="text-[11px] opacity-80">{p.note}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-2 border-t border-line pt-4">
+              <span id="rail-layout-label" className="text-label font-semibold text-paper">
+                Default sidebar layout
+              </span>
+              <div role="group" aria-labelledby="rail-layout-label" className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  aria-pressed={!railCollapsed}
+                  onClick={() => setRailCollapsed(false)}
+                  className={cn(
+                    "flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 text-label font-semibold transition-colors",
+                    !railCollapsed
+                      ? "border-primary bg-select text-primary-ink"
+                      : "border-line-strong bg-surface text-mute hover:border-field hover:text-paper",
+                  )}
+                >
+                  <PanelLeftOpen className="size-4" aria-hidden="true" />
+                  Expanded
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={railCollapsed}
+                  onClick={() => setRailCollapsed(true)}
+                  className={cn(
+                    "flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 text-label font-semibold transition-colors",
+                    railCollapsed
+                      ? "border-primary bg-select text-primary-ink"
+                      : "border-line-strong bg-surface text-mute hover:border-field hover:text-paper",
+                  )}
+                >
+                  <PanelLeftClose className="size-4" aria-hidden="true" />
+                  Collapsed
+                </button>
+              </div>
+            </div>
+
+            <label className="flex cursor-pointer items-start gap-3 border-t border-line pt-4">
+              <Checkbox checked={defaultLicenses} onChange={(e) => setDefaultLicenses(e.target.checked)} className="mt-0.5" />
+              <span>
+                <span className="text-label font-semibold text-paper">Include Trivy license notes by default</span>
+                <span className="block text-label text-mute">
+                  Turns on copyleft and unknown dependency license checks for folder and repository scans.
+                </span>
+              </span>
+            </label>
+          </section>
+
+          <section aria-labelledby="storage" className="sheet grid gap-4 p-5">
+            <div>
+              <h2 id="storage" className="flex items-center gap-2 text-title font-bold text-paper">
+                <Database className="size-4 text-primary-ink" aria-hidden="true" />
+                Storage & data
+              </h2>
+              <p className="mt-0.5 text-label text-mute">Scan history, suppressions, and local caches live inside your user profile folder.</p>
+            </div>
+
+            <div className="well grid gap-2 px-3.5 py-3 text-label">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-mute">Data folder</span>
+                <span className="truncate font-mono text-paper" title={system?.data_dir ?? ""}>
+                  {system?.data_dir ?? "…"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-line/70 pt-2">
+                <span className="text-mute">Saved scans</span>
+                <span className="font-mono text-paper tabular-nums">
+                  {system ? `${system.scan_count} ${system.scan_count === 1 ? "scan" : "scans"} · ${formatBytes(system.db_bytes)}` : "…"}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={openDataFolder} disabled={!system}>
+                <FolderOpen aria-hidden="true" />
+                Open data folder
+              </Button>
+              <Button variant="secondary" size="sm" onClick={copyDataPath} disabled={!system?.data_dir}>
+                {copiedPath ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                {copiedPath ? "Path copied" : "Copy path"}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={rerunSetup}>
+                <RotateCcw aria-hidden="true" />
+                Re-run guided setup
+              </Button>
+            </div>
+            {folderNote && (
+              <p role="status" className="text-label text-danger-ink">
+                {folderNote}
+              </p>
+            )}
+
+            <div className="grid gap-2.5 border-t border-line pt-4">
+              <span className="text-label font-semibold text-paper">Prune old scans</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <div role="group" aria-label="Age threshold for pruning" className="inline-flex rounded-md border border-line-strong bg-well p-0.5">
+                  {PRUNE_WINDOWS.map((w) => (
+                    <button
+                      key={w.days}
+                      type="button"
+                      aria-pressed={pruneDays === w.days}
+                      onClick={() => {
+                        setPruneDays(w.days)
+                        setPrunePreview((p) => ({ ...p, note: "" }))
+                      }}
+                      className={cn(
+                        "cursor-pointer rounded px-2.5 py-1 text-label font-semibold transition-colors",
+                        pruneDays === w.days ? "bg-select text-primary-ink" : "text-mute hover:text-paper",
+                      )}
+                    >
+                      &gt; {w.label}
+                    </button>
+                  ))}
+                </div>
+                <Button variant="secondary" size="sm" onClick={previewPrune} disabled={prunePreview.busy || !system || system.scan_count === 0}>
+                  <Trash2 aria-hidden="true" />
+                  Prune scans…
+                </Button>
+              </div>
+              {prunePreview.note && (
+                <p role="status" className="text-label text-mute">
+                  {prunePreview.note}
+                </p>
+              )}
+            </div>
+          </section>
+
+          <section aria-labelledby="api" className="sheet grid gap-2.5 p-5">
+            <h2 id="api" className="flex items-center gap-2 text-title font-bold text-paper">
+              <Lock className="size-4 text-safe-ink" aria-hidden="true" />
+              Local API & privacy
+            </h2>
+            <p className="text-label text-mute">
+              The scanner runs strictly on this computer at <code className="rounded bg-well px-1.5 py-0.5 text-paper">127.0.0.1</code>, and every request carries a per-run session token. Nothing is transmitted to any external host except what you explicitly send through AI help or trigger via app/tool/database updates.
+            </p>
+          </section>
         </div>
-        <div className="xl:order-2">
+
+        {/* Right column: About & Updates, AI help, Keyboard Shortcuts */}
+        <div className="grid gap-6">
+          <section aria-labelledby="about" className="sheet grid gap-4 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 id="about" className="flex items-center gap-2 text-title font-bold text-paper">
+                  <Info className="size-4 text-primary-ink" aria-hidden="true" />
+                  About & updates
+                </h2>
+                <p className="mt-0.5 text-label text-mute">Version, runtime environment, and manual update check.</p>
+              </div>
+              <Tag tone="accent" className="font-mono normal-case tracking-normal">
+                v{version}
+              </Tag>
+            </div>
+
+            <dl className="well grid grid-cols-2 gap-x-4 gap-y-2 px-3.5 py-3 text-label">
+              <div>
+                <dt className="text-mute">Runtime</dt>
+                <dd className="font-medium text-paper">{system ? (system.packaged ? "Packaged desktop" : "Source run") : "…"}</dd>
+              </div>
+              <div>
+                <dt className="text-mute">Local API</dt>
+                <dd className="font-mono text-paper">127.0.0.1</dd>
+              </div>
+              <div>
+                <dt className="text-mute">Scanners</dt>
+                <dd className="font-medium text-paper tabular-nums">
+                  {tools ? `${installedCount} of ${totalTools} installed` : "Checking…"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-mute">License</dt>
+                <dd className="font-medium text-paper">{system?.license ?? "MIT"}</dd>
+              </div>
+              {system && (
+                <div className="col-span-2 border-t border-line/70 pt-2">
+                  <dt className="text-mute">Environment</dt>
+                  <dd className="font-mono text-[11.5px] text-paper">
+                    {system.os} · Python {system.python}
+                  </dd>
+                </div>
+              )}
+            </dl>
+            {systemError && <p className="text-label text-danger-ink">{systemError}</p>}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={checkUpdates} disabled={checkingUpdate}>
+                <RefreshCw className={cn(checkingUpdate && "animate-spin")} aria-hidden="true" />
+                {checkingUpdate ? "Checking…" : "Check for app updates"}
+              </Button>
+              <Button variant="secondary" size="sm" onClick={copyDiagnostics}>
+                {copiedDiag ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                {copiedDiag ? "Diagnostics copied" : "Copy diagnostics"}
+              </Button>
+            </div>
+
+            {updateInfo && (
+              <div role="status" className="well flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-label">
+                {updateInfo.outdated === true ? (
+                  <>
+                    <span className="font-medium text-caution-ink">
+                      Update available: <span className="font-mono">{updateInfo.latest}</span> (installed{" "}
+                      <span className="font-mono">v{updateInfo.current}</span>)
+                    </span>
+                    <a
+                      href={updateInfo.release_url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="inline-flex items-center gap-1 font-semibold text-primary-ink underline"
+                    >
+                      Download release
+                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                    </a>
+                  </>
+                ) : updateInfo.outdated === false ? (
+                  <span className="font-medium text-safe-ink">
+                    {updateInfo.error
+                      ? `Up to date on v${updateInfo.current} (${updateInfo.error})`
+                      : `Up to date on v${updateInfo.current}${updateInfo.latest ? ` (latest ${updateInfo.latest})` : ""}.`}
+                  </span>
+                ) : (
+                  <span className="text-mute">{updateInfo.error ?? "Could not determine the latest release."}</span>
+                )}
+              </div>
+            )}
+          </section>
+
           <AISection />
+
+          <section aria-labelledby="shortcuts" className="sheet grid gap-3.5 p-5">
+            <div>
+              <h2 id="shortcuts" className="flex items-center gap-2 text-title font-bold text-paper">
+                <Keyboard className="size-4 text-primary-ink" aria-hidden="true" />
+                Keyboard shortcuts
+              </h2>
+              <p className="mt-0.5 text-label text-mute">Built-in triage navigation (inactive while typing in an input).</p>
+            </div>
+            <ul className="well divide-y divide-line/70 px-3.5 text-label">
+              {SHORTCUTS.map((s) => (
+                <li key={s.action} className="flex items-center justify-between gap-3 py-2.5">
+                  <div>
+                    <span className="font-medium text-paper">{s.action}</span>
+                    <span className="ml-2 text-[11px] text-mute">{s.where}</span>
+                  </div>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {s.keys.map((k, idx) => (
+                      <span key={k} className="inline-flex items-center gap-1.5">
+                        {idx > 0 && <span className="text-[11px] text-mute">/</span>}
+                        <Kbd>{k}</Kbd>
+                      </span>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       </div>
+
+      <Dialog open={prunePreview.open} onOpenChange={(open) => !prunePreview.busy && setPrunePreview((p) => ({ ...p, open }))}>
+        <DialogContent className="p-5">
+          <DialogTitle>Delete old scans?</DialogTitle>
+          <DialogDescription className="mt-2 text-label">
+            This permanently deletes{" "}
+            <strong className="text-paper">
+              {prunePreview.count} {prunePreview.count === 1 ? "scan" : "scans"}
+            </strong>{" "}
+            older than {pruneDays} days and their stored findings from your local database. Suppressions and any running scan are kept.
+          </DialogDescription>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="secondary" size="sm" disabled={prunePreview.busy} onClick={() => setPrunePreview((p) => ({ ...p, open: false }))}>
+              Cancel
+            </Button>
+            <Button variant="danger" size="sm" disabled={prunePreview.busy} onClick={confirmPrune}>
+              <Trash2 aria-hidden="true" />
+              {prunePreview.busy ? "Deleting…" : `Delete ${prunePreview.count} ${prunePreview.count === 1 ? "scan" : "scans"}`}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Page>
   )
 }

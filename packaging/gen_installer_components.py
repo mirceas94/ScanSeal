@@ -22,7 +22,8 @@ from tools.registry import (BY_NAME, GIT_WINGET, JAVA_TITLE, JAVA_WINGET, NPCAP,
 # shortcut: rough installed sizes in MB; measure a real install and update.
 SIZE_MB = {"semgrep": 300, "trivy": 200, "gitleaks": 25, "pip-audit": 60, "nmap": 100, "zap": 250, "npm": 90,
            "sqlmap": 15, "bandit": 45, "syft": 60, "grype": 100, "sslyze": 50, "ffuf": 15, "feroxbuster": 15, "checkov": 250, "hadolint": 10, "zizmor": 15,
-           "guarddog": 350, "schemathesis": 90, "skillspector": 150}      # GuardDog installs Semgrep too (about 300 MB)
+           "guarddog": 350, "schemathesis": 90, "skillspector": 150,
+           "wafw00f": 25, "checkdmarc": 40, "shellcheck": 15, "mcp-scanner": 180}      # GuardDog installs Semgrep too (about 300 MB)
 DEFAULT_SIZE_MB = 50
 JAVA_SIZE_MB = 320   # counted on the app line: Java is a prerequisite, installed only when no Java 17+ is found
 PYTHON_SIZE_MB = 110  # same for Python (installed only when no Python 3.10+ is registered)

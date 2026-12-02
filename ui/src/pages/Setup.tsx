@@ -11,11 +11,11 @@ import { defaultPicks, planSetup, skipSetup } from "@/lib/setup"
 import { useTools } from "@/lib/tools"
 import { Empty, Page } from "@/pages/Placeholder"
 
-const LEAD = "Install the scanners this computer is missing. Nothing is installed until you press the button."
+const LEAD = "Install missing scanners locally. Nothing downloads or installs until you press Install."
 
-const QUEUE_TAG: Record<QueueItem["state"], { tone: "plain" | "caution" | "warn" | "safe"; word: string }> = {
+const QUEUE_TAG: Record<QueueItem["state"], { tone: "plain" | "accent" | "warn" | "safe"; word: string }> = {
   waiting: { tone: "plain", word: "Waiting" },
-  running: { tone: "caution", word: "Installing" },
+  running: { tone: "accent", word: "Installing" },
   done: { tone: "safe", word: "Installed" },
   failed: { tone: "warn", word: "Failed" },
 }
@@ -24,20 +24,18 @@ export default function Setup() {
   const { tools, error, refresh } = useTools()
   const navigate = useNavigate()
   const plan = useMemo(() => (tools ? planSetup(tools) : null), [tools])
-  const [picks, setPicks] = useState<Set<string> | null>(null) // null = the defaults, until the user changes one
+  const [picks, setPicks] = useState<Set<string> | null>(null)
   const [install, setInstall] = useState<InstallState>({ state: "idle" })
-  const [titles, setTitles] = useState<Record<string, string>>({}) // target -> name, kept because installed tools leave the plan
+  const [titles, setTitles] = useState<Record<string, string>>({})
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState("")
   const refreshRef = useRef(refresh)
   refreshRef.current = refresh
 
-  // pick up a batch that is already running (this screen may have been left and reopened)
   useEffect(() => {
     getInstall().then((s) => s.state === "running" && setInstall(s), () => undefined)
   }, [])
 
-  // while it runs ask how it is going; when it ends look at the tools again
   useEffect(() => {
     if (install.state !== "running") return
     const id = window.setInterval(() => {
@@ -57,7 +55,7 @@ export default function Setup() {
       <Page title="Set up" lead={LEAD}>
         <Empty title="Tool status could not be loaded" kind="problem">
           {error}{" "}
-          <button type="button" onClick={refresh} className="font-semibold text-paper underline">
+          <button type="button" onClick={refresh} className="font-semibold text-primary-ink underline">
             Try again
           </button>
         </Empty>
@@ -66,7 +64,7 @@ export default function Setup() {
   if (!tools || !plan)
     return (
       <Page title="Set up" lead={LEAD}>
-        <Empty title="Checking tools" kind="busy">Each installed tool is asked for its version; this takes a few seconds.</Empty>
+        <Empty title="Checking tools" kind="busy">Probing each installed tool for its version…</Empty>
       </Page>
     )
 
@@ -84,7 +82,7 @@ export default function Setup() {
       setInstall(await startInstallMany(plan.install.filter((i) => chosen.has(i.target)).map((i) => i.target)))
     } catch (e) {
       if (e instanceof ApiError && e.status === 409 && /still installing/.test(e.message)) {
-        getInstall().then(setInstall, () => undefined) // started on the Tools screen: show it instead of an error
+        getInstall().then(setInstall, () => undefined)
       } else setStartError((e as Error).message)
     } finally {
       setStarting(false)
@@ -99,83 +97,84 @@ export default function Setup() {
   const queue = install.queue
   const ended = !!queue && !running
   const chosenCount = plan.install.filter((i) => chosen.has(i.target)).length
+
   return (
     <Page title="Set up" lead={LEAD}>
-      <div className="grid max-w-3xl gap-6 xl:max-w-5xl">
+      <div className="grid max-w-4xl gap-6">
         {queue ? (
-          <section aria-label="Install progress" className="grid gap-2">
-            <h2 className="text-title font-bold">{running ? "Installing" : install.state === "done" ? "Done" : "Finished with problems"}</h2>
+          <section aria-label="Install progress" className="grid gap-3">
+            <h2 className="text-title font-bold text-paper">{running ? "Installing" : install.state === "done" ? "Done" : "Finished with problems"}</h2>
             <InstallProgress state={install} titles={(t) => titles[t] ?? t} />
-            <ul className="sheet" aria-live="polite">
+            <ul className="sheet overflow-hidden" aria-live="polite">
               {queue.map((q) => (
-                <li key={q.tool} className="grid gap-1 border-b border-line px-4 py-3 last:border-b-0">
-                  <div className="flex flex-wrap items-baseline gap-3">
-                    <span className="font-bold">{titles[q.tool] ?? q.tool}</span>
+                <li key={q.tool} className="grid gap-1.5 border-b border-line px-4 py-3 last:border-b-0">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-bold text-paper">{titles[q.tool] ?? q.tool}</span>
                     <Tag tone={QUEUE_TAG[q.state].tone}>{QUEUE_TAG[q.state].word}</Tag>
                   </div>
-                  {q.state === "failed" && q.output && <pre className="whitespace-pre-wrap text-label text-mute [overflow-wrap:anywhere]">{q.output}</pre>}
+                  {q.state === "failed" && q.output && <pre className="well whitespace-pre-wrap p-2.5 text-label text-mute [overflow-wrap:anywhere]">{q.output}</pre>}
                 </li>
               ))}
             </ul>
             {running && <p role="status" className="max-w-[65ch] text-label text-mute">Windows may ask for permission for each tool. This can take several minutes.</p>}
             {ended && (
               <p role="status" className="max-w-[65ch] text-label text-mute">
-                If a tool still shows as missing, close and reopen Security Agent: Windows may not have updated the search path yet. A failed tool can be retried from the Tools screen.
+                If a tool still shows as missing, restart Security Agent so Windows picks up the updated PATH. Failed tools can be retried from Tools.
               </p>
             )}
           </section>
         ) : plan.install.length > 0 ? (
           <section aria-label="Tools to install" className="grid gap-3">
             <h2 className="caps">Missing tools</h2>
-            <ul className="sheet">
+            <ul className="sheet overflow-hidden">
               {plan.install.map((i) => (
-                <li key={i.target} className="border-b border-line px-4 py-3 last:border-b-0">
-                  <label className="flex items-start gap-3">
+                <li key={i.target} className="border-b border-line px-4 py-3.5 transition-colors last:border-b-0 hover:bg-surface/40">
+                  <label className="flex cursor-pointer items-start gap-3">
                     <Checkbox checked={chosen.has(i.target)} onChange={() => toggle(i.target)} className="mt-1" />
                     <span className="grid min-w-0 gap-1">
-                      <span className="flex flex-wrap items-baseline gap-x-3">
-                        <span className="font-bold">{i.title}</span>
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-paper">{i.title}</span>
                         {i.optIn && <Tag>Opt-in</Tag>}
                       </span>
                       {i.purpose && <span className="max-w-[65ch] text-label text-mute">{i.purpose}</span>}
-                      <code className="text-label [overflow-wrap:anywhere]">{i.command}</code>
+                      <code className="well mt-0.5 block px-2.5 py-1 text-label text-primary-ink [overflow-wrap:anywhere]">{i.command}</code>
                     </span>
                   </label>
                 </li>
               ))}
             </ul>
             <p className="max-w-[65ch] text-label text-mute">
-              Pressing Install runs the commands above, one after another. It accepts each package's license agreement for you, Windows may ask for permission, and an installer may change your PATH. A Python tool goes into its own Python environment inside the Security Agent folder.
+              Pressing Install runs the commands above sequentially. Package installs accept license agreements and Windows may prompt for permission. Python tools install into isolated environments inside the Security Agent folder.
             </p>
             {startError && (
-              <p role="alert" className="font-bold text-paper">
+              <p role="alert" className="font-semibold text-danger-ink">
                 {startError}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
               <Button onClick={begin} disabled={starting || chosenCount === 0}>
                 <Download aria-hidden="true" />
-                {starting ? "Starting" : `Install ${chosenCount} ${chosenCount === 1 ? "tool" : "tools"}`}
+                {starting ? "Starting…" : `Install ${chosenCount} ${chosenCount === 1 ? "tool" : "tools"}`}
               </Button>
             </div>
           </section>
         ) : (
           <Empty title={plan.manual.length ? "Nothing more to install with one click" : "All scan tools are installed"}>
-            {plan.manual.length ? "The tools below come as downloads or need a command of your own. The scan skips them until then." : "You are ready to scan."}
+            {plan.manual.length ? "The tools below require a manual download or command. Scans skip them until installed." : "You are ready to run your first scan."}
           </Empty>
         )}
 
         {plan.manual.length > 0 && !running && (
-          <section aria-label="Install by hand" className="grid gap-2">
-            <h2 className="caps">Install by hand</h2>
-            <ul className="sheet">
+          <section aria-label="Install by hand" className="grid gap-2.5">
+            <h2 className="caps">Install manually</h2>
+            <ul className="sheet overflow-hidden">
               {plan.manual.map((t) => (
                 <li key={t.name} className="grid gap-1 border-b border-line px-4 py-3 last:border-b-0">
-                  <span className="font-bold">{t.title || t.name}</span>
+                  <span className="font-bold text-paper">{t.title || t.name}</span>
                   {t.hint.command || t.hint.url ? (
-                    <code className="text-label [overflow-wrap:anywhere]">{t.hint.command || t.hint.url}</code>
+                    <code className="well px-2.5 py-1 text-label text-primary-ink [overflow-wrap:anywhere]">{t.hint.command || t.hint.url}</code>
                   ) : (
-                    <span className="text-label text-mute">Use your system's package manager.</span>
+                    <span className="text-label text-mute">Install with your system package manager.</span>
                   )}
                 </li>
               ))}
@@ -193,7 +192,7 @@ export default function Setup() {
           <Button variant="ghost" size="sm" onClick={leave} disabled={running}>
             {ended || plan.install.length + plan.manual.length === 0 ? "Continue" : "Skip for now"}
           </Button>
-          <Link to="/tools" className="text-label font-semibold underline">
+          <Link to="/tools" className="text-label font-semibold text-primary-ink underline">
             All tools
           </Link>
         </div>

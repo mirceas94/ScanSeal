@@ -129,6 +129,27 @@ def test_companions_recorded_only_when_new():
     assert manifest.read_text().splitlines() == ["winget|Insecure.Nmap|Nmap"]
 
 
+def test_winget_empty_portable_folder_cleanup():
+    old = os.environ.get("LOCALAPPDATA")
+    tmp = tempfile.mkdtemp()
+    os.environ["LOCALAPPDATA"] = tmp
+    try:
+        pkgs = Path(tmp, "Microsoft", "WinGet", "Packages")
+        empty_dir = pkgs / "koalaman.shellcheck_Microsoft.Winget.Source_8wekyb3d8bbwe" / "sub"
+        empty_dir.mkdir(parents=True)
+        non_empty = pkgs / "koalaman.shellcheck_other"
+        non_empty.mkdir(parents=True)
+        (non_empty / "keep.txt").write_text("user file", encoding="utf-8")
+        assert removal.remove_winget("koalaman.shellcheck", run=lambda c: 0, sleep=NO_SLEEP) == 0
+        assert not (pkgs / "koalaman.shellcheck_Microsoft.Winget.Source_8wekyb3d8bbwe").exists()
+        assert (non_empty / "keep.txt").is_file(), "folders with remaining files must never be deleted"
+    finally:
+        if old is None:
+            os.environ.pop("LOCALAPPDATA", None)
+        else:
+            os.environ["LOCALAPPDATA"] = old
+
+
 if __name__ == "__main__":
     for k, v in list(globals().items()):
         if k.startswith("test_"):

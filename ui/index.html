@@ -7,8 +7,14 @@
     <title>Security Agent</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
-      // Apply the saved theme before first paint (no flash). "system" = no attribute.
-      try { var t = localStorage.getItem("sa-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t } catch (e) {}
+      // Apply the saved theme before first paint (no flash). Default is dark-first; "system" removes the attribute.
+      try {
+        var t = localStorage.getItem("sa-theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+        else if (t !== "system") document.documentElement.dataset.theme = "dark";
+      } catch (e) {
+        document.documentElement.dataset.theme = "dark";
+      }
     </script>
   </head>
   <body>

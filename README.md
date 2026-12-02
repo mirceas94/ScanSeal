@@ -1,341 +1,355 @@
 <p align="center">
-  <img src="docs/assets/poster.svg" alt="Security Agent: a local Windows security scanner. 26 open-source tools, one fix list, nothing leaves your machine." width="100%">
+  <img src="docs/assets/poster.svg" alt="Security Agent — Midnight Blueprint local Windows security workbench. 30 open-source scanners, one prioritized fix list, nothing leaves your machine." width="100%">
 </p>
 
-# Security Agent
+<p align="center">
+  <a href="https://github.com/mirceas94/Security-Agent/releases/latest">
+    <img src="https://img.shields.io/badge/Version-v0.3.0-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.0">
+  </a>
+  <a href="https://github.com/mirceas94/Security-Agent/releases/latest">
+    <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0f172a?style=flat-square&logo=windows&logoColor=38bdf8&labelColor=0b1220" alt="Windows 10 / 11">
+  </a>
+  <img src="https://img.shields.io/badge/Scanners-30%20Open--Source-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="30 Open-Source Scanners">
+  <img src="https://img.shields.io/badge/Runtime-100%25%20Local%20(127.0.0.1)-0f172a?style=flat-square&color=34d399&labelColor=0b1220" alt="100% Local">
+  <a href="https://github.com/mirceas94/Security-Agent/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/mirceas94/Security-Agent/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0b1220" alt="CI Status">
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-0f172a?style=flat-square&color=60a5fa&labelColor=0b1220" alt="MIT License">
+  </a>
+</p>
 
-Security Agent is a Windows desktop app that scans **your own** web apps, source code and dependencies. It runs well-known
-open-source security tools, merges what they find into **one de-duplicated list** with CWE, OWASP Top 10 2021 and CVSS, and
-tells you **what to fix first**. Everything runs on your computer. There is no account, no cloud and no telemetry.
+<h3 align="center">
+  Run 30 real open-source security scanners from one local Windows desktop workbench.<br>
+  Deduplicated findings, honest coverage, and a prioritized fix list — with zero cloud, zero accounts, and zero telemetry.
+</h3>
 
-It is made for developers and small teams who want to ask "is my app OK before I release it?" without learning 26 tools.
+<p align="center">
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#workbench-screens">Screens</a> ·
+  <a href="#scan-engine--phases">4-Phase Engine</a> ·
+  <a href="#scanner-inventory-30-tools">30 Tools</a> ·
+  <a href="#safety-consent--privacy">Safety &amp; Privacy</a> ·
+  <a href="#architecture--development">Development</a>
+</p>
 
-> **Use it only on systems you own or have written permission to test.** Port scans and active web scans send attack
-> traffic and can be illegal against systems you do not control. See [Safety and consent](#safety-and-consent).
+---
 
-## Contents
+> [!CAUTION]
+> **Authorized targets only.** Use Security Agent strictly on applications, repositories, and networks you own or have written permission to test. Port scans and active web scans send attack traffic and can be illegal against systems you do not control. See [Safety, Consent & Privacy](#safety-consent--privacy).
 
-- [What it does](#what-it-does) · [Screens](#screens) · [Install](#install) · [Run from source](#run-from-source)
-- [Your first scan](#your-first-scan) · [Profiles](#profiles) · [Reading the results](#reading-the-results)
-- [Every tool, one by one](#every-tool-one-by-one) · [Safety and consent](#safety-and-consent) · [Privacy](#privacy-what-leaves-your-computer)
-- [Where files go](#where-files-go) · [Build and test](#build-and-test) · [Project layout](#project-layout) · [Limits](#known-limits) · [License](#license)
+---
 
-## What it does
+## Why Security Agent
 
-A scan has up to four phases. Each phase runs the tools that are installed and switched on.
+Developers and small teams shouldn't need to stitch together 30 CLI flags, JSON schemas, and SARIF parsers just to answer **"is this release safe to ship, and what do I fix first?"**
 
-| Phase | Looks at | Finds |
-|-------|----------|-------|
-| **Network** | A web address | Missing security headers, open ports and services, weak TLS, the technology behind the site |
-| **SAST** (code) | A source folder or a public GitHub repository | Insecure code patterns, hard-coded secrets, secrets in git history, infrastructure-as-code mistakes, Dockerfile problems, risky GitHub Actions, suspicious AI agent skills |
-| **Dependencies** | The same folder or repository | Known CVEs in packages, malicious packages, licence notes |
-| **DAST** (running app) | A web address | Spider and passive scan, active scan, known CVEs and misconfigurations, hidden paths, XSS, SQL injection, API fuzzing |
+| Capability | How Security Agent handles it |
+|---|---|
+| **One deduplicated fix queue** | Overlapping alerts from ZAP, Semgrep, Trivy, Grype, Nuclei, Gitleaks, and more collapse into a single finding showing every agreeing scanner. |
+| **Release-gate verdict** | Every scan resolves to **`READY`**, **`NOT READY`**, or **`INCOMPLETE`** — a missing, failed, or timed-out scanner never masquerades as "0 findings". |
+| **Exploit-aware triage** | Maps findings to **CWE**, **CVE**, **OWASP Top 10 2021**, and **CVSS**, enriched with **CISA KEV** (known exploited) and **EPSS** 30-day exploitation probability. |
+| **AI-ready fix workflow** | One-click **Copy AI fix prompt** builds a local prompt for your coding assistant (evidence excluded unless you opt in), plus optional plain-language **Explain with AI**. |
+| **Regression diffs & exports** | Compare any two scans of the same target (**New**, **Fixed / Gone**, **Severity Changed**, **Unchanged**) and export **HTML**, **PDF**, **JSON**, **SARIF**, or **CycloneDX SBOM**. |
+| **Strict local boundary** | FastAPI backend binds exclusively to `127.0.0.1` with a per-run bearer token. No account, no SaaS sync, no telemetry. |
 
-What you get back:
+---
 
-- **One list.** The same problem reported by two tools appears once, with the tools that agree on it.
-- **A fix order.** "Fix first" groups findings by the fix they need, so one change can clear many findings.
-- **An honest verdict.** A tool that is missing, failed or timed out is shown as such. It never looks like "0 findings".
-- **Exploit context.** Findings with a CVE show the CISA known-exploited flag and the EPSS chance of exploitation, when you download that data.
-- **History.** Every scan is stored, can be compared with an older one (new, fixed, unchanged) and exported.
+## Scan Engine & Phases
 
-## Screens
+Every scan orchestrates up to **four phases**, running only the scanners that are installed and enabled for your profile:
 
-| Screen | What it is for |
-|--------|----------------|
-| **Set up** | First run. Shows which tools are missing and installs them with one click. |
-| **New scan** | Four parts: Target, Profile, Tools, Advanced (API definition, GraphQL, login). Nothing starts until you confirm. |
-| **Scan** | Live progress per phase and per tool. A scan can be cancelled. |
-| **Results** | The certificate: verdict, defects by grade, what was not tested, the fix order and every finding. |
-| **History** | Past scans, compare two scans, import a SARIF file, delete a scan. |
-| **Tools** | Installed version of every tool, install, update and remove, vulnerability database refresh, EPSS and KEV data. |
-| **Settings** | Theme (light, dark or system), the local API address and token, and optional AI help (see [Privacy](#privacy-what-leaves-your-computer)). |
-
-Every finding also has a **Copy fix prompt** button: a ready-made prompt for your own AI assistant. It is only copied, never sent,
-and the evidence (which can hold secrets) is added only if you tick it.
-
-The look is called **Inspection Certificate**: every scan ends as a test certificate with a verdict, the defects by grade and
-what was not tested. The design rules are in [DESIGN.md](DESIGN.md), the product rules in [PRODUCT.md](PRODUCT.md).
-
-## Install
-
-Security Agent is Windows only (Windows 10 or 11). Download `SecurityAgent-Setup.exe` from the [latest release](https://github.com/mirceas94/Security-Agent/releases/latest), or build it yourself, or run from source.
-
-**Build the installer** (needs Python 3.11+, Node.js 20+, and [Inno Setup 6](https://jrsoftware.org/isinfo.php) for the installer step):
-
-```bash
-packaging\build.bat
+```mermaid
+flowchart LR
+  T["Target<br/>Web URL · Local Folder · GitHub Repo"] --> P1["1. Network<br/>Nmap · sslyze · httpx · WAFW00F · checkdmarc · Headers"]
+  P1 --> P2["2. Source Code (SAST)<br/>Semgrep · Gitleaks · TruffleHog · Bandit · Checkov · Hadolint · ShellCheck · zizmor · MCP/Skills"]
+  P2 --> P3["3. Dependencies<br/>Trivy · Grype · pip-audit · npm audit · OSV-Scanner · GuardDog"]
+  P3 --> P4["4. Web App (DAST)<br/>OWASP ZAP · GraphQL Audit · Nuclei · Katana · Dalfox · ffuf · feroxbuster · SQLMap"]
+  P4 --> R["Deduplicated Fix Queue<br/>Verdict · Coverage Pills · Exports · Diff"]
 ```
 
-The build writes `dist\SecurityAgent\SecurityAgent.exe` (a folder build, about 56 MB) and, when Inno Setup is found,
-`dist\SecurityAgent-Setup.exe`. The installer:
+| Phase | Target | What it detects |
+|---|---|---|
+| **Network** | Web URL | Missing security headers, open ports & services, weak TLS/certificates, WAF fingerprinting, SPF/DMARC/MTA-STS/DNSSEC posture, technology stack fingerprinting |
+| **Source Code (SAST)** | Local folder or public GitHub repo | Insecure code patterns, hardcoded & git-history secrets, IaC misconfigurations, Dockerfile & shell script issues, risky GitHub Actions, suspicious AI agent skills & MCP definitions |
+| **Dependencies** | Local folder or public GitHub repo | Known package CVEs, malicious packages, dependency license compliance notes, CycloneDX SBOM generation |
+| **Web App (DAST)** | Running web URL | Spider & passive audit, active vulnerability probing, GraphQL endpoint audit, template CVEs, hidden endpoints, XSS, SQL injection, OpenAPI fuzzing |
 
-- installs for the current user (no administrator rights for the app itself);
-- lets you choose **App and all scanners**, **App only**, or pick tools one by one;
-- checks and installs, only when missing, the programs the scanners need: Java (ZAP brings its own Temurin 17, so no second Java is
-  installed), Python 3.13 (the pip tools), Git (Gitleaks), Node.js (npm audit) and the WebView2 runtime (the app window).
-  Windows asks for permission **once** for all the machine-wide ones (Git, Node.js, Nmap, ZAP). The installer window stays
-  responsive while it works, and Setup writes a log you can open from `%TEMP%` if something fails;
-- gives each pip tool its **own virtual environment** under the app folder, so tools never clash with your own Python;
-- **uninstalls what it added, and only that.** The uninstaller shows one checklist: the scanners the app installed, the programs
-  other software may use (Git, Node.js, Npcap, Java, Python; leave them unticked if unsure) and your data (scan history, reports,
-  settings). Anything that was on the computer before Security Agent is never listed and stays.
+### Scan Profiles
 
-A silent install is supported:
+| Profile | Network Port Scan | Web Active Probing | Consent Gate | Typical Runtime |
+|---|---|---|---|---|
+| **Quick** | Off | Passive only (spider + passive checks; all active tools off) | Not required | 1 – 3 min |
+| **Standard** | On | Spider, AJAX spider (3 min), passive + active scan | Required | 5 – 20 min |
+| **Deep** | On | Extended AJAX spider (10 min) + thorough active scan | Required | Up to 1 hour |
 
-```bash
+---
+
+## Workbench Screens
+
+Security Agent uses the **Midnight Blueprint** design system — a dark-first indigo-slate engineering workbench with a paired **Alabaster Blueprint** light mode ([DESIGN.md](DESIGN.md), [PRODUCT.md](PRODUCT.md)) and a **collapsible desktop navigation rail** (`Expanded` / `Collapsed`, saved locally with live scan progress indicator and app version footer).
+
+| Screen | What it delivers |
+|---|---|
+| **New Scan** | Balanced two-column setup: Web URL + `Local folder` / `GitHub repo` code switch, interactive Profile cards, live active/passive summary, per-scanner toggles, and optional OpenAPI / GraphQL / authenticated-scan settings. |
+| **Live Scan** | Single-viewport live monitor with pinned overall progress bar, real-time proportional severity strip, scrollable **Stages** timeline on the left, and tabbed **Findings** / **Engine log** on the right. Cancel cleanly at any point. |
+| **Results** | Locked-viewport **split-pane triage workbench**: pinned Release Gate header (`READY` / `NOT READY` / `INCOMPLETE`), `Export ▾` menu, Dual Telemetry Strip (clickable severity filters + proportional bar beside individual Scanner Coverage pills), numbered Priority Spine (`01`, `02`…) with `↑`/`↓` and `J`/`K` keyboard stepping, and a docked side-by-side **Finding Inspector** (`How to fix`, `Copy AI fix prompt`, `Explain with AI`, raw evidence reveal, and audit-trailed suppression). |
+| **History & Compare** | Compact scannable archive table with inline severity bars, SARIF file import (e.g., from CodeQL), and a **split-pane Compare workbench** with a 4-stat Delta Strip (`+New`, `-Fixed/Gone`, `Changed`, `Same`) and docked inspector. |
+| **Tools** | Tabbed **Scanners** and **Databases & feeds** inventory with balanced category columns, one-click install/update/remove (in the packaged desktop app), version update checks, and Trivy/Grype/EPSS/CISA KEV data management. |
+| **Set Up** | Guided first-run onboarding that detects missing tools and installs selected scanners sequentially with SHA-256 verification and isolated Python virtual environments. |
+| **Settings** | **Theme** (**Dark** default, **Light**, **System**), **About & Updates** (app version, runtime/OS/Python/scanner summary, manual GitHub Releases update check, one-click diagnostics copy), **Scan Defaults** (default profile, default sidebar layout, default Trivy license notes), **Storage & Data** (data folder path & open, SQLite stats, re-run guided setup, age-based scan pruning with confirmation), **Keyboard Shortcuts**, local API privacy details, and optional OpenRouter / custom OpenAI-compatible **AI help** (API keys stored in Windows Credential Manager). |
+
+### Reading the Release Gate Verdict
+
+| Verdict | Rule |
+|---|---|
+| **READY** | Zero open Critical or High findings **and** every scheduled scanner completed without errors. |
+| **NOT READY** | One or more open Critical or High findings, **or** any scanner failed/timed out. |
+| **INCOMPLETE** | One or more scheduled scanners were missing, or the scan was cancelled. Never displays `READY`. |
+
+---
+
+## Quick Start
+
+### Option 1 — Windows Installer (Recommended)
+
+Download **`SecurityAgent-Setup.exe`** from the [latest release](https://github.com/mirceas94/Security-Agent/releases/latest) (Windows 10 / 11).
+
+- **Per-user install** — no administrator rights required for Security Agent itself.
+- **Modular scanner selection** — choose *App and all scanners*, *App only*, or pick individual tools.
+- **Prerequisite management** — installs missing runtimes only when needed (ZAP bundles Temurin 17; Python 3.13, Git, Node.js, and WebView2 checked cleanly with a single elevation prompt for machine-wide packages).
+- **Zero Python conflicts** — every pip-based scanner runs in its own isolated virtual environment under `<app>\pytools\<tool>`.
+- **Clean uninstaller** — tracks and removes only what Security Agent installed; pre-existing tools on your machine are never touched.
+
+Silent unattended install:
+
+```powershell
 SecurityAgent-Setup.exe /VERYSILENT /COMPONENTS="app,grp_dependency,grp_dependency\tool_trivy"
 ```
 
-The scanners are **never bundled** inside Security Agent (their licences differ). They are downloaded from their publishers
-and run as separate programs. See [License](#license).
+> Scanners are **never bundled** inside the repository or installer due to differing open-source licenses — they are fetched directly from their official publishers with pinned SHA-256 verification for standalone binaries.
 
-## Run from source
+### Option 2 — Run from Source
 
-You need Python 3.11+ and Node.js 20+. The API and the UI run as two processes, or the desktop window starts the API for you.
+Requires **Python 3.11+** and **Node.js 20+**.
 
-```bash
+```powershell
+# 1. Install backend & UI dependencies and build the frontend
 python -m pip install -r requirements.txt
-```
-
-```bash
 npm --prefix ui install
-```
-
-```bash
 npm --prefix ui run build
-```
 
-Open the desktop window (it starts the API itself and shows the built UI):
-
-```bash
+# 2. Launch the desktop window (starts the local API automatically)
 python -m backend.desktop
 ```
 
-Or run them separately, which is handy while developing. The API listens on `127.0.0.1` only and prints a bearer token at
-startup (set `SA_API_TOKEN` to choose your own):
+For hot-reloading UI development, run the API and Vite dev server separately:
 
-```bash
+```powershell
+# Terminal 1 — Local API on 127.0.0.1 (prints a one-time bearer token; override with SA_API_TOKEN)
 python -m backend --port 8731
-```
 
-```bash
+# Terminal 2 — Vite dev server
 npm --prefix ui run dev
 ```
 
-Open http://127.0.0.1:5173, paste the token and choose **New scan**.
+Open `http://127.0.0.1:5173`, paste the printed token, and start scanning.
 
-To see which tools the app finds on your computer:
+To inspect detected local scanners from the CLI:
 
-```bash
+```powershell
 python -m tools.registry
 ```
 
-## Your first scan
+> **Note on running from source:** One-click in-app **Install** and **Remove** buttons for pip and downloaded scanners are enabled in the packaged desktop executable (`SecurityAgent.exe`), which owns `<app>\pytools\` and `<app>\bin\`. Build it locally with `packaging\build.bat`.
 
-1. Open **Set up** and install the tools you want. Each missing tool is named in the results, so a gap is never hidden.
-2. Open **New scan**.
-3. **Target.** Enter a web address (`http://127.0.0.1:8000`), a source folder, a public GitHub repository, or any mix of them.
-4. **Profile.** Pick Quick to start. Active profiles ask for confirmation.
-5. **Tools.** Leave the defaults, or switch single tools on and off. The line next to the title tells you how many are on and how many are not installed.
-6. **Advanced** (web apps only). Add an OpenAPI definition, a GraphQL endpoint, or scan while logged in with a header or a login form.
-7. Press **Start scan** (or **Review and start** when consent is needed). Watch the live progress, then open the **Results**.
+---
 
-## Profiles
+## Scanner Inventory (30 Tools)
 
-| Profile | Port scan (Nmap) | ZAP | Typical time |
-|---------|------------------|-----|--------------|
-| **Quick** | off | spider and passive scan only. Active tools are off. | 1 to 3 min |
-| **Standard** | on | spider, AJAX spider (3 min), passive and active scan | 5 to 20 min |
-| **Deep** | on | longer AJAX spider (10 min) and a longer active scan | up to 1 hour |
+Built-in with zero installation: **HTTP security header checks**, **built-in secret detection patterns**, and **GraphQL endpoint security audit** (introspection, GraphiQL/Playground exposure, field suggestions, tracing/verbose errors, GET queries, batching, form-encoded CSRF, and alias/directive limits whenever a GraphQL URL is provided).
+Tools marked **Active** send attack payloads and require the consent gate (disabled automatically under the **Quick** profile). Tools marked **Opt-in** stay off unless explicitly enabled.
 
-Quick is passive: it does not port scan and does not attack. Standard and Deep actively probe the target.
+### Core Scanners
 
-## Reading the results
+| Tool | Purpose | Phase | Active | Install Method |
+|---|---|---|:---:|---|
+| [Semgrep](https://semgrep.dev) | Multi-language static analysis (SAST) | Source Code | — | Isolated pip venv |
+| [Gitleaks](https://github.com/gitleaks/gitleaks) | Secret detection across git history (needs Git) | Source Code | — | winget |
+| [Trivy](https://github.com/aquasecurity/trivy) | Dependency CVEs, secrets, and license compliance notes | Dependencies | — | winget |
+| [pip-audit](https://github.com/pypa/pip-audit) | Python package vulnerability audit | Dependencies | — | Isolated pip venv |
+| npm audit | Node.js dependency audit (included with Node.js) | Dependencies | — | winget |
+| [Nmap](https://nmap.org) | Port and service discovery | Network | **Yes** | winget |
+| [OWASP ZAP](https://www.zaproxy.org) | Web spider, AJAX spider, passive & active DAST (Java 17+) | Web App | **Yes** | winget |
 
-**Verdict.** The certificate has three verdicts:
+<details>
+<summary><strong>View all 23 extended &amp; specialist scanners</strong> (Nuclei, Bandit, Grype, Syft, sslyze, ffuf, feroxbuster, httpx, WAFW00F, checkdmarc, Checkov, Hadolint, ShellCheck, zizmor, TruffleHog, Katana, Dalfox, SQLMap, OSV-Scanner, GuardDog, Schemathesis, SkillSpector, MCP Scanner)</summary>
 
-| Verdict | When |
-|---------|------|
-| **READY** | No Critical or High defect, and every tool ran. |
-| **NOT READY** | Any Critical or High defect, or a tool that failed. |
-| **INCOMPLETE** | A tool was missing or the scan was cancelled. It never reads READY. |
+<br>
 
-**Grades.** Critical, High, Medium, Low, Info. Severity is never shown by colour alone.
+#### Extended Scanners
 
-**Each finding** has a title, where it is, evidence, a fix, and the identifiers it maps to (CWE, CVE, OWASP Top 10 2021, CVSS).
-Evidence can contain secrets, so it is never exported to SARIF.
+| Tool | Purpose | Phase | Active | Install Method |
+|---|---|---|:---:|---|
+| [Nuclei](https://github.com/projectdiscovery/nuclei) | Template-based CVE & misconfiguration scanner (consumes Katana URLs) | Web App | **Yes** | Pinned SHA-256 download |
+| [Bandit](https://bandit.readthedocs.io) | Python static security analysis | Source Code | — | Isolated pip venv |
+| [Grype](https://github.com/anchore/grype) | Vulnerability matching against SBOMs | Dependencies | — | winget |
+| [Syft](https://github.com/anchore/syft) | CycloneDX SBOM generator for exports | Dependencies | — | winget |
+| [sslyze](https://github.com/nabla-c0d3/sslyze) | TLS configuration & certificate auditing | Network | — | Isolated pip venv |
+| [ffuf](https://github.com/ffuf/ffuf) | Fast content & hidden-path discovery | Web App | **Yes** | winget |
+| [feroxbuster](https://github.com/epi052/feroxbuster) | Recursive content discovery | Web App | **Yes** | winget |
+| [httpx](https://github.com/projectdiscovery/httpx) | Web technology & HTTP fingerprinting | Network | — | Pinned SHA-256 download |
+| [WAFW00F](https://github.com/EnableSecurity/wafw00f) | Web Application Firewall fingerprinting (warns when a WAF may suppress active DAST probes) | Network | **Yes** | Isolated pip venv |
+| [checkdmarc](https://github.com/domainaware/checkdmarc) | Passive DNS audit of SPF, DMARC, MTA-STS, and DNSSEC records (skips localhost/IPs) | Network | — | Isolated pip venv |
 
-**Suppress.** You can suppress a finding (for example a false positive). It stays recorded and can be restored.
+#### Specialist & Opt-In Tools
 
-**Tool status.** Every tool shows one of: `ok`, `missing`, `failed`, `timeout`, `skipped`.
+| Tool | Purpose | Phase | Active | Install Method |
+|---|---|---|:---:|---|
+| [Checkov](https://github.com/bridgecrewio/checkov) | Infrastructure-as-code checks (Terraform, Kubernetes, Docker, …) | Source Code | — | Isolated pip venv |
+| [Hadolint](https://github.com/hadolint/hadolint) | Dockerfile linting | Source Code | — | winget |
+| [ShellCheck](https://www.shellcheck.net/) | Static analysis for shell scripts (`.sh`, `.bash`, `.ksh`, `.dash`) | Source Code | — | winget |
+| [zizmor](https://github.com/zizmorcore/zizmor) | GitHub Actions workflow security audit | Source Code | — | Isolated pip venv |
+| [TruffleHog](https://github.com/trufflesecurity/trufflehog) | Secret scanning with verification | Source Code | — | Pinned SHA-256 download |
+| [Katana](https://github.com/projectdiscovery/katana) | Endpoint & parameter crawler feeding Dalfox, SQLMap, and Nuclei | Web App | **Yes** | Pinned SHA-256 download |
+| [Dalfox](https://github.com/hahwul/dalfox) | Automated XSS scanner | Web App | **Yes** | Pinned SHA-256 download |
+| [SQLMap](https://sqlmap.org) | SQL injection detection (**Opt-in only**, risk level 1) | Web App | **Yes** | Isolated pip venv |
+| [OSV-Scanner](https://github.com/google/osv-scanner) | Lockfile CVEs & malicious packages via `osv.dev` (**Opt-in**; sends package names/versions only) | Dependencies | — | Pinned SHA-256 download |
+| [GuardDog](https://github.com/DataDog/guarddog) | Malicious npm/PyPI package heuristics (**Opt-in**; fetches listed packages from PyPI/npm) | Dependencies | — | Isolated pip venv (pinned) |
+| [Schemathesis](https://github.com/schemathesis/schemathesis) | OpenAPI schema fuzzing (**Opt-in**; read-only unless Deep profile) | Web App | **Yes** | Isolated pip venv |
+| [SkillSpector](https://github.com/NVIDIA/SkillSpector) | Static audit for AI agent skills (`SKILL.md`) & MCP servers (**Opt-in**; Python 3.12+) | Source Code | — | Isolated pip venv (hash-checked) |
+| [MCP Scanner](https://github.com/cisco-ai-defense/mcp-scanner) | Static offline YARA & schema audit for MCP tool/prompt/resource/config JSON files (**Opt-in**; Python 3.12+) | Source Code | — | Isolated pip venv |
 
-**Exports.** From the Results screen: HTML report, PDF (printed by headless Edge or Chrome, so no extra dependency), JSON,
-SARIF (works with GitHub code scanning) and a CycloneDX SBOM (made by Syft, from the source folder).
+</details>
 
-## Every tool, one by one
+### Safe Tool Installation Guarantees
 
-Tools marked **active** send attack traffic and need the consent gate. Tools marked **off** only run when you switch them on.
-"Installed with" says how the app gets the tool. Winget tools may show a Windows permission prompt.
+- **winget** installs use exact package IDs with pre-accepted agreements.
+- **pip** tools install into per-tool virtual environments (`<app>\pytools\<tool>`) so they can be cleanly updated or removed.
+- **Pinned downloads** (Nuclei, httpx, TruffleHog, Dalfox, Katana, OSV-Scanner) fetch a fixed release URL verified against a hardcoded **SHA-256** digest and size cap. Any mismatch is deleted immediately.
+- Every install previews the exact command before running, never runs during a scan, and **Remove** only appears for copies installed by Security Agent.
 
-### Core
+---
 
-| Tool | What it does | Phase | Active | Installed with |
-|------|--------------|-------|--------|----------------|
-| [Semgrep](https://semgrep.dev) | Static code analysis with rules for many languages | SAST | no | pip |
-| [Gitleaks](https://github.com/gitleaks/gitleaks) | Secrets in the git history (needs Git) | SAST | no | winget |
-| [Trivy](https://github.com/aquasecurity/trivy) | Dependency CVEs, secrets and licence notes | Dependencies | no | winget |
-| [pip-audit](https://github.com/pypa/pip-audit) | Python dependency audit | Dependencies | no | pip |
-| npm audit | Node dependency audit (comes with Node.js) | Dependencies | no | winget |
-| [Nmap](https://nmap.org) | Port and service scan | Network | **yes** | winget |
-| [OWASP ZAP](https://www.zaproxy.org) | Web spider, AJAX spider, passive and active scan (needs Java 17+) | DAST | **yes** | winget |
+## Safety, Consent & Privacy
 
-Built in, no install needed: security header checks and the built-in secret patterns.
+### Hard-Enforced Safety Controls
 
-### More scanners
+- **Target validation:** Only `http://` and `https://` targets are accepted; URLs with embedded credentials (`user:pass@host`) are rejected.
+- **Passive by default:** The **Quick** profile disables all active probing tools.
+- **Explicit consent gate:** Standard/Deep profiles and any enabled active tool trigger a confirmation dialog listing every active scanner; non-loopback hosts require ticking *"I own this host or have written permission to test it."*
+- **Same-host enforcement:** OpenAPI and GraphQL endpoints must match the target host.
+- **Authenticated scanning:** Header tokens and login-form credentials are sent exclusively to the target, masked in findings, never persisted or logged, and verified via a required logged-in marker (logout URLs are skipped).
+- **XSS-safe rendering:** All attacker-influenced scanner text (titles, URLs, evidence) is escaped in the UI and in every export format; raw evidence is omitted from SARIF exports.
+- **Clean process teardown:** Cancelling a scan or closing the app terminates every child scanner process via Windows Job Objects.
 
-| Tool | What it does | Phase | Active | Installed with |
-|------|--------------|-------|--------|----------------|
-| [Nuclei](https://github.com/projectdiscovery/nuclei) | Template-based CVE and misconfiguration scan. Also tests the pages Katana found. | DAST | **yes** | pinned download |
-| [Bandit](https://bandit.readthedocs.io) | Python static analysis | SAST | no | pip |
-| [Grype](https://github.com/anchore/grype) | Vulnerability matching from an SBOM | Dependencies | no | winget |
-| [Syft](https://github.com/anchore/syft) | Builds the SBOM for the export (not part of the scan itself) | Dependencies | no | winget |
-| [sslyze](https://github.com/nabla-c0d3/sslyze) | TLS and certificate weaknesses | Network | no | pip |
-| [ffuf](https://github.com/ffuf/ffuf) | Content discovery (hidden paths) | DAST | **yes** | winget |
-| [feroxbuster](https://github.com/epi052/feroxbuster) | Recursive content discovery | DAST | **yes** | winget |
-| [httpx](https://github.com/projectdiscovery/httpx) | Fingerprints the technology behind the site | Network | no | pinned download |
+### Network & Privacy Ledger
 
-### Specialist tools
+Security Agent collects **zero telemetry**. External network traffic occurs strictly on user-initiated actions:
 
-| Tool | What it does | Phase | Active | Installed with |
-|------|--------------|-------|--------|----------------|
-| [Checkov](https://github.com/bridgecrewio/checkov) | Infrastructure-as-code checks (Terraform, Kubernetes, Docker, ...) | SAST | no | pip |
-| [Hadolint](https://github.com/hadolint/hadolint) | Dockerfile linting | SAST | no | winget |
-| [zizmor](https://github.com/zizmorcore/zizmor) | GitHub Actions workflow audit | SAST | no | pip |
-| [TruffleHog](https://github.com/trufflesecurity/trufflehog) | Secret detection with verification | SAST | no | pinned download |
-| [Katana](https://github.com/projectdiscovery/katana) | Crawler: finds pages and parameters on the target host for Dalfox, SQLMap and Nuclei | DAST | **yes** | pinned download |
-| [Dalfox](https://github.com/hahwul/dalfox) | XSS scanner | DAST | **yes** | pinned download |
-| [SQLMap](https://sqlmap.org) | SQL injection testing. Explicit opt-in only. | DAST | **yes** | pip |
-| [OSV-Scanner](https://github.com/google/osv-scanner) | Lockfile CVEs and malicious packages from osv.dev. **Off by default.** Sends package names and versions to osv.dev, no source code. | Dependencies | no | pinned download |
-| [GuardDog](https://github.com/DataDog/guarddog) | Suspicious npm and PyPI packages (install scripts, data theft, obfuscation). **Off by default.** Downloads every package named in `requirements.txt` or `package.json` from pypi.org or npmjs.org. | Dependencies | no | pip (pinned to 2.10.0) |
-| [Schemathesis](https://github.com/schemathesis/schemathesis) | API fuzzing from the OpenAPI definition you give the scan. **Off by default.** Many generated requests; read-only methods unless the Deep profile. | DAST | **yes** | pip |
-| [SkillSpector](https://github.com/NVIDIA/SkillSpector) | AI agent skills and MCP servers: prompt injection, data theft, supply-chain tricks. **Off by default.** Static checks only (no AI model, no API key). Runs only when a folder holds a `SKILL.md`. Needs Python 3.12+. | SAST | no | pip (pinned, hash-checked) |
+| Action | Destination | Data Sent |
+|---|---|---|
+| Install / update a tool | winget sources, PyPI, GitHub Releases | Package name |
+| Check for app updates | `api.github.com` | Public repository latest-release lookup only (strictly on click in Settings) |
+| Check for tool updates | `api.github.com`, `pypi.org` | Public tool names only |
+| Refresh vulnerability databases | Scanner publishers (Trivy, Grype, Nuclei) | None |
+| Download EPSS & CISA KEV | `epss.empiricalsecurity.com`, `www.cisa.gov` | None (bulk file download) |
+| Explain with AI *(off by default)* | Your configured OpenRouter or custom OpenAI-compatible host | One finding's title, location, CWE, and fix advice — **never raw evidence**. Previewed once per provider; API key stored in Windows Credential Manager. |
+| Scan a public GitHub repo | `github.com`, `api.github.com` | Repository URL (cloned locally, scanned, then deleted) |
+| OSV-Scanner / GuardDog *(opt-in)* | `osv.dev` / `pypi.org`, `npmjs.org` | Dependency names & versions only |
+| Semgrep `--config auto` | Semgrep registry | Rule pack download |
+| Active / passive scan | **Your target** | Scan requests |
 
-The Quick profile switches every active tool off unless you switch one on yourself.
+---
 
-### How tools are installed safely
+## Architecture & Development
 
-- **winget** packages use their exact ID, with agreements accepted and no prompts of their own.
-- **pip** tools go into a private virtual environment per tool. The app can update and remove them.
-- **Pinned downloads** (Nuclei, httpx, TruffleHog, Dalfox, Katana, OSV-Scanner) come from one fixed GitHub release file with a known
-  SHA-256 and a size limit. The URL never comes from the network or from you. A different file is refused.
-- The **Tools** screen shows the exact command before it runs. Nothing is installed or updated during a scan.
-- **Remove** appears only for a copy the app installed itself, never for one you installed.
+### Project Structure
 
-## Safety and consent
+| Path | Responsibility |
+|---|---|
+| `backend/` | Local FastAPI server (`127.0.0.1`), WebSocket live stream, history & diff API, report exports, tool installer/remover, `pywebview` desktop shell |
+| `scanners/` | Orchestrator, phase runners, profiles, consent gate, deduplication & normalization, SQLite history store, HTML/PDF/JSON/SARIF/SBOM exporters |
+| `tools/` | 30-tool registry (`tools/registry.py`), binary & venv resolution (`tools/binpath.py`), and individual adapters in `tools/adapters/` |
+| `ui/` | React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + Radix UI frontend (**Midnight Blueprint** workbench) |
+| `packaging/` | PyInstaller spec, Inno Setup 6 installer script, `build.bat`, version parity check (`check_version.py`), icon & third-party notices generators |
+| `.github/workflows/` | Automated CI (`pytest`, Ruff, UI tests/build, `npm audit`, `pip-audit`, Gitleaks, `zizmor`), CodeQL SAST, and tag-driven Windows installer releases |
+| `tests/` | Python test suite (`pytest`) |
+| `docs/` | Brand guidelines ([docs/brand/GUIDELINES.md](docs/brand/GUIDELINES.md)), README poster, and app icons |
 
-The app enforces these rules; they are not just advice.
+### Build & Test
 
-- Only `http://` and `https://` targets are accepted. A web address with a user name or password in it is refused.
-- The Quick profile never sends attack traffic.
-- Standard and Deep, and any active tool you switch on, ask for confirmation. For any host other than `localhost` or `127.0.0.1`
-  you must tick **"I'm authorized to test this target"**. The dialog lists the active tools that will run.
-- An OpenAPI or GraphQL address must be on the same host as the target.
-- A scan stops cleanly on cancel, and child programs are stopped when the app closes.
-- Scan text (titles, evidence, URLs) can be controlled by an attacker, so it is always escaped when shown or put in a report.
-
-**Scanning while logged in.** Give a header (`Authorization: Bearer ...`) or a login form. The secret is sent only to the target,
-is never stored, logged or put in a report, and is masked in findings. You must also give a "logged-in text", so a failed login
-is reported instead of passing as a clean scan. URLs that look like log-out links are not requested.
-
-## Privacy: what leaves your computer
-
-The app itself sends nothing about you. These actions contact the internet, and only when you start them or switch them on:
-
-| Action | Contacts | Sends |
-|--------|----------|-------|
-| Install or update a tool | winget sources, PyPI, GitHub releases | the package name |
-| Check for tool updates (button) | api.github.com, pypi.org | each tool's public name |
-| Refresh vulnerability databases (button) | the tool publishers | nothing about your scans |
-| Download EPSS and CISA KEV (button) | epss.empiricalsecurity.com, www.cisa.gov | nothing; one file each |
-| AI explanation (off until you set it up in Settings) | the provider you chose: OpenRouter, or an OpenAI-compatible address of your own | one finding's title, location, CWE and advice, never its evidence. The app asks once per provider and shows the exact text first. The API key is kept in the Windows Credential Manager and removed when you uninstall. |
-| Scan a GitHub repository | github.com, api.github.com (size check) | the repository address |
-| OSV-Scanner (off by default) | osv.dev | package names and versions |
-| GuardDog (off by default) | pypi.org, npmjs.org, github.com | package names |
-| Semgrep `--config auto` | the Semgrep registry | a rule download request |
-| The scan itself | **your target** | the scan traffic |
-
-There is no telemetry. The API listens on `127.0.0.1` and needs the bearer token.
-
-## Where files go
-
-| What | Where |
-|------|-------|
-| History database, reports | `%USERPROFILE%\.security-agent` (`history.db` inside) |
-| GitHub clones (temporary) | `%USERPROFILE%\.security-agent\repos` (deleted when the scan ends, and swept on startup) |
-| The app | the folder you chose in the installer (per user) |
-| Pip tools | `<app folder>\pytools\<tool>` |
-| Downloaded tools | `<app folder>\bin\<tool>` |
-| Notices | `THIRD_PARTY_NOTICES.md`, installed next to the app |
-
-The uninstaller removes only the sub-folders the app made, never the whole folder you chose.
-
-## Build and test
-
-```bash
+```powershell
+# Python lint, security rules, version parity, and tests (requirements-dev.txt)
+python -m ruff check backend scanners tools packaging tests
+python packaging/check_version.py
 python -m pytest tests
-```
 
-Python tests are scripts: run all with `python -m pytest tests` (one file is one test item), or one with `python tests/<file>.py`.
-pytest is in `requirements-dev.txt`.
-
-```bash
+# UI unit tests, typecheck, production bundle, and dependency audit
 npm --prefix ui test
-```
-
-```bash
 npm --prefix ui run typecheck
+npm --prefix ui run build
+npm --prefix ui audit --omit=dev --audit-level=high
 ```
 
-To change the app icon, edit `packaging/icon.svg` (full mark) and `packaging/icon-small.svg` (simplified cut for 16 to 32 px), then run
-`python packaging/make_icon.py` (needs Pillow and Edge). It writes `packaging/icon.ico` and `docs/assets/icon.png`. Copy `icon-small.svg`
-to `ui/public/favicon.svg` too, and update the mark in `docs/assets/poster.svg`. The logo kit, colours and rules are in `docs/brand/GUIDELINES.md`.
+**Automated CI & Releases:**
+- **CI** ([ci.yml](.github/workflows/ci.yml)) runs Ruff + `pytest`, UI checks + `npm audit`, `gitleaks` secret scanning across commit history, `pip-audit`, and `zizmor` workflow auditing on every push, PR, and weekly schedule.
+- **CodeQL** ([codeql.yml](.github/workflows/codeql.yml)) runs `security-extended` SAST for Python and JavaScript/TypeScript.
+- **Windows Release** ([release.yml](.github/workflows/release.yml)) triggers on `v*` tags (or manual dispatch) to verify version parity, compile `SecurityAgent-Setup.exe` + `SHA256SUMS.txt`, and publish them to GitHub Releases.
 
-## Project layout
+**Build the packaged Windows executable & installer** (requires Python 3.11+, Node.js 20+, and optional [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 
-| Folder | What is in it |
-|--------|---------------|
-| `backend/` | Local FastAPI API: scans, live event stream, history, reports, tool install and removal, desktop window |
-| `scanners/` | Orchestrator, phase scanners, scan config and profiles, consent gate, normalisation, history, exports |
-| `tools/` | Tool registry (the list above), binary lookup, one adapter per tool in `tools/adapters/` |
-| `ui/` | React web UI (Vite, Tailwind, Radix) |
-| `packaging/` | PyInstaller spec, Inno Setup installer, notices generator, icon |
-| `tests/` | Python tests |
-| `docs/` | Poster and icon used by this README |
+```powershell
+packaging\build.bat
+```
 
-Adding a tool means one `ToolSpec` in `tools/registry.py` and one adapter in `tools/adapters/` that turns the tool's output into findings.
+Outputs `dist\SecurityAgent\SecurityAgent.exe` and (when Inno Setup 6 is present) `dist\SecurityAgent-Setup.exe`.
 
-The demo scripts in the repository root are legacy and will be removed.
+<details>
+<summary><strong>Where files are stored on Windows</strong></summary>
 
-## Known limits
+| Artifact | Location |
+|---|---|
+| Scan history database & reports | `%USERPROFILE%\.security-agent` (`history.db`) |
+| Temporary GitHub clones | `%USERPROFILE%\.security-agent\repos` (deleted after scan & swept on startup) |
+| Installed application | User-selected install directory (per-user) |
+| Isolated pip tools | `<app>\pytools\<tool>` |
+| SHA-256 downloaded binaries | `<app>\bin\<tool>` |
+| Third-party license notices | `<app>\THIRD_PARTY_NOTICES.md` |
 
-- Windows only for now. Linux packaging is planned but deferred.
-- The installer is not code-signed, so Windows SmartScreen may warn about it.
-- No automatic app update check: download a newer installer from the releases page.
-- Scheduled scans and notifications are planned, not built.
-- A scanner finds known problems. It cannot prove an app is secure, and a READY verdict is not a guarantee.
+</details>
+
+<details>
+<summary><strong>Updating app icons &amp; brand assets</strong></summary>
+
+Edit `packaging/icon.svg` (full Scope Seal mark) and `packaging/icon-small.svg` (16–32 px small cut), then regenerate `packaging/icon.ico` and `docs/assets/icon.png`:
+
+```powershell
+python packaging/make_icon.py
+```
+
+Keep `ui/public/favicon.svg` synced with `packaging/icon-small.svg`. Full color tokens and geometry rules live in [docs/brand/GUIDELINES.md](docs/brand/GUIDELINES.md) and [DESIGN.md](DESIGN.md).
+
+</details>
+
+---
+
+## Known Limits
+
+- **Windows only** for now (Windows 10 / 11).
+- The standalone installer is not code-signed, so Windows SmartScreen may show a warning on first run.
+- No automatic background self-updater — use **Settings → Check for app updates** (or visit [Releases](https://github.com/mirceas94/Security-Agent/releases/latest)) to download newer installers.
+- Automated security scanners surface known classes of issues; a `READY` verdict is not a formal guarantee of security.
+
+---
 
 ## License
 
-Security Agent is released under the [MIT License](LICENSE). It runs other programs that have their own terms. They are downloaded
-on your computer, not shipped in this repository or the installer. The ones to know about:
+Released under the [MIT License](LICENSE). External scanners are downloaded directly from their publishers and governed by their own licenses (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)):
 
-- **Nmap** uses the Nmap Public Source License: free to use, but it may not be redistributed inside proprietary products.
-- **Semgrep**'s registry rules (used by `--config auto`) are for your own internal business use only. Do not host this app as a
-  scanning service for others and do not copy the rules.
-- **sslyze** and **TruffleHog** (AGPL), **SQLMap**, **Hadolint** and **Git** (GPL) are used unmodified, as separate programs.
-- The **WebView2 Runtime** (shows the app window) is Microsoft software under Microsoft's own terms.
+- **Nmap** — Nmap Public Source License (free to use; do not redistribute inside proprietary products).
+- **Semgrep Registry** — internal business use only when using `--config auto` (do not host as a public scanning service).
+- **sslyze**, **TruffleHog** (AGPL), **SQLMap**, **Hadolint**, **Git** (GPL) — invoked unmodified as separate external executables.
+- **WebView2 Runtime** — Microsoft software under Microsoft terms.
 
-The full list, with each licence text, is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (also installed next to the app).
-
-**Disclaimer.** The software is provided "as is", without warranty. You are responsible for having permission to scan a target.
+*Provided "as is", without warranty of any kind. You are solely responsible for ensuring authorization before scanning any target.*

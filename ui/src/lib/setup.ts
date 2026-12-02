@@ -60,3 +60,11 @@ export function skipSetup(): void {
     // private window or blocked storage: the screen shows again next launch, which is harmless
   }
 }
+
+export function resetSetup(): void {
+  try {
+    localStorage.removeItem(SKIP_KEY)
+  } catch {
+    // ignore storage restrictions
+  }
+}

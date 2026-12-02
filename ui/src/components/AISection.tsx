@@ -1,3 +1,4 @@
+import { Sparkles } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
@@ -20,7 +21,6 @@ const PROVIDERS: { id: Provider; label: string }[] = [
 ]
 const msg = (e: unknown) => (e instanceof Error && e.message ? e.message : "The local API did not answer.")
 
-/** Settings for the optional AI help (plan 7.2a). The key goes to Windows Credential Manager and never comes back. */
 export function AISection() {
   const [cfg, setCfg] = useState<AIConfig | null>(null)
   const [provider, setProvider] = useState<Provider>("openrouter")
@@ -67,7 +67,6 @@ export function AISection() {
       setNote({ ok: true, text: r.message })
     })
 
-  // the saved key belongs to the saved host: a changed provider or address needs its own key
   const sameHost = cfg !== null && provider === cfg.provider && (provider === "openrouter" || baseUrl.replace(/\/+$/, "") === cfg.base_url)
   const keySaved = sameHost && cfg.key_set
   const changed = cfg !== null && (!sameHost || model !== cfg.model || key !== "")
@@ -75,12 +74,12 @@ export function AISection() {
   return (
     <section aria-labelledby="ai" className="sheet grid gap-4 p-5">
       <div className="grid gap-1">
-        <h2 id="ai" className="caps">
+        <h2 id="ai" className="flex items-center gap-2 text-title font-bold text-paper">
+          <Sparkles className="size-4 text-primary-ink" aria-hidden="true" />
           AI help
         </h2>
         <p className="text-label text-mute">
-          Optional, off until you set it up. "Explain with AI" on a finding sends its text (never its evidence) to the provider you pick
-          here, after you have seen that text once for each provider. Test connection sends one short request with no finding data.
+          Optional and off until configured. “Explain with AI” sends only a finding's summary text (never raw evidence) to your chosen provider after a one-time preview.
         </p>
       </div>
 
@@ -92,8 +91,10 @@ export function AISection() {
             aria-pressed={provider === p.id}
             onClick={() => setProvider(p.id)}
             className={cn(
-              "h-9 rounded-md border px-4 text-label font-semibold transition-colors",
-              provider === p.id ? "border-paper bg-select" : "border-line text-mute hover:border-mute",
+              "h-9 cursor-pointer rounded-md border px-4 text-label font-semibold transition-colors",
+              provider === p.id
+                ? "border-primary bg-select text-primary-ink"
+                : "border-line-strong bg-surface text-mute hover:border-field hover:text-paper",
             )}
           >
             {p.label}
@@ -105,14 +106,14 @@ export function AISection() {
         <Field
           label="Address (OpenAI-compatible base URL)"
           htmlFor="ai-url"
-          hint="For example https://gateway.example/v1. A gateway sees every prompt and the key: use one you trust. http:// only for a server on this computer."
+          hint="For example https://gateway.example/v1. Use http:// only for a server on this computer."
         >
           <Input id="ai-url" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://…/v1" spellCheck={false} aria-describedby="ai-url-msg" />
         </Field>
       ) : (
-        <p className="text-label text-mute">
-          Address: <span className="font-mono">{cfg?.presets.openrouter ?? "https://openrouter.ai/api/v1"}</span>
-        </p>
+        <div className="well px-3 py-2 text-label text-mute">
+          Endpoint: <span className="font-mono text-paper">{cfg?.presets.openrouter ?? "https://openrouter.ai/api/v1"}</span>
+        </div>
       )}
 
       <Field label="Model" htmlFor="ai-model" hint="The provider's model id, for example openai/gpt-4o-mini on OpenRouter.">
@@ -122,7 +123,7 @@ export function AISection() {
       <Field
         label="API key"
         htmlFor="ai-key"
-        hint={keySaved ? "A key is saved for this provider (in Windows Credential Manager). Type a new one to replace it." : "Stored in Windows Credential Manager, never shown again."}
+        hint={keySaved ? "Saved in Windows Credential Manager. Enter a new key to replace it." : "Stored securely in Windows Credential Manager, never shown again."}
       >
         <Input
           id="ai-key"
@@ -135,7 +136,7 @@ export function AISection() {
         />
       </Field>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 pt-1">
         <Button size="sm" disabled={busy || !cfg || !changed} onClick={() => save()}>
           Save
         </Button>
@@ -148,9 +149,11 @@ export function AISection() {
           </Button>
         )}
       </div>
-      <p role="status" className={cn("text-label", note?.ok ? "text-paper" : "text-danger-ink")}>
-        {note?.text ?? ""}
-      </p>
+      {note && (
+        <p role="status" className={cn("text-label font-medium", note.ok ? "text-safe-ink" : "text-danger-ink")}>
+          {note.text}
+        </p>
+      )}
     </section>
   )
 }

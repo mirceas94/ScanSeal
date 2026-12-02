@@ -1,4 +1,4 @@
-import { ChevronRight, Download, RefreshCw, Trash2 } from "lucide-react"
+import { ChevronRight, Database, Download, RefreshCw, Trash2, Wrench } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { ConfirmRemove } from "@/components/ConfirmRemove"
@@ -15,10 +15,11 @@ import { type InstallState, getInstall, startInstall, startInstallMany, startUpg
 import { installProgress } from "@/lib/installProgress"
 import type { ToolInfo } from "@/lib/scan"
 import { useTools } from "@/lib/tools"
+import { cn } from "@/lib/utils"
 import { Empty, Page } from "@/pages/Placeholder"
 
-const LEAD = "Which scanners are installed, and how to add the missing ones."
-const COLLAPSED_KEY = "sa-tools-collapsed" // which categories this viewer folded; a convenience, so failures are ignored
+const LEAD = "Manage local security scanners, rule databases, and exploitation feeds."
+const COLLAPSED_KEY = "sa-tools-collapsed"
 
 function loadCollapsed(): Set<string> {
   try {
@@ -35,13 +36,9 @@ const GROUPS: { phase: ToolInfo["phase"]; title: string }[] = [
   { phase: "dast", title: "Web app" },
 ]
 
-/** What the Install button asks the local API for, or "" when this tool can only be installed by hand. */
 const target = (t: ToolInfo) => t.hint.target ?? ""
-
-/** The app runs the update itself: winget tools, and pip tools in its own venv. */
 const appUpdates = (t: ToolInfo) => Boolean(t.winget || t.managed)
 
-/** What an update runs (the app runs it for you when appUpdates), or what to run by hand. */
 function updateCommand(t: ToolInfo): string {
   if (t.winget) return `winget upgrade --id ${t.winget} --exact`
   if (t.managed) return `pip install --upgrade ${t.pip} (in the app's own Python environment)`
@@ -74,13 +71,15 @@ function ToolRow({
   const what = target(t)
   const mine = what !== "" && install.tool === what
   return (
-    <li className="grid gap-1 border-b border-line px-4 py-3 last:border-b-0">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {!t.installed && what !== "" && <Checkbox checked={picked} onChange={() => onPick(t)} disabled={busy} aria-label={`Select ${t.title || t.name} to install`} />}
-        <span className="font-bold">{t.title || t.name}</span>
+    <li className="grid gap-1.5 border-b border-line px-4 py-3.5 transition-colors last:border-b-0 hover:bg-surface/40">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+        {!t.installed && what !== "" && (
+          <Checkbox checked={picked} onChange={() => onPick(t)} disabled={busy} aria-label={`Select ${t.title || t.name} to install`} />
+        )}
+        <span className="font-bold text-paper">{t.title || t.name}</span>
         <Tag tone={t.installed ? "safe" : "warn"}>{t.installed ? "Installed" : "Missing"}</Tag>
-        {t.installed && t.version && <span className="text-label tabular-nums text-mute">{t.version}</span>}
-        {t.installed && latest?.outdated === true && <Tag tone="caution">Update available: {latest.latest}</Tag>}
+        {t.installed && t.version && <span className="font-mono text-label tabular-nums text-mute">{t.version}</span>}
+        {t.installed && latest?.outdated === true && <Tag tone="caution">Update: {latest.latest}</Tag>}
         {t.installed && latest?.outdated === false && <Tag tone="safe">Latest</Tag>}
         {t.active && <Tag tone="caution">Active scan</Tag>}
         {t.opt_in && <Tag>Opt-in</Tag>}
@@ -99,14 +98,14 @@ function ToolRow({
       </div>
       {t.purpose && <p className="max-w-[65ch] text-label text-mute">{t.purpose}</p>}
       {t.installed && (latest?.outdated === true || latest?.pinned_newer === true) && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <p className="min-w-0 flex-[1_1_16rem] text-label">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-0.5">
+          <p className="min-w-0 flex-[1_1_16rem] text-label text-mute">
             {latest?.pinned_newer ? (
-              `This app ships ${latest.pinned}, checked against a fixed SHA-256 before it replaces yours.`
+              `This app ships ${latest.pinned}, verified against a fixed SHA-256 before replacing yours.`
             ) : (
               <>
-                {t.winget ? "Update: " : t.pip ? "Update: " : "Get it: "}
-                <code className="[overflow-wrap:anywhere]">{updateCommand(t)}</code>
+                {t.winget || t.pip ? "Update: " : "Get it: "}
+                <code className="rounded bg-well px-1.5 py-0.5 text-primary-ink [overflow-wrap:anywhere]">{updateCommand(t)}</code>
               </>
             )}
           </p>
@@ -118,24 +117,23 @@ function ToolRow({
           )}
         </div>
       )}
-      {!t.installed && t.venv_broken && <p className="text-label">Its Python was removed. Repair builds its Python environment again.</p>}
+      {!t.installed && t.venv_broken && <p className="text-label text-caution-ink">Its Python was removed. Repair rebuilds its isolated environment.</p>}
       {!t.installed && !t.venv_broken && cmd && (
-        // the exact command is also shown in the confirmation before anything runs; here it stays one click away, not a wall of text
         <details className="text-label">
-          <summary className="w-fit cursor-pointer text-mute">{what ? "Show what Install runs" : "How to get it"}</summary>
-          <code className="mt-1 block [overflow-wrap:anywhere]">{cmd}</code>
+          <summary className="w-fit cursor-pointer text-mute hover:text-paper">{what ? "Show install command" : "How to install manually"}</summary>
+          <code className="well mt-1.5 block px-2.5 py-1.5 text-primary-ink [overflow-wrap:anywhere]">{cmd}</code>
         </details>
       )}
-      {!t.installed && !t.venv_broken && !cmd && <p className="text-label text-mute">Install it with your system's package manager, then press Check again.</p>}
+      {!t.installed && !t.venv_broken && !cmd && <p className="text-label text-mute">Install it with your system package manager, then press Check again.</p>}
       {mine && install.state === "running" && (
-        <p role="status" className="text-label text-mute">
-          {t.hint.method === "download" ? "Downloading and checking. This can take a few minutes." : "Installing. Windows may ask for permission; this can take a few minutes."}
+        <p role="status" className="text-label text-primary-ink">
+          {t.hint.method === "download" ? "Downloading and verifying SHA-256. This can take a few minutes…" : "Installing. Windows may ask for permission; this can take a few minutes…"}
         </p>
       )}
       {mine && install.state === "failed" && (
         <div role="alert" className="text-label">
-          <p className="font-bold text-paper">The install did not finish.</p>
-          {install.output && <pre className="mt-1 whitespace-pre-wrap text-mute [overflow-wrap:anywhere]">{install.output}</pre>}
+          <p className="font-semibold text-danger-ink">The install did not finish.</p>
+          {install.output && <pre className="well mt-1.5 whitespace-pre-wrap p-2.5 text-mute [overflow-wrap:anywhere]">{install.output}</pre>}
         </div>
       )}
     </li>
@@ -158,31 +156,31 @@ function ConfirmInstall({ tool, starting, error, onCancel, onConfirm }: ConfirmP
           <>
             <div className="px-5 pb-3 pt-5">
               <DialogTitle>Install {tool.hint.target === "java" ? "Java" : tool.title || tool.name}?</DialogTitle>
-              <DialogDescription className="mt-1">
+              <DialogDescription className="mt-1.5">
                 {tool.hint.method === "pip"
-                  ? "This makes a Python environment for this tool inside the Security Agent folder and installs the tool there with pip, using Python 3.10 to 3.13 from this computer. Nothing else on this computer changes."
+                  ? "This creates an isolated Python environment for this tool inside the Security Agent folder and installs it with pip. Nothing else on this computer changes."
                   : tool.hint.method === "download"
-                    ? "This downloads one release file from the tool's GitHub page, checks it against the SHA-256 fingerprint Security Agent ships with, and saves only the program inside the Security Agent folder. A file that does not match is deleted. No admin rights; nothing else on this computer changes."
-                    : "This installs software on this computer. It accepts the package's license agreement for you, Windows may ask for permission, and the installer may change your PATH."}
+                    ? "Downloads one release file from GitHub, verifies its SHA-256 fingerprint, and saves only the binary inside the Security Agent folder. No admin rights required."
+                    : "Installs software on this computer via package manager. Accepts the package license agreement; Windows may ask for permission and update PATH."}
               </DialogDescription>
             </div>
             <div className="px-5 pb-4">
-              <p className="text-label text-mute">
-                {tool.hint.method === "pip" ? "Security Agent will run these commands (python is the one it finds):" : tool.hint.method === "download" ? "Security Agent will do exactly this:" : "Security Agent will run exactly this command:"}
+              <p className="caps mb-1.5">
+                {tool.hint.method === "pip" ? "Commands to run" : tool.hint.method === "download" ? "Action" : "Exact command"}
               </p>
-              <code className="mt-1 block rounded-md border border-line bg-panel px-3 py-2 text-label [overflow-wrap:anywhere]">{tool.hint.command}</code>
+              <code className="well block px-3 py-2 text-label text-primary-ink [overflow-wrap:anywhere]">{tool.hint.command}</code>
               {error && (
-                <p role="alert" className="mt-3 font-bold text-paper">
+                <p role="alert" className="mt-3 text-label font-semibold text-danger-ink">
                   {error}
                 </p>
               )}
             </div>
-            <div className="flex justify-end gap-2 border-t border-line px-5 py-4">
+            <div className="flex justify-end gap-2 border-t border-line bg-well/50 px-5 py-3.5">
               <Button variant="secondary" onClick={onCancel} disabled={starting}>
                 Cancel
               </Button>
               <Button onClick={onConfirm} disabled={starting}>
-                {starting ? "Starting" : "Install"}
+                {starting ? "Starting…" : "Install"}
               </Button>
             </div>
           </>
@@ -198,29 +196,29 @@ function ConfirmInstallMany({ tools, starting, error, onCancel, onConfirm }: Omi
       <DialogContent>
         <div className="px-5 pb-3 pt-5">
           <DialogTitle>Install {tools.length} tools?</DialogTitle>
-          <DialogDescription className="mt-1">
-            They install one after another, because Windows can run only one installer at a time. A tool that fails does not stop the rest. Package installs accept the license agreement for you and Windows may ask for permission for each. Python tools go into their own environment, downloaded tools are checked against a fixed SHA-256, and both stay inside the Security Agent folder.
+          <DialogDescription className="mt-1.5">
+            Tools install sequentially because Windows runs one installer at a time. A failure does not stop the rest. Python tools use isolated environments and downloads are SHA-256 verified.
           </DialogDescription>
         </div>
         <ul className="grid max-h-64 gap-2 overflow-y-auto px-5 pb-4">
           {tools.map((t) => (
-            <li key={t.name} className="grid gap-0.5">
-              <span className="font-bold">{t.hint.target === "java" ? "Java" : t.title || t.name}</span>
+            <li key={t.name} className="well grid gap-0.5 px-3 py-2">
+              <span className="font-bold text-paper">{t.hint.target === "java" ? "Java" : t.title || t.name}</span>
               <code className="text-label text-mute [overflow-wrap:anywhere]">{t.hint.command}</code>
             </li>
           ))}
           {error && (
-            <li role="alert" className="font-bold text-paper">
+            <li role="alert" className="text-label font-semibold text-danger-ink">
               {error}
             </li>
           )}
         </ul>
-        <div className="flex justify-end gap-2 border-t border-line px-5 py-4">
+        <div className="flex justify-end gap-2 border-t border-line bg-well/50 px-5 py-3.5">
           <Button variant="secondary" onClick={onCancel} disabled={starting}>
             Cancel
           </Button>
           <Button onClick={onConfirm} disabled={starting}>
-            {starting ? "Starting" : `Install ${tools.length} tools`}
+            {starting ? "Starting…" : `Install ${tools.length} tools`}
           </Button>
         </div>
       </DialogContent>
@@ -230,21 +228,23 @@ function ConfirmInstallMany({ tools, starting, error, onCancel, onConfirm }: Omi
 
 export default function Tools() {
   const { tools, error, refresh } = useTools()
+  const [tab, setTab] = useState<"scanners" | "data">("scanners")
   const [install, setInstall] = useState<InstallState>({ state: "idle" })
   const [confirm, setConfirm] = useState<ToolInfo | null>(null)
   const [removing, setRemoving] = useState<ToolInfo | null>(null)
-  const [picked, setPicked] = useState<Set<string>>(new Set()) // targets ticked for one batch install
+  const [picked, setPicked] = useState<Set<string>>(new Set())
   const [confirmMany, setConfirmMany] = useState(false)
-  const [withOptIn, setWithOptIn] = useState(false) // "Select all missing" also takes the opt-in (active) tools
+  const [withOptIn, setWithOptIn] = useState(false)
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState("")
   const [note, setNote] = useState("")
   const [latest, setLatest] = useState<Record<string, LatestRow>>({})
   const [checking, setChecking] = useState(false)
   const [latestError, setLatestError] = useState("")
-  const [dismissed, setDismissed] = useState(false) // the finished install's summary was closed
-  const [showQueue, setShowQueue] = useState<boolean | null>(null) // null: open only when something failed
+  const [dismissed, setDismissed] = useState(false)
+  const [showQueue, setShowQueue] = useState<boolean | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string>>(loadCollapsed)
+
   const toggleSection = (key: string) =>
     setCollapsed((c) => {
       const next = new Set(c)
@@ -252,7 +252,7 @@ export default function Tools() {
       try {
         localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next]))
       } catch {
-        // private window or blocked storage: the fold still works until the screen is left
+        /* ignore */
       }
       return next
     })
@@ -263,12 +263,10 @@ export default function Tools() {
   const refreshRef = useRef(refresh)
   refreshRef.current = refresh
 
-  // pick up an install that is already running (this screen may have been left and reopened)
   useEffect(() => {
     getInstall().then(setInstall, () => undefined)
   }, [])
 
-  // while one runs, ask how it is going; when it ends, look at the tools again
   useEffect(() => {
     if (install.state !== "running") return
     const id = window.setInterval(() => {
@@ -276,11 +274,10 @@ export default function Tools() {
         (s) => {
           setInstall(s)
           if (s.state === "done") {
-            setNote("Finished. If a tool still shows Missing, close and reopen Security Agent: Windows may not have updated the search path yet.")
+            setNote("Finished. If a tool still shows Missing, close and reopen Security Agent so Windows picks up the updated PATH.")
             refreshRef.current()
           }
           if (s.state !== "running") {
-            // an updated tool no longer has an update waiting; press Check for updates to confirm
             const done = new Set([...(s.queue ?? []).filter((q) => q.state === "done").map((q) => q.tool), ...(s.state === "done" && s.tool ? [s.tool] : [])])
             if (done.size) setLatest((l) => Object.fromEntries(Object.entries(l).filter(([name]) => !done.has(name))))
           }
@@ -320,7 +317,7 @@ export default function Tools() {
       fresh()
       setNote("")
       setPicked(new Set())
-      setWithOptIn(false) // picks are gone, so the box must not stay ticked: the next tick then selects again
+      setWithOptIn(false)
       setConfirmMany(false)
     } catch (e) {
       setStartError((e as Error).message)
@@ -355,7 +352,7 @@ export default function Tools() {
   }
   const removed = (t: ToolInfo, data: string[], extra: string) => {
     setRemoving(null)
-    setNote(`${t.title || t.name} removed. ${data.length > 0 ? "Its data folders were deleted too. " : ""}${extra ? `${extra}. ` : ""}Your scan history is untouched. Install it again from this screen any time.`)
+    setNote(`${t.title || t.name} removed. ${data.length > 0 ? "Its data folders were deleted too. " : ""}${extra ? `${extra}. ` : ""}Your scan history is untouched.`)
     setLatest((l) => Object.fromEntries(Object.entries(l).filter(([name]) => name !== t.name)))
     refreshRef.current()
   }
@@ -365,7 +362,7 @@ export default function Tools() {
       <Page title="Tools" lead={LEAD}>
         <Empty title="Tool status could not be loaded" kind="problem">
           {error}{" "}
-          <button type="button" onClick={refresh} className="font-semibold text-paper underline">
+          <button type="button" onClick={refresh} className="font-semibold text-primary-ink underline">
             Try again
           </button>
         </Empty>
@@ -374,14 +371,17 @@ export default function Tools() {
   if (!tools)
     return (
       <Page title="Tools" lead={LEAD}>
-        <Empty title="Checking tools" kind="busy">Each installed tool is asked for its version; this takes a few seconds.</Empty>
+        <Empty title="Checking tools" kind="busy">Probing each installed scanner for its version…</Empty>
       </Page>
     )
+
   const missing = tools.filter((t) => t.in_scan && !t.installed).length
+  const installedCount = tools.filter((t) => t.in_scan && t.installed).length
+  const scanTotal = tools.filter((t) => t.in_scan).length
   const installable = tools.filter((t) => !t.installed && target(t) !== "")
   const chosen = installable.filter((t) => picked.has(target(t)))
   const nameOf = (x: string) => tools.find((t) => target(t) === x || t.name === x)?.title || x
-  const updatable = tools.filter((t) => t.installed && latest[t.name] && ((appUpdates(t) && latest[t.name].outdated === true) || latest[t.name].pinned_newer === true)) // only what the server runs
+  const updatable = tools.filter((t) => t.installed && latest[t.name] && ((appUpdates(t) && latest[t.name].outdated === true) || latest[t.name].pinned_newer === true))
   const outdatedByHand = tools.filter((t) => t.installed && latest[t.name]?.outdated === true && !updatable.includes(t)).length
   const finished = !!install.queue && install.state !== "running"
   const done = installProgress(install)
@@ -390,161 +390,252 @@ export default function Tools() {
     ...GROUPS.map((g) => ({ key: g.phase as string, title: g.title, rows: tools.filter((t) => t.in_scan && t.phase === g.phase) })),
     { key: "other", title: "Other tools", rows: tools.filter((t) => !t.in_scan) },
   ].filter((g) => g.rows.length > 0)
+  // Pair sections into two balanced vertical stacks so short categories (Network) never leave an empty gap beneath them,
+  // and collapsing a section never causes cards to jump across columns.
+  const leftKeys = new Set(["network", "dependency", "other"])
+  const leftSections = sections.filter((s) => leftKeys.has(s.key))
+  const rightSections = sections.filter((s) => !leftKeys.has(s.key))
+  const sourceRunNote = missing > 0 && installable.length === 0 && tools.every((t) => !t.removable)
+
   return (
-    <Page title="Tools" lead={LEAD}>
-      <div className="grid gap-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-label tabular-nums" aria-live="polite">
-            {missing ? <span className="font-bold text-paper">{missing} scan tools missing</span> : "All scan tools installed"}
-          </p>
-          {installable.length > 1 && (
-            <>
-              <Button variant="secondary" size="sm" onClick={() => setPicked(new Set(installable.filter((t) => withOptIn || !t.opt_in).map(target)))} disabled={install.state === "running"}>
-                Select all missing ({installable.filter((t) => withOptIn || !t.opt_in).length} of {installable.length})
-              </Button>
-              {installable.some((t) => t.opt_in) && (
-                <label className="flex items-center gap-2 text-label">
-                  <Checkbox
-                    checked={withOptIn}
-                    disabled={install.state === "running"}
-                    onChange={() => {
-                      // acts at once: ticking selects every missing tool, opt-in ones included (VM test: ticking only the
-                      // opt-in ones looked like nothing happened); unticking drops the opt-in ones and keeps the other picks
-                      const on = !withOptIn
-                      setWithOptIn(on)
-                      setPicked((p) => {
-                        const next = new Set(p)
-                        for (const t of installable) if (on) next.add(target(t)); else if (t.opt_in) next.delete(target(t))
-                        return next
-                      })
-                    }}
-                    aria-label="Include opt-in tools"
-                  />
-                  Include opt-in tools
-                </label>
-              )}
-            </>
-          )}
-          {chosen.length > 0 && (
-            <Button
-              size="sm"
-              onClick={() => {
-                setStartError("")
-                setConfirmMany(true)
-              }}
-              disabled={install.state === "running"}
-            >
-              <Download aria-hidden="true" />
-              Install {chosen.length} selected
-            </Button>
-          )}
-          {missing > 0 && (
-            <Link to="/setup" className="text-label font-semibold underline">
-              Set-up page
-            </Link>
-          )}
-          <Button variant="secondary" size="sm" onClick={checkUpdates} disabled={checking} className="ml-auto">
+    <Page
+      title="Tools"
+      lead={LEAD}
+      actions={
+        <>
+          <Button variant="secondary" size="sm" onClick={checkUpdates} disabled={checking}>
             <Download aria-hidden="true" />
-            {checking ? "Checking" : "Check for updates"}
+            {checking ? "Checking…" : "Check for updates"}
           </Button>
           <Button variant="secondary" size="sm" onClick={refresh}>
             <RefreshCw aria-hidden="true" />
             Check again
           </Button>
-        </div>
-        <p className="max-w-[65ch] text-label text-mute">
-          Check for updates asks api.github.com and pypi.org for each tool's latest release. It sends only the tool's public name, nothing about you or this computer. Nothing is updated until you press Update, which runs the command shown, and not during a scan. A tool without a Remove button was installed by you, so the app leaves it alone.
-        </p>
-        {updatable.length > 1 && (
-          <div>
-            <Button size="sm" onClick={() => update(updatable.map((t) => t.name))} disabled={install.state === "running"}>
-              <Download aria-hidden="true" />
-              Update {updatable.length} tools
-            </Button>
-          </div>
-        )}
-        {outdatedByHand > 0 && (
-          <p className="max-w-[65ch] text-label text-mute">
-            {outdatedByHand} more {outdatedByHand === 1 ? "tool has" : "tools have"} a newer release this app does not update: a copy you installed yourself, or a download pinned to the app's version. Update those by hand or with a new app version.
-          </p>
-        )}
-        {latestError && (
-          <p role="alert" className="text-label font-bold text-paper">
-            {latestError}
-          </p>
-        )}
-        {install.state === "running" && <InstallProgress state={install} titles={nameOf} />}
-        {finished && !dismissed && (
-          // a finished batch folds to one line (VM test: the long done list pushed the tools down); open when one failed
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="text-label font-bold tabular-nums" role="status">
-              Last install: {done.finished - done.failed} of {done.total} installed
-              {done.failed ? `, ${done.failed} did not finish` : ""}
-            </p>
-            <Button variant="secondary" size="sm" aria-expanded={queueOpen} onClick={() => setShowQueue(!queueOpen)}>
-              {queueOpen ? "Hide details" : "Show details"}
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => {
-                setDismissed(true)
-                setNote("")
-              }}
-            >
-              Dismiss
-            </Button>
-          </div>
-        )}
-        {install.queue && (install.state === "running" || (queueOpen && !dismissed)) && (
-          <ul className="sheet" aria-live="polite" aria-label="Install and update progress">
-            {install.queue.map((q) => (
-              <li key={q.tool} className="grid gap-1 border-b border-line px-4 py-3 last:border-b-0">
-                <div className="flex flex-wrap items-baseline gap-3">
-                  <span className="font-bold">{tools.find((t) => t.name === q.tool)?.title || q.tool}</span>
-                  <Tag tone={q.state === "done" ? "safe" : q.state === "failed" ? "warn" : q.state === "running" ? "caution" : "plain"}>
-                    {{ waiting: "Waiting", running: "Working", done: "Done", failed: "Did not finish" }[q.state]}
-                  </Tag>
-                </div>
-                {q.note && q.state === "done" && <p className="text-label text-mute">{q.note}</p>}
-                {q.output && q.state === "failed" && <pre className="whitespace-pre-wrap text-label text-mute [overflow-wrap:anywhere]">{q.output}</pre>}
-              </li>
-            ))}
-          </ul>
-        )}
-        {note && (
-          <p role="status" className="max-w-[65ch] text-label text-mute">
-            {note}
-          </p>
-        )}
-        <div className="grid items-start gap-6 xl:grid-cols-2">
-          <DatabaseSection />
-          <ExploitDataSection />
-        </div>
-        <div className="gap-x-6 xl:columns-2">
-        {sections.map((g) => {
-          const open = !collapsed.has(g.key)
-          return (
-            // columns, not grid rows: sections of different height pack together instead of leaving holes
-            <section key={g.key} aria-label={g.title} className="mb-6 grid gap-2 break-inside-avoid">
-              <h2 className="caps">
-                <button type="button" className="flex items-center gap-2 rounded-sm" aria-expanded={open} aria-controls={`tools-${g.key}`} onClick={() => toggleSection(g.key)}>
-                  <ChevronRight aria-hidden="true" className={`size-4 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
-                  {g.title}
-                  <span className="font-normal normal-case tracking-normal text-mute tabular-nums">
-                    {g.rows.filter((t) => t.installed).length} of {g.rows.length} installed
-                  </span>
-                </button>
-              </h2>
-              {open && (
-                <ul id={`tools-${g.key}`} className="sheet">
-                  {g.rows.map((t) => (
-                    <ToolRow key={t.name} t={t} install={install} busy={install.state === "running"} onInstall={ask} onUpdate={(x) => update([x.name])} onRemove={setRemoving} latest={latest[t.name]} picked={picked.has(target(t))} onPick={pick} />
-                  ))}
-                </ul>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        {/* Clean View Tabs + Inventory Summary */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div role="tablist" aria-label="Tools view" className="inline-flex rounded-lg border border-line-strong bg-panel p-1">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "scanners"}
+              onClick={() => setTab("scanners")}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-1.5 text-label font-semibold transition-colors",
+                tab === "scanners" ? "bg-select text-primary-ink" : "text-mute hover:text-paper",
               )}
-            </section>
-          )
-        })}
+            >
+              <Wrench className="size-3.5" aria-hidden="true" />
+              Scanners
+              <span className="font-mono text-[11px] tabular-nums opacity-85">
+                {installedCount}/{scanTotal}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "data"}
+              onClick={() => setTab("data")}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-1.5 text-label font-semibold transition-colors",
+                tab === "data" ? "bg-select text-primary-ink" : "text-mute hover:text-paper",
+              )}
+            >
+              <Database className="size-3.5" aria-hidden="true" />
+              Databases &amp; feeds
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 text-label tabular-nums" aria-live="polite">
+            <Tag tone={missing ? "caution" : "safe"}>{missing ? `${missing} missing` : "All scanners ready"}</Tag>
+            {missing > 0 && (
+              <Link to="/setup" className="font-semibold text-primary-ink underline">
+                Guided setup →
+              </Link>
+            )}
+          </div>
         </div>
+
+        {tab === "data" ? (
+          <div className="grid items-start gap-6 xl:grid-cols-2">
+            <DatabaseSection />
+            <ExploitDataSection />
+          </div>
+        ) : (
+          <>
+            {(installable.length > 1 || chosen.length > 0 || updatable.length > 1) && (
+              <div className="sheet flex flex-wrap items-center gap-3 px-4 py-3">
+                {installable.length > 1 && (
+                  <>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setPicked(new Set(installable.filter((t) => withOptIn || !t.opt_in).map(target)))}
+                      disabled={install.state === "running"}
+                    >
+                      Select all missing ({installable.filter((t) => withOptIn || !t.opt_in).length} of {installable.length})
+                    </Button>
+                    {installable.some((t) => t.opt_in) && (
+                      <label className="flex cursor-pointer items-center gap-2 text-label text-mute">
+                        <Checkbox
+                          checked={withOptIn}
+                          disabled={install.state === "running"}
+                          onChange={() => {
+                            const on = !withOptIn
+                            setWithOptIn(on)
+                            setPicked((p) => {
+                              const next = new Set(p)
+                              for (const t of installable) if (on) next.add(target(t)); else if (t.opt_in) next.delete(target(t))
+                              return next
+                            })
+                          }}
+                          aria-label="Include opt-in tools"
+                        />
+                        Include opt-in tools
+                      </label>
+                    )}
+                  </>
+                )}
+                {chosen.length > 0 && (
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setStartError("")
+                      setConfirmMany(true)
+                    }}
+                    disabled={install.state === "running"}
+                  >
+                    <Download aria-hidden="true" />
+                    Install {chosen.length} selected
+                  </Button>
+                )}
+                {updatable.length > 1 && (
+                  <Button size="sm" onClick={() => update(updatable.map((t) => t.name))} disabled={install.state === "running"}>
+                    <Download aria-hidden="true" />
+                    Update {updatable.length} tools
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {outdatedByHand > 0 && (
+              <p className="max-w-[65ch] text-label text-mute">
+                {outdatedByHand} more {outdatedByHand === 1 ? "tool has" : "tools have"} a newer release managed outside Security Agent.
+              </p>
+            )}
+            {latestError && (
+              <p role="alert" className="text-label font-semibold text-danger-ink">
+                {latestError}
+              </p>
+            )}
+            {install.state === "running" && <InstallProgress state={install} titles={nameOf} />}
+            {finished && !dismissed && (
+              <div className="sheet flex flex-wrap items-center gap-3 px-4 py-3">
+                <p className="text-label font-semibold tabular-nums text-paper" role="status">
+                  Last install: {done.finished - done.failed} of {done.total} installed
+                  {done.failed ? `, ${done.failed} did not finish` : ""}
+                </p>
+                <Button variant="secondary" size="sm" aria-expanded={queueOpen} onClick={() => setShowQueue(!queueOpen)}>
+                  {queueOpen ? "Hide details" : "Show details"}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setDismissed(true)
+                    setNote("")
+                  }}
+                >
+                  Dismiss
+                </Button>
+              </div>
+            )}
+            {install.queue && (install.state === "running" || (queueOpen && !dismissed)) && (
+              <ul className="sheet overflow-hidden" aria-live="polite" aria-label="Install and update progress">
+                {install.queue.map((q) => (
+                  <li key={q.tool} className="grid gap-1 border-b border-line px-4 py-3 last:border-b-0">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="font-bold text-paper">{tools.find((t) => t.name === q.tool)?.title || q.tool}</span>
+                      <Tag tone={q.state === "done" ? "safe" : q.state === "failed" ? "warn" : q.state === "running" ? "accent" : "plain"}>
+                        {{ waiting: "Waiting", running: "Working", done: "Done", failed: "Did not finish" }[q.state]}
+                      </Tag>
+                    </div>
+                    {q.note && q.state === "done" && <p className="text-label text-mute">{q.note}</p>}
+                    {q.output && q.state === "failed" && <pre className="well whitespace-pre-wrap p-2.5 text-label text-mute [overflow-wrap:anywhere]">{q.output}</pre>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {note && (
+              <p role="status" className="max-w-[65ch] text-label text-safe-ink">
+                {note}
+              </p>
+            )}
+
+            {sourceRunNote && (
+              <p className="sheet px-4 py-3 text-label text-mute">
+                Running from source: one-click <strong className="text-paper">Install</strong> and <strong className="text-paper">Remove</strong> buttons for pip and downloaded scanners are active in the packaged desktop app (<code className="rounded bg-well px-1.5 py-0.5 text-primary-ink">SecurityAgent.exe</code>), which manages isolated tool folders.
+              </p>
+            )}
+
+            <p className="max-w-[76ch] text-label text-mute">
+              Check for updates queries <code className="rounded bg-well px-1 py-0.5 text-paper">api.github.com</code> and <code className="rounded bg-well px-1 py-0.5 text-paper">pypi.org</code> using public tool names only. Nothing updates until you click Update. Tools you installed yourself never show a Remove button.
+            </p>
+
+            {/* Balanced two-column stacks (no empty row holes and no column-jumping when collapsing) */}
+            <div className="grid min-w-0 items-start gap-6 xl:grid-cols-2">
+              {[leftSections, rightSections].map((col, ci) => (
+                <div key={ci} className="grid min-w-0 gap-6">
+                  {col.map((g) => {
+                    const open = !collapsed.has(g.key)
+                    return (
+                      <section key={g.key} aria-label={g.title} className="grid min-w-0 gap-2.5">
+                        <h2 className="caps">
+                          <button
+                            type="button"
+                            className="flex cursor-pointer items-center gap-2 rounded-sm text-paper hover:text-primary-ink"
+                            aria-expanded={open}
+                            aria-controls={`tools-${g.key}`}
+                            onClick={() => toggleSection(g.key)}
+                          >
+                            <ChevronRight aria-hidden="true" className={`size-4 text-mute transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
+                            {g.title}
+                            <span className="font-mono font-normal normal-case tracking-normal text-mute tabular-nums">
+                              {g.rows.filter((t) => t.installed).length}/{g.rows.length}
+                            </span>
+                          </button>
+                        </h2>
+                        {open && (
+                          <ul id={`tools-${g.key}`} className="sheet min-w-0 overflow-hidden">
+                            {g.rows.map((t) => (
+                              <ToolRow
+                                key={t.name}
+                                t={t}
+                                install={install}
+                                busy={install.state === "running"}
+                                onInstall={ask}
+                                onUpdate={(x) => update([x.name])}
+                                onRemove={setRemoving}
+                                latest={latest[t.name]}
+                                picked={picked.has(target(t))}
+                                onPick={pick}
+                              />
+                            ))}
+                          </ul>
+                        )}
+                      </section>
+                    )
+                  })}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </div>
+
       <ConfirmInstall tool={confirm} starting={starting} error={startError} onCancel={() => setConfirm(null)} onConfirm={begin} />
       <ConfirmRemove tool={removing} onCancel={() => setRemoving(null)} onDone={removed} />
       <ConfirmInstallMany tools={confirmMany ? chosen : []} starting={starting} error={startError} onCancel={() => setConfirmMany(false)} onConfirm={beginMany} />

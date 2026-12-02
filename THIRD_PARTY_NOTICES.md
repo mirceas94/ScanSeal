@@ -31,7 +31,7 @@ the programs the installer only **downloads and runs as separate programs**. Gen
 | typing_extensions 4.16.0 | PSF-2.0 | https://github.com/python/typing_extensions/issues |
 | typing-inspection 0.4.5 | MIT | https://github.com/pydantic/typing-inspection |
 | urllib3 2.8.0 | MIT | https://github.com/urllib3/urllib3/blob/main/CHANGES.rst |
-| uvicorn 0.54.0 | BSD-3-Clause | https://uvicorn.dev/release-notes |
+| uvicorn 0.55.0 | BSD-3-Clause | https://github.com/Kludex/uvicorn/releases |
 | websockets 17.4 | BSD-3-Clause | https://github.com/python-websockets/websockets |
 | @fontsource-variable/jetbrains-mono 5.3.0 | OFL-1.1 | https://www.npmjs.com/package/@fontsource-variable/jetbrains-mono |
 | @fontsource-variable/public-sans 5.3.0 | OFL-1.1 | https://www.npmjs.com/package/@fontsource-variable/public-sans |
@@ -57,13 +57,13 @@ the programs the installer only **downloads and runs as separate programs**. Gen
 | cookie 1.1.1 | MIT | https://www.npmjs.com/package/cookie |
 | detect-node-es 1.1.0 | MIT | https://www.npmjs.com/package/detect-node-es |
 | get-nonce 1.0.1 | MIT | https://www.npmjs.com/package/get-nonce |
-| lucide-react 1.77.0 | ISC | https://www.npmjs.com/package/lucide-react |
+| lucide-react 1.83.0 | ISC | https://www.npmjs.com/package/lucide-react |
 | react 19.3.1 | MIT | https://www.npmjs.com/package/react |
 | react-dom 19.3.1 | MIT | https://www.npmjs.com/package/react-dom |
 | react-remove-scroll 2.7.2 | MIT | https://www.npmjs.com/package/react-remove-scroll |
 | react-remove-scroll-bar 2.3.8 | MIT | https://www.npmjs.com/package/react-remove-scroll-bar |
-| react-router 7.18.6 | MIT | https://www.npmjs.com/package/react-router |
-| react-router-dom 7.18.6 | MIT | https://www.npmjs.com/package/react-router-dom |
+| react-router 7.18.7 | MIT | https://www.npmjs.com/package/react-router |
+| react-router-dom 7.18.7 | MIT | https://www.npmjs.com/package/react-router-dom |
 | react-style-singleton 2.2.3 | MIT | https://www.npmjs.com/package/react-style-singleton |
 | scheduler 0.28.0 | MIT | https://www.npmjs.com/package/scheduler |
 | set-cookie-parser 2.7.3 | MIT | https://www.npmjs.com/package/set-cookie-parser |
@@ -1134,7 +1134,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### uvicorn 0.54.0
+#### uvicorn 0.55.0
 
 ```text
 Copyright © 2017-present, [Encode OSS Ltd](https://www.encode.io/).
@@ -2124,7 +2124,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### lucide-react 1.77.0
+#### lucide-react 1.83.0
 
 ```text
 ISC License
@@ -2256,7 +2256,7 @@ SOFTWARE.
 (no license file in the package: see the project page)
 ```
 
-#### react-router 7.18.6
+#### react-router 7.18.7
 
 ```text
 MIT License
@@ -2284,7 +2284,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### react-router-dom 7.18.6
+#### react-router-dom 7.18.7
 
 ```text
 MIT License
@@ -2512,6 +2512,10 @@ modify them, so their licenses do not apply to Security Agent's code. Their term
 | GuardDog | Apache-2.0 | pip guarddog==2.10.0 | https://github.com/DataDog/guarddog |
 | Schemathesis | MIT | pip schemathesis | https://github.com/schemathesis/schemathesis |
 | SkillSpector | Apache-2.0 | pip skillspector @ https://github.com/NVIDIA/SkillSpector/archive/refs/tags/v2.13.6.zip#sha256=fa32f08713bc329ca00c307019cb0f5c542d37f4ab56a6034f9faa9e23bcf325 | https://github.com/NVIDIA/SkillSpector |
+| WAFW00F | BSD-3-Clause | pip wafw00f | https://github.com/EnableSecurity/wafw00f |
+| checkdmarc | Apache-2.0 | pip checkdmarc | https://github.com/domainaware/checkdmarc |
+| ShellCheck | GPL-3.0 | winget koalaman.shellcheck | https://www.shellcheck.net/ |
+| MCP Scanner | Apache-2.0 | pip cisco-ai-mcp-scanner | https://github.com/cisco-ai-defense/mcp-scanner |
 
 Not installed by the installer yet (download page only): Nuclei (MIT) https://github.com/projectdiscovery/nuclei/releases; httpx (MIT) https://github.com/projectdiscovery/httpx/releases; TruffleHog (AGPL-3.0 (do not bundle)) https://github.com/trufflesecurity/trufflehog/releases; Dalfox (MIT) https://github.com/hahwul/dalfox/releases; Katana (MIT) https://github.com/projectdiscovery/katana/releases; OSV-Scanner (Apache-2.0) https://github.com/google/osv-scanner/releases.
 

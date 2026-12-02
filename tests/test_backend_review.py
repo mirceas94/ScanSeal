@@ -10,7 +10,6 @@ from fastapi.testclient import TestClient
 
 import backend.jobs as jobs
 from backend.server import create_app
-from scanners.events import ScanEvent
 from scanners.history import ScanHistory
 from scanners.scan_config import AuthConfig, ScanConfig
 

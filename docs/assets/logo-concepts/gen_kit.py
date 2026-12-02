@@ -9,7 +9,7 @@ from fontTools.pens.boundsPen import BoundsPen
 import gen2
 from gen2 import mark, svg, GREEN, DARK, MID
 
-REPO = "F:/security-agent/Agent"
+REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 OUT = f"{REPO}/docs/brand"
 FONT = f"{REPO}/ui/node_modules/@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2"
 INK, PAPER, STOCK = "#16241d", "#e2eae4", "#eef2ea"

@@ -28,6 +28,8 @@ HOME = {
     "checkov": "https://github.com/bridgecrewio/checkov", "hadolint": "https://github.com/hadolint/hadolint",
     "zizmor": "https://github.com/zizmorcore/zizmor", "guarddog": "https://github.com/DataDog/guarddog",
     "schemathesis": "https://github.com/schemathesis/schemathesis", "skillspector": "https://github.com/NVIDIA/SkillSpector",
+    "wafw00f": "https://github.com/EnableSecurity/wafw00f", "checkdmarc": "https://github.com/domainaware/checkdmarc",
+    "shellcheck": "https://www.shellcheck.net/", "mcp-scanner": "https://github.com/cisco-ai-defense/mcp-scanner",
 }
 PREREQS = [   # installed by the installer with winget when missing; never copied into the installer
     ("Microsoft OpenJDK 21", JAVA_WINGET, "GPL-2.0 with Classpath Exception", "https://www.microsoft.com/openjdk", "ZAP needs Java"),

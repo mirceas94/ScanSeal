@@ -9,12 +9,11 @@ Scans software dependencies for known vulnerabilities:
 - Docker container images
 """
 
-import asyncio
 import json
 import os
 import subprocess
 import logging
-from typing import List, Optional
+from typing import List
 from dataclasses import dataclass
 
 from scanners.data_types import Finding, Severity
@@ -23,7 +22,7 @@ from scanners.events import arun_cmd, tool_status
 
 # Try to import tool modules for better integration
 try:
-    from tools.trivy_tool import TrivyScanner, TrivyContainerScanner
+    from tools.trivy_tool import TrivyScanner
     TRIVY_TOOL_AVAILABLE = True
 except ImportError:
     TRIVY_TOOL_AVAILABLE = False
@@ -233,7 +232,6 @@ class DependencyScanner:
         findings = []
         
         try:
-            import subprocess
             
             # Try different scan targets
             scans = [
@@ -333,8 +331,8 @@ class DependencyScanner:
                                         tool_source=["custom_secrets_scanner"],
                                         evidence=f"Found in {filename}",
                                         remediation=(
-                                            f"Remove hardcoded secrets and use environment variables or a secrets manager. "
-                                            f"Do NOT commit sensitive credentials to version control."
+                                            "Remove hardcoded secrets and use environment variables or a secrets manager. "
+                                            "Do NOT commit sensitive credentials to version control."
                                         ),
                                         references=[
                                             "https://github.com/gitleaks/gitleaks",

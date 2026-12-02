@@ -81,7 +81,6 @@ def test_returncode_nonzero():
 def test_no_file_written():
     old_which = sb.which
     old_run_cmd = sb.run_cmd
-    abs_path = os.path.abspath(".")
 
     def fake_run_cmd(cmd, ctx=None, timeout=None):
         out_path = cmd[3].split("=", 1)[1]

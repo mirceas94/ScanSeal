@@ -157,6 +157,40 @@ class ScanHistory:
     def delete_scan(self, scan_id: int) -> None:
         self._run("DELETE FROM scans WHERE id=?", (scan_id,))
 
+    def stats(self) -> dict:
+        """Row counts and on-disk database size for the Settings -> Storage & Data panel."""
+        row = self._run("SELECT COUNT(*) AS n, MIN(started) AS oldest FROM scans", fetch="one")
+        try:
+            db_bytes = self.path.stat().st_size if self.path.is_file() else 0
+        except OSError:
+            db_bytes = 0
+        return {
+            "scan_count": int(row["n"]) if row else 0,
+            "oldest_scan": float(row["oldest"]) if row and row["oldest"] is not None else None,
+            "db_bytes": db_bytes,
+            "db_path": str(self.path),
+            "data_dir": str(self.path.parent),
+        }
+
+    def prune_scans(self, older_than_days: int, *, exclude_scan_id: Optional[int] = None, dry_run: bool = False) -> int:
+        """Delete scans started more than `older_than_days` ago (never `exclude_scan_id`). Returns count matched/deleted."""
+        if older_than_days < 1:
+            raise ValueError("older_than_days must be at least 1")
+        cutoff = time.time() - older_than_days * 86400
+        excluded = exclude_scan_id if exclude_scan_id is not None else -1
+        with closing(self._conn()) as c:
+            row = c.execute("SELECT COUNT(*) AS n FROM scans WHERE started < ? AND id != ?", (cutoff, excluded)).fetchone()
+            count = int(row["n"]) if row else 0
+            if dry_run or count == 0:
+                return count
+            with c:
+                c.execute("DELETE FROM scans WHERE started < ? AND id != ?", (cutoff, excluded))
+            try:
+                c.execute("VACUUM")
+            except sqlite3.OperationalError:
+                pass
+            return count
+
     def diff(self, old_id: int, new_id: int) -> dict:
         """new_findings = only in new, fixed = only in old, unchanged = in both (severity moves listed).
         Suppressed findings (same target + source, so the same rows apply to both scans) are left out of every list

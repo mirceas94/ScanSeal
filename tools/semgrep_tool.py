@@ -13,7 +13,6 @@ Usage:
     semgrep config open      # Show all available rules
 """
 
-import os
 import asyncio
 import logging
 from pathlib import Path
@@ -146,7 +145,7 @@ class SemgrepScanner:
             "semgrep",
             "--config", "auto",
             "--severity", "warning",
-            f"--quiet",  # Suppress verbose output, still show results
+            "--quiet",  # Suppress verbose output, still show results
             self.target_path
         ]
         
@@ -223,18 +222,11 @@ class SemgrepSecretScanner:
     
     async def scan_for_secrets(self) -> List[Finding]:
         """Scan for hardcoded secrets and credentials."""
-        rules = [
-            # AWS/Azure/GCP credentials
-            "https://github.com/semgrep/rules/tree/master/packages/aws",
-            "https://github.com/semgrep/rules/tree/master/packages/azure",
-            "https://github.com/semgrep/rules/tree/master/packages/gcp",
-        ]
-        
         # Combined rules for secrets
         cmd = [
             "semgrep",
             "--config", "auto,aws,azure,gcp,docker",  # Include cloud provider detection
-            f"--quiet",
+            "--quiet",
             self.target_path
         ]
         

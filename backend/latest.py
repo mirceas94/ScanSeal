@@ -7,18 +7,20 @@ user or the machine (just the tool's public repository or package name), and nev
 import json
 import re
 import subprocess
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Dict, List, Optional, Tuple
 
-from backend import tls
+from backend import APP_REPO, APP_VERSION, tls
 from tools.binpath import which
 from tools.registry import BY_NAME, DOWNLOADS, health_check
 
 GITHUB: Dict[str, str] = {
     "trivy": "aquasecurity/trivy", "gitleaks": "gitleaks/gitleaks", "nuclei": "projectdiscovery/nuclei",
     "grype": "anchore/grype", "syft": "anchore/syft", "ffuf": "ffuf/ffuf", "feroxbuster": "epi052/feroxbuster",
-    "httpx": "projectdiscovery/httpx", "hadolint": "hadolint/hadolint", "trufflehog": "trufflesecurity/trufflehog",
+    "httpx": "projectdiscovery/httpx", "hadolint": "hadolint/hadolint", "shellcheck": "koalaman/shellcheck",
+    "trufflehog": "trufflesecurity/trufflehog",
     "dalfox": "hahwul/dalfox", "osv-scanner": "google/osv-scanner", "katana": "projectdiscovery/katana", "zap": "zaproxy/zaproxy",
 }
 MAX_BYTES = 1_000_000
@@ -98,3 +100,35 @@ def check(get: Optional[Callable[[str], bytes]] = None, winget_nothing: Optional
                 if nothing:
                     r["outdated"] = False
     return rows
+
+
+def app_release_url() -> str:
+    return f"https://api.github.com/repos/{APP_REPO}/releases/latest"
+
+
+def check_app(current: str = APP_VERSION, get: Optional[Callable[[str], bytes]] = None) -> dict:
+    """Checks the app's own fixed GitHub Releases feed. Runs only on an explicit user click (POST /api/app/latest)."""
+    get = get or fetch
+    fallback_page = f"https://github.com/{APP_REPO}/releases"
+    base = {"current": current, "latest": None, "outdated": None, "release_url": fallback_page, "published_at": None, "error": None}
+    try:
+        raw = get(app_release_url())
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return {**base, "outdated": False, "error": "No published GitHub releases yet."}
+        return {**base, "error": f"GitHub returned HTTP {e.code}."}
+    except Exception:
+        return {**base, "error": "Could not reach GitHub Releases."}
+    try:
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise ValueError("not an object")
+        tag = str(data.get("tag_name") or "").strip() or None
+        html_url = str(data.get("html_url") or "")
+        safe_url = html_url if html_url.startswith(f"https://github.com/{APP_REPO}/") else fallback_page
+        published = str(data.get("published_at") or "").strip() or None
+    except Exception:
+        return {**base, "error": "GitHub returned an unexpected response."}
+    a, b = version_tuple(current), version_tuple(tag or "")
+    outdated = None if not a or not b else b > a
+    return {"current": current, "latest": tag, "outdated": outdated, "release_url": safe_url, "published_at": published, "error": None}

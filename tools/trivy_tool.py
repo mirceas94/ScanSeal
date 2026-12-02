@@ -9,10 +9,8 @@ Dependency / secret / container scanning with the Trivy CLI.
 Install: winget install AquaSecurity.Trivy   (first run downloads the vulnerability DB)
 """
 
-import asyncio
 import json
 import logging
-import subprocess
 from typing import List
 
 from scanners.data_types import Finding, Severity

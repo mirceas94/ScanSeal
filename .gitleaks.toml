@@ -1,0 +1,20 @@
+title = "Security Agent Gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Exclude local virtualenvs, build outputs, and intentional synthetic secret fixtures in tests"
+paths = [
+  '''^\.venv-build/''',
+  '''^\.impeccable/''',
+  '''^dist/''',
+  '''^build/''',
+  '''^ui/node_modules/''',
+]
+commits = [
+  # Historical synthetic test tokens (already rewritten to constructed placeholders on main)
+  "f845f5749acc9c38626391d174637ab99652ac01",
+  "8e657f28bf01d2b568fba16a4379471f7731ceb4",
+  "bd19e049c2dbb3ecf58ab6b76f551d12804d6efd",
+]

@@ -11,7 +11,6 @@ interface Props {
   onDone: (tool: ToolInfo, dataRemoved: string[], note: string) => void
 }
 
-/** Asks the server what a removal would delete and lists exactly that, so the person confirms real paths, not a promise. */
 export function ConfirmRemove({ tool, onCancel, onDone }: Props) {
   const [plan, setPlan] = useState<RemovePlan | null>(null)
   const [alsoData, setAlsoData] = useState(false)
@@ -40,7 +39,6 @@ export function ConfirmRemove({ tool, onCancel, onDone }: Props) {
     try {
       let s = await removeTool(tool.name, alsoData)
       while (s.state === "running") {
-        // a winget removal waits for Windows (and its permission prompt): ask again until it ends
         await new Promise((r) => setTimeout(r, 2000))
         s = await getRemoveStatus()
       }
@@ -61,7 +59,7 @@ export function ConfirmRemove({ tool, onCancel, onDone }: Props) {
             <div className="px-5 pb-3 pt-5">
               <DialogTitle>Remove {tool.title || tool.name}?</DialogTitle>
               <DialogDescription className="mt-1">
-                This removes the copy Security Agent installed. A copy you installed yourself is not touched. Your scan history and findings are kept. You can install the tool again from this screen.
+                Removes only the copy Security Agent installed. Your scan history and findings stay intact, and you can reinstall anytime.
               </DialogDescription>
             </div>
             <div className="grid gap-3 px-5 pb-4">
@@ -69,14 +67,14 @@ export function ConfirmRemove({ tool, onCancel, onDone }: Props) {
                 <>
                   {plan.folder ? (
                     <div>
-                      <p className="text-label text-mute">This folder will be deleted:</p>
-                      <code className="mt-1 block rounded-md border border-line bg-panel px-3 py-2 text-label [overflow-wrap:anywhere]">{plan.folder}</code>
+                      <p className="caps mb-1.5">Folder to delete</p>
+                      <code className="well block px-3 py-2 text-label text-primary-ink [overflow-wrap:anywhere]">{plan.folder}</code>
                     </div>
                   ) : (
                     <div>
-                      <p className="text-label text-mute">Windows will uninstall {plan.packages.length === 1 ? "this package" : "these packages"}:</p>
+                      <p className="caps mb-1.5">Windows packages to uninstall</p>
                       {plan.packages.map((p) => (
-                        <code key={p.id} className="mt-1 block rounded-md border border-line bg-panel px-3 py-2 text-label [overflow-wrap:anywhere]">
+                        <code key={p.id} className="well mt-1 block px-3 py-2 text-label text-primary-ink [overflow-wrap:anywhere]">
                           {p.title} ({p.id})
                         </code>
                       ))}
@@ -89,15 +87,15 @@ export function ConfirmRemove({ tool, onCancel, onDone }: Props) {
                     </p>
                   ))}
                   {plan.data.length > 0 && (
-                    <label className="flex items-start gap-2">
+                    <label className="flex cursor-pointer items-start gap-2.5">
                       <Checkbox checked={alsoData} onChange={() => setAlsoData((v) => !v)} disabled={working} className="mt-1" />
                       <span className="min-w-0">
-                        <span className="font-bold">Also delete this tool's data</span>
-                        <span className="block text-label text-mute">Templates, caches and settings. They may be shared with a copy you installed yourself. Left alone unless you tick this.</span>
+                        <span className="font-semibold text-paper">Also delete this tool's data</span>
+                        <span className="block text-label text-mute">Templates, caches, and settings. Left alone unless ticked.</span>
                         {alsoData && (
-                          <span className="mt-1 grid gap-1">
+                          <span className="mt-1.5 grid gap-1">
                             {plan.data.map((d) => (
-                              <code key={d} className="block rounded-md border border-line bg-panel px-3 py-1 text-label [overflow-wrap:anywhere]">
+                              <code key={d} className="well block px-2.5 py-1 text-label text-mute [overflow-wrap:anywhere]">
                                 {d}
                               </code>
                             ))}
@@ -108,20 +106,20 @@ export function ConfirmRemove({ tool, onCancel, onDone }: Props) {
                   )}
                 </>
               )}
-              {!plan && !error && <p className="text-label text-mute">Looking up what would be deleted.</p>}
-              {working && plan && plan.packages.length > 0 && <p role="status" className="text-label text-mute">Removing. This can take a few minutes.</p>}
+              {!plan && !error && <p className="text-label text-mute">Looking up what would be deleted…</p>}
+              {working && plan && plan.packages.length > 0 && <p role="status" className="text-label text-primary-ink">Removing… this can take a few minutes.</p>}
               {error && (
-                <p role="alert" className="font-bold text-paper">
+                <p role="alert" className="text-label font-semibold text-danger-ink">
                   {error}
                 </p>
               )}
             </div>
-            <div className="flex justify-end gap-2 border-t border-line px-5 py-4">
+            <div className="flex justify-end gap-2 border-t border-line bg-well/50 px-5 py-3.5">
               <Button variant="secondary" onClick={onCancel} disabled={working}>
                 Cancel
               </Button>
-              <Button onClick={go} disabled={working || !plan}>
-                {working ? "Removing" : "Remove"}
+              <Button variant="danger" onClick={go} disabled={working || !plan}>
+                {working ? "Removing…" : "Remove"}
               </Button>
             </div>
           </>

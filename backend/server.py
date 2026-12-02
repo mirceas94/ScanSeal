@@ -13,6 +13,10 @@ Security model (the server only ever listens on loopback, see __main__):
 import asyncio
 import hmac
 import json
+import os
+import platform
+import subprocess
+import sys
 import tempfile
 from contextlib import asynccontextmanager
 from dataclasses import fields
@@ -25,7 +29,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
 
-from backend import ai, databases, enrich, latest
+from backend import APP_LICENSE, APP_REPO, APP_VERSION, ai, databases, enrich, latest
 from backend.databases import RefreshError
 from backend.installer import Installer, InstallError
 from backend.jobs import FINAL_STATES, JobManager, ScanBusy, scrub
@@ -92,6 +96,12 @@ class RemoveIn(BaseModel):
     delete_data: bool = False     # also the tool's own data folders; never a path from the request
 
 
+class PruneIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    older_than_days: int = Field(ge=1, le=3650)
+    dry_run: bool = False
+
+
 class ScanIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     target_url: str = ""
@@ -147,6 +157,17 @@ def _to_findings(rows: List[dict]) -> List[Finding]:
         d["severity"] = Severity(d.get("severity", "Info"))
         out.append(Finding(**d))
     return out
+
+
+def _open_folder(path: Path) -> None:
+    """Open a fixed local directory in the OS file manager (never called with user-supplied paths)."""
+    path.mkdir(parents=True, exist_ok=True)
+    if os.name == "nt":
+        os.startfile(str(path))
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", str(path)])
+    else:
+        subprocess.Popen(["xdg-open", str(path)])
 
 
 def _default_on(name: str, switchable: bool, profile: str, settings: dict) -> bool:
@@ -486,6 +507,43 @@ def create_app(token: str, history_db=None, output_dir: Optional[Path] = None,
         if scan_id == manager.live_scan_id():     # its findings are written when it ends: cancel it first
             raise HTTPException(409, "This scan is still running. Cancel it first, then delete it.")
         history().delete_scan(scan_id)
+
+    @app.post("/api/history/prune")
+    def history_prune(body: PruneIn):
+        n = history().prune_scans(body.older_than_days, exclude_scan_id=manager.live_scan_id(), dry_run=body.dry_run)
+        st = history().stats()
+        return {"deleted": 0 if body.dry_run else n, "would_delete": n, "remaining": st["scan_count"], "db_bytes": st["db_bytes"]}
+
+    # ---- system / about / updates ----------------------------------------
+    @app.get("/api/system")
+    def system_info():
+        st = history().stats()
+        return {
+            "version": APP_VERSION,
+            "packaged": bool(getattr(sys, "frozen", False)),
+            "python": platform.python_version(),
+            "os": f"{platform.system()} {platform.release()}".strip(),
+            "license": APP_LICENSE,
+            "repo_url": f"https://github.com/{APP_REPO}",
+            "data_dir": st["data_dir"],
+            "history_db": st["db_path"],
+            "db_bytes": st["db_bytes"],
+            "scan_count": st["scan_count"],
+            "oldest_scan": st["oldest_scan"],
+        }
+
+    @app.post("/api/app/latest")    # POST: contacts api.github.com only on an explicit click
+    def app_latest():
+        return latest.check_app(APP_VERSION)
+
+    @app.post("/api/system/open-data-dir")
+    def open_data_dir():
+        target = history().path.parent
+        try:
+            _open_folder(target)
+        except Exception as e:
+            raise HTTPException(500, f"Could not open data folder: {e}")
+        return {"opened": True, "path": str(target)}
 
     @app.get("/api/history/{scan_id}/diff")
     def history_diff(scan_id: int, against: Optional[int] = None):

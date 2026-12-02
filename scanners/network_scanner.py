@@ -9,7 +9,6 @@ Performs network-level security scanning including:
 - Web server technology detection (Wappalyzer-like)
 """
 
-import asyncio
 import xml.etree.ElementTree as ET
 from urllib.parse import urlparse
 import os
@@ -20,13 +19,12 @@ from dataclasses import dataclass
 
 from scanners.data_types import Finding, Severity
 from tools.binpath import which
-import subprocess
 
 from scanners.events import arun_cmd, tool_status
 
 # Try to import tool modules for better integration
 try:
-    import nmap as nm
+    import nmap as nm  # noqa: F401
     NMAP_TOOL_AVAILABLE = True
 except ImportError:
     NMAP_TOOL_AVAILABLE = False
@@ -358,7 +356,7 @@ class NetworkScanner:
                             cve_ids=[]
                         ))
                         
-                except Exception as e:
+                except Exception:
                     pass  # Skip if connection fails
                 
         except Exception as e:
@@ -369,11 +367,10 @@ class NetworkScanner:
     async def _run_command(self, cmd: List[str]) -> subprocess.CompletedProcess:
         """Run shell command."""
         
-        import subprocess
         
         try:
             return await arun_cmd(cmd, getattr(self, 'ctx', None), timeout=300)
-        except Exception as e:
+        except Exception:
             raise
     
     async def run_nmap_scan(self) -> List[Finding]:

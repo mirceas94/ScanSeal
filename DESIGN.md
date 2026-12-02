@@ -1,43 +1,26 @@
-# Design: Inspection Certificate
+# Design: Midnight Blueprint
 
-Source of truth for the UI look. Tokens live in `ui/src/index.css`. The "Inspection Certificate" direction was chosen on 2026-11-14.
+Source of truth for the Security Agent UI. Tokens live in `ui/src/index.css`. The **Midnight Blueprint** direction replaced the earlier *Inspection Certificate* theme on 2026-12-02.
 
 ## Idea
 
-Every scan ends as a test certificate: a verdict, the defects by grade, and what was not tested. It avoids the category default of a dark dashboard with count cards, a donut and an undifferentiated table.
+A dark-first local security engineering workbench that turns multi-scanner output into a clear release gate, live scanner coverage pills, a numbered priority spine, and a docked side-by-side Remediation Workbench — without modal interruptions or category-default neon clutter.
 
 ## Colour
 
-- Light is the certificate's own world: ground `#eef2ea`, sheet `#f7f9f4`, input well `#ffffff`, rules `#c3cfc0`, ink `#16241d`, muted `#4d5e54`.
-- Dark is a deliberate deep-green stock (`#101814`), not an inversion.
-- The rail is dark green (`#1f3a2e`) in both themes.
-- **Grade colours mean grades only:** danger = Critical, warn = High, caution = Medium, notice = Low, info = Info. `safe` green means ok or FIXED. Each has a fill (dots, bars, stamps), a `-fg` (text on the fill) and an `-ink` (text on ground, sheet or selected row).
-- **Status is never a grade colour.** `Tag` `warn` is reversed ink (`bg-paper text-ground`), `caution` is outlined ink, `safe` is green. `SignalBand` is an ink-on-sheet ruled box. Progress fills use `primary`.
-- `--order` is reserved for the fix-order numbers.
-- Contrast (checked 2026-11-17): every ink reaches 4.5:1 on ground, sheet and selected row in both themes (lowest: light caution ink 4.73, light danger 5.16); fills carry white text at 5.0:1 or more; rail text 5.7:1 or more; input borders `--field` 3:1.
+- **Dark (default — Midnight Blueprint):** deep indigo-ink ground `#080d17`, rail `#0b1220`, workbench panel `#0f172a`, elevated interactive surface `#152038`, recessed code/log well `#09101d`, rules `#1e2d4a` / `#2c4168`, primary ink `#eef3fc`, muted ink `#92a4c2`, cerulean precision accent `#38bdf8` (`--primary-fg` `#041524`), selected row `#13263f`.
+- **Light (Alabaster Blueprint):** drafting-paper ground `#f1f5fa`, clean white surfaces `#ffffff`, rail `#e9eff7`, elevated `#edf2f9`, well `#f7f9fc`, rules `#d4deec`, ink `#0f172a`, muted `#475874`, cobalt-cerulean primary `#0369a1` (`--primary-fg` `#ffffff`), selected row `#e0f2fe`.
+- **Semantic severity tokens:** `danger` = Critical, `warn` = High, `caution` = Medium, `notice` = Low, `info` = Info, `safe` = OK / Clean / Fixed. Each provides solid fills (`SEV_FILL`), tinted high-contrast badges (`SEV_SOFT`), proportional bar fills (`SEV_BAR`), and AA-compliant text ink (`SEV_INK`).
+- **Accessibility:** All body text, muted ink, tinted badges, and buttons meet WCAG 2.2 AA (>= 4.5:1 text contrast; >= 3:1 UI borders) in both Dark and Light modes. Severity and verdict are always communicated with text and icons, never colour alone.
 
-## Type
+## Typography
 
-Public Sans for the interface, JetBrains Mono for paths, code and ids, both bundled locally (no CDN). Four sizes (12, 14, 18, 24 px; the shadcn size names are folded onto them). Tabular figures everywhere.
+Public Sans Variable for interface copy and JetBrains Mono Variable for paths, code, CWE/CVE IDs, logs, and spine indices — bundled locally via `@fontsource-variable` (no external CDN). Tabular numerals enabled globally.
 
-## Shapes and classes
+## Signature workbench patterns
 
-- Nearly square corners (2 to 4 px), 1px rules, no shadows, no gradients, no thick one-sided accent borders.
-- `.sheet` near-white box with a rule. `.caps` small-caps field label. `.ruled` table. `.stamp` / `.stamp-sm` rotated rubber stamp (`Stamp` in `Tag.tsx`) for the verdict and FIXED.
-- Screens are built from `.sheet` boxes with `.caps` headings; New scan is numbered "Part 1" to "Part 4".
-
-## Verdict rule
-
-NOT READY on any Critical or High defect or a failed tool. A missing tool or a cancelled scan reads INCOMPLETE and never READY. Code: `certificateOf` in `ui/src/lib/results.ts`, tested in `ui/tests/results.test.ts`.
-
-## Behaviour
-
-- Focus ring: 2px `--focus` blue on every control, shown for keyboard use.
-- Finding drawer: grade band and close button stay pinned, suppress choices are 44px rows, Escape returns focus to the row.
-- Reduced motion: animations drop to near zero; indeterminate bars become a still hatch.
-- The certificate prints without the rail.
-
-## Known gaps
-
-- No 380px detail panel beside the list; the drawer stays.
-- Live Scan and the History compare view were not looked at after the restyle.
+- **Collapsible Navigation Rail:** Smoothly toggles between `220px` (expanded) and `64px` (collapsed) on desktop (`lg+`), persisted in `localStorage` and synced with Settings. Collapsed mode centers icons with tooltips and displays a pulsing indicator dot on Live Scan while a scan is active; expanded mode shows the local API status and stacked app version footer.
+- **Release Gate Header:** Pinned status pill (`NOT READY`, `READY`, `INCOMPLETE`, `IN PROGRESS`), scan ID & target, metadata strip, Export buttons, and Compare link.
+- **Dual Telemetry Strip:** Interactive severity counters with a proportional horizontal severity bar beside individual scanner coverage pills (`✓ tool` / `! missing`), expandable for per-tool counts and install hints.
+- **Split-Pane Triage Workbench (`Results`):** Left pane pairs sticky search/filter controls with a numbered priority spine (`01`, `02`…) supporting `↑` / `↓` and `J` / `K` keyboard stepping (`Esc` closes open menus/drawers/dialogs); right pane (`xl+`) docks `FindingDetail` live beside the list (with one-click Copy AI Fix Prompt, Explain with AI, Evidence reveal, and Suppress). Narrow viewports fall back to the slide-over `FindingDrawer`.
+- **Live Scan, History Compare & Settings:** Live Scan renders a real-time proportional severity strip, phase/tool progress matrix, streaming findings feed, and recessed monospace engine log. History Compare adds a 4-stat Delta Strip (`+New`, `-Fixed/Gone`, `Changed`, `Unchanged`) above grouped diff sections. Settings pairs Theme, Scan Defaults, Storage & Data (with confirmation-gated scan pruning), and Local API privacy on the left with About & Updates, AI Help, and Keyboard Shortcuts on the right.

@@ -21,7 +21,7 @@ from backend.server import create_app
 
 TOKEN = "t" * 24
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
-KEY = "sk-or-v1-TESTKEY-0123456789abcdef"
+KEY = "sk-or-v1-" + "TESTKEY-" + "0123456789abcdef"  # fake test key, not a real credential
 LOG = io.StringIO()       # every log record of the run: the key must never appear
 _h = logging.StreamHandler(LOG)
 logging.getLogger().addHandler(_h)

@@ -71,6 +71,9 @@ _EXTRA = {
     "zizmor": _py_scripts("zizmor.exe"),
     "guarddog": _py_scripts("guarddog.exe"),
     "skillspector": _py_scripts("skillspector.exe"),
+    "mcp-scanner": _py_scripts("mcp-scanner.exe"),
+    "wafw00f": _py_scripts("wafw00f.exe"),
+    "checkdmarc": _py_scripts("checkdmarc.exe"),
     "schemathesis": _py_scripts("schemathesis.exe"),
     "sslyze": _py_scripts("sslyze.exe"),
     "git": [r"%ProgramFiles%\Git\cmd\git.exe", r"%LOCALAPPDATA%\Programs\Git\cmd\git.exe"],
@@ -86,6 +89,8 @@ _EXTRA = {
     "feroxbuster": [r"%LOCALAPPDATA%\Microsoft\WinGet\Packages\epi052.feroxbuster*\feroxbuster.exe"],
     "httpx": [r"%LOCALAPPDATA%\Programs\httpx\httpx.exe"],
     "hadolint": [r"%LOCALAPPDATA%\Microsoft\WinGet\Packages\hadolint.hadolint*\hadolint.exe"],
+    "shellcheck": [r"%LOCALAPPDATA%\Microsoft\WinGet\Links\shellcheck.exe",
+                   r"%LOCALAPPDATA%\Microsoft\WinGet\Packages\koalaman.shellcheck*\shellcheck*.exe"],
     "checkov": _py_scripts("checkov.exe") + _py_scripts("checkov.cmd"),   # pip gives checkov a .cmd launcher, not an .exe
     "trufflehog": [r"%LOCALAPPDATA%\Programs\trufflehog\trufflehog.exe"],
     "dalfox": [r"%LOCALAPPDATA%\Programs\dalfox\*\dalfox.exe", r"%LOCALAPPDATA%\Programs\dalfox\dalfox.exe"],

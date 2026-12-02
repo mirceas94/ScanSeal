@@ -1,5 +1,4 @@
 """Plan 9.16: SARIF import into History. Untrusted file: caps, strict structure, nothing opened or fetched."""
-import builtins
 import json
 import os
 import sys

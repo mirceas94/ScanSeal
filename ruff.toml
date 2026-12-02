@@ -1,0 +1,30 @@
+target-version = "py311"
+line-length = 140
+exclude = [
+  ".venv-build",
+  "build",
+  "dist",
+  "docs",
+  "scripts/e2e/vuln_app",
+  "ui",
+]
+
+[lint]
+# Fatal syntax errors, Pyflakes bugs, and high-signal Bandit security checks
+select = [
+  "E9",
+  "F",
+  "S102", # exec-builtin
+  "S108", # hardcoded-temp-file
+  "S113", # request-without-timeout
+  "S301", # suspicious-pickle-usage
+  "S307", # suspicious-eval-usage
+  "S501", # request-with-no-cert-validation
+  "S506", # unsafe-yaml-load
+  "S602", # subprocess-popen-with-shell-equals-true
+  "S605", # start-process-with-a-shell
+  "S609", # unix-command-wildcard-injection
+]
+
+[lint.per-file-ignores]
+"tests/**" = ["S108", "S113", "S501"]

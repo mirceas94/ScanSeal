@@ -1,9 +1,9 @@
-import { ChevronRight } from "lucide-react"
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react"
+import { AlertTriangle, ChevronRight, FolderOpen, GitBranch, Globe, Play, Shield, ShieldAlert } from "lucide-react"
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ConsentDialog } from "@/components/ConsentDialog"
 import { ProfileCards } from "@/components/ProfileCards"
-import { Dotted } from "@/components/Tag"
+import { Dotted, Tag } from "@/components/Tag"
 import { ToolToggles, toolSummary } from "@/components/ToolToggles"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -14,55 +14,55 @@ import { useConnection } from "@/lib/connection"
 import { staleWarning } from "@/lib/databases"
 import { getDatabases } from "@/lib/databasesApi"
 import { useDesktopBridge } from "@/lib/desktop"
-import { useScreenHeading } from "@/pages/Placeholder"
 import { rememberScan } from "@/lib/live"
+import { getDefaultLicenses, getDefaultProfile } from "@/lib/prefs"
 import {
   activeToolsOn, buildRequest, consentFor, emptyForm, hasUserinfo, hasWebTarget, repoError, targetError, timeEstimate, withProfile, withTool,
   type AuthMode, type AuthState, type ScanForm,
 } from "@/lib/scan"
 import { useProfiles, useTools } from "@/lib/tools"
 import { cn } from "@/lib/utils"
+import { useScreenHeading } from "@/pages/Placeholder"
 
-const STORE = "sa-new-scan" // remembers target, folder and profile only: never credentials
+const STORE = "sa-new-scan"
 
 function load(): ScanForm {
   const f = emptyForm()
+  f.profile = getDefaultProfile()
+  f.licenses = getDefaultLicenses()
   try {
     const s = JSON.parse(localStorage.getItem(STORE) ?? "{}")
     if (typeof s.target_url === "string") f.target_url = s.target_url
     if (typeof s.source_path === "string") f.source_path = s.source_path
     if (typeof s.repo_url === "string") f.repo_url = s.repo_url
-    if (typeof s.profile === "string") f.profile = s.profile
   } catch {
     /* first run or blocked storage */
   }
   return f
 }
 
-/** One numbered box of the order form: small-caps number, then the title. */
-function Section({ no, title, hint, first, children }: { no: number; title: string; hint?: string; first?: boolean; children: ReactNode }) {
+function Section({ title, hint, right, children }: { title: string; hint?: string; right?: ReactNode; children: ReactNode }) {
   return (
-    <section className={cn("sheet p-5", !first && "mt-4")}>
-      <p className="caps">Part {no}</p>
-      <h2 className="text-title font-bold">{title}</h2>
-      {hint && <p className="mt-0.5 max-w-[65ch] text-mute">{hint}</p>}
+    <section className="sheet p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-title font-bold tracking-[-0.015em] text-paper">{title}</h2>
+        {right}
+      </div>
+      {hint && <p className="mt-1 max-w-[65ch] text-label text-mute">{hint}</p>}
       <div className="mt-4">{children}</div>
     </section>
   )
 }
 
-function Fold({ no, title, summary, children }: { no: number; title: string; summary?: string; children: ReactNode }) {
+function Fold({ title, summary, defaultOpen = false, children }: { title: string; summary?: string; defaultOpen?: boolean; children: ReactNode }) {
   return (
-    <details className="group sheet mt-4 p-5">
-      <summary className="grid cursor-pointer list-none gap-0.5 rounded-sm">
-        <span className="caps">Part {no}</span>
-        <span className="flex items-center gap-2">
-          <ChevronRight className="size-5 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
-          <h2 className="text-title font-bold">{title}</h2>
-          {summary && <span className="text-mute">{summary}</span>}
-        </span>
+    <details open={defaultOpen} className="group sheet p-5">
+      <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-sm">
+        <ChevronRight className="size-4 shrink-0 text-mute transition-transform duration-150 group-open:rotate-90" aria-hidden="true" />
+        <h2 className="text-title font-bold tracking-[-0.015em] text-paper">{title}</h2>
+        {summary && <span className="ml-auto text-label text-mute tabular-nums">{summary}</span>}
       </summary>
-      <div className="mt-4">{children}</div>
+      <div className="mt-4 border-t border-line pt-4">{children}</div>
     </details>
   )
 }
@@ -73,6 +73,8 @@ const MODES: { id: AuthMode; label: string }[] = [
   { id: "form", label: "Login form" },
 ]
 
+type CodeMode = "folder" | "repo"
+
 export default function NewScan() {
   const h1 = useScreenHeading("New scan")
   const desktop = useDesktopBridge()
@@ -81,17 +83,18 @@ export default function NewScan() {
   const { profiles, error: profileError } = useProfiles()
   const { tools, error: toolsError, refresh } = useTools()
   const [form, setForm] = useState<ScanForm>(load)
+  const [codeMode, setCodeMode] = useState<CodeMode>(() => (form.repo_url.trim() && !form.source_path.trim() ? "repo" : "folder"))
+  const savedFolder = useRef(form.source_path)
+  const savedRepo = useRef(form.repo_url)
   const [consentOpen, setConsentOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<{ title: string; lines: string[] } | null>(null)
 
-  // an old vulnerability database weakens a scan without any error, so say so before it starts
   const [staleNote, setStaleNote] = useState("")
   useEffect(() => {
     getDatabases().then((rows) => setStaleNote(staleWarning(rows)), () => undefined)
   }, [])
 
-  // a remembered profile that no longer exists would skip consent and be refused by the server
   useEffect(() => {
     if (profiles?.length && !profiles.some((p) => p.id === form.profile)) {
       setForm((f) => ({ ...f, profile: (profiles.find((p) => p.id === "standard") ?? profiles[0]).id }))
@@ -101,14 +104,27 @@ export default function NewScan() {
   const set = (patch: Partial<ScanForm>) => setForm((f) => ({ ...f, ...patch }))
   const setAuth = (patch: Partial<AuthState>) => setForm((f) => ({ ...f, auth: { ...f.auth, ...patch } }))
 
+  const switchCodeMode = (next: CodeMode) => {
+    if (next === codeMode) return
+    setCodeMode(next)
+    // Source folder and GitHub repository are mutually exclusive; stash the inactive value so switching back restores it
+    if (next === "folder") {
+      savedRepo.current = form.repo_url
+      set({ repo_url: "", source_path: savedFolder.current })
+    } else {
+      savedFolder.current = form.source_path
+      set({ source_path: "", repo_url: savedRepo.current })
+    }
+  }
+
   useEffect(() => {
     try {
-      const target_url = hasUserinfo(form.target_url) ? "" : form.target_url // never keep a typed credential
-      localStorage.setItem(STORE, JSON.stringify({ target_url, source_path: form.source_path, repo_url: form.repo_url, profile: form.profile }))
+      const target_url = hasUserinfo(form.target_url) ? "" : form.target_url
+      localStorage.setItem(STORE, JSON.stringify({ target_url, source_path: form.source_path, repo_url: form.repo_url }))
     } catch {
       /* not persisted */
     }
-  }, [form.target_url, form.source_path, form.repo_url, form.profile])
+  }, [form.target_url, form.source_path, form.repo_url])
 
   const toolList = useMemo(() => tools ?? [], [tools])
   const consent = useMemo(() => consentFor(form, profiles ?? [], toolList), [form, profiles, toolList])
@@ -147,208 +163,352 @@ export default function NewScan() {
   }
 
   const summary = tools ? toolSummary(tools, form) : null
+  const activeCount = tools && consent.active ? activeToolsOn(form, tools).length : 0
 
   return (
-    <form onSubmit={submit} className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-4 pt-6 sm:px-7 sm:pt-7 xl:max-w-7xl">
-      <h1 ref={h1} tabIndex={-1} className="text-verdict font-extrabold focus:outline-none">
-        New scan
-      </h1>
-      <p className="mt-1 max-w-[65ch] text-mute">Choose what to scan, how hard, and which tools run. Nothing starts until you confirm.</p>
+    <form onSubmit={submit} className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-4 pt-6 sm:px-7">
+      <header className="border-b border-line pb-5">
+        <h1 ref={h1} tabIndex={-1} className="text-verdict font-bold tracking-[-0.025em] text-paper focus:outline-none">
+          New scan
+        </h1>
+        <p className="mt-1 max-w-[68ch] text-mute">Configure your target, depth profile, and scanners. Nothing runs until you confirm.</p>
+      </header>
 
-      <div className="mt-8 xl:grid xl:grid-cols-2 xl:items-start xl:gap-x-8">
-        <div>
-        <Section first no={1} title="Target" hint="Scan a running web app, a source folder or a GitHub repository. At least one is needed.">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Web app address" htmlFor="target" error={urlError} hint="For example http://127.0.0.1:8000">
-              <Input id="target" value={form.target_url} onChange={(e) => set({ target_url: e.target.value })} placeholder="https://" inputMode="url" autoComplete="off" spellCheck={false} aria-invalid={!!urlError} aria-describedby="target-msg" />
-            </Field>
-            <Field label="Source folder" htmlFor="folder" hint="A folder on this computer, for code, dependency and secret checks.">
-              <div className="flex gap-2">
-                <Input id="folder" value={form.source_path} onChange={(e) => set({ source_path: e.target.value })} placeholder="C:\projects\my-app" autoComplete="off" spellCheck={false} aria-describedby="folder-msg" />
-                {desktop?.pick_folder && (
-                  <Button type="button" variant="secondary" onClick={async () => {
-                    const dir = await desktop.pick_folder?.()
-                    if (dir) set({ source_path: dir })
-                  }}>
-                    Browse…
-                  </Button>
+      <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
+        {/* Left column: Target, Profile, and Web Auth */}
+        <div className="grid gap-5">
+          <Section title="Target" hint="Scan a running web app, source code, or both. At least one target is required.">
+            <div className="grid gap-5">
+              <Field
+                label="Web app address"
+                htmlFor="target"
+                error={urlError}
+                hint="Optional if scanning code only. Example: http://127.0.0.1:8000"
+              >
+                <div className="relative">
+                  <Globe className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" aria-hidden="true" />
+                  <Input
+                    id="target"
+                    value={form.target_url}
+                    onChange={(e) => set({ target_url: e.target.value })}
+                    placeholder="https:// or http://127.0.0.1:8000"
+                    inputMode="url"
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-invalid={!!urlError}
+                    aria-describedby="target-msg"
+                    className="pl-9"
+                  />
+                </div>
+              </Field>
+
+              <div className="border-t border-line pt-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-label font-semibold text-paper">Code target</span>
+                  <div role="tablist" aria-label="Code target type" className="inline-flex rounded-md border border-line-strong bg-well p-0.5">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={codeMode === "folder"}
+                      onClick={() => switchCodeMode("folder")}
+                      className={cn(
+                        "inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 text-label font-semibold transition-colors",
+                        codeMode === "folder" ? "bg-select text-primary-ink" : "text-mute hover:text-paper",
+                      )}
+                    >
+                      <FolderOpen className="size-3.5" aria-hidden="true" />
+                      Local folder
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={codeMode === "repo"}
+                      onClick={() => switchCodeMode("repo")}
+                      className={cn(
+                        "inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 text-label font-semibold transition-colors",
+                        codeMode === "repo" ? "bg-select text-primary-ink" : "text-mute hover:text-paper",
+                      )}
+                    >
+                      <GitBranch className="size-3.5" aria-hidden="true" />
+                      GitHub repo
+                    </button>
+                  </div>
+                </div>
+
+                {codeMode === "folder" ? (
+                  <Field label="Source folder" htmlFor="folder" hint="Scans code, dependencies, and secrets locally on this machine.">
+                    <div className="flex gap-2">
+                      <Input
+                        id="folder"
+                        value={form.source_path}
+                        onChange={(e) => set({ source_path: e.target.value })}
+                        placeholder="C:\projects\my-app"
+                        autoComplete="off"
+                        spellCheck={false}
+                        aria-describedby="folder-msg"
+                      />
+                      {desktop?.pick_folder && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={async () => {
+                            const dir = await desktop.pick_folder?.()
+                            if (dir) set({ source_path: dir })
+                          }}
+                        >
+                          <FolderOpen aria-hidden="true" />
+                          Browse…
+                        </Button>
+                      )}
+                    </div>
+                  </Field>
+                ) : (
+                  <div>
+                    <Field
+                      label="GitHub repository address"
+                      htmlFor="repo"
+                      error={repoMsg}
+                      hint="Public repositories only. Cloned locally, scanned, then deleted immediately. Requires Git."
+                    >
+                      <Input
+                        id="repo"
+                        value={form.repo_url}
+                        onChange={(e) => set({ repo_url: e.target.value })}
+                        placeholder="https://github.com/owner/repository"
+                        inputMode="url"
+                        autoComplete="off"
+                        spellCheck={false}
+                        aria-invalid={!!repoMsg}
+                        aria-describedby="repo-msg"
+                      />
+                    </Field>
+                    {form.repo_url.trim() && (
+                      <label className="mt-3 flex max-w-[65ch] cursor-pointer items-start gap-3">
+                        <Checkbox checked={form.shallow} onChange={(e) => set({ shallow: e.target.checked })} className="mt-1" />
+                        <span>
+                          <span className="font-semibold text-paper">Latest commit only</span>
+                          <span className="block text-label text-mute">
+                            Faster, but skips git history so a secret removed in an older commit is not detected.
+                          </span>
+                        </span>
+                      </label>
+                    )}
+                  </div>
                 )}
               </div>
-            </Field>
-            <div className="sm:col-span-2">
-              <Field label="GitHub repository address" htmlFor="repo" error={repoMsg} hint="Public repositories only. The app downloads it from github.com (and asks api.github.com for its size), scans it, then deletes the copy. Needs Git.">
-                <Input id="repo" value={form.repo_url} onChange={(e) => set({ repo_url: e.target.value })} placeholder="https://github.com/owner/repository" inputMode="url" autoComplete="off" spellCheck={false} aria-invalid={!!repoMsg} aria-describedby="repo-msg" />
-              </Field>
-              {form.repo_url.trim() && (
-                <label className="mt-3 flex max-w-[65ch] items-start gap-3">
-                  <Checkbox checked={form.shallow} onChange={(e) => set({ shallow: e.target.checked })} className="mt-1" />
-                  <span>
-                    <span className="font-semibold">Latest commit only</span>
-                    <span className="block text-mute">Faster, but skips the history, so a secret that was removed in an older commit is not found.</span>
-                  </span>
-                </label>
-              )}
             </div>
-          </div>
-        </Section>
+          </Section>
 
-        <Section no={2} title="Profile" hint="Passive profiles only read. Active profiles also send attack traffic, so they ask for confirmation.">
-          {profiles ? (
-            <ProfileCards profiles={profiles} value={form.profile} onChange={(id) => setForm((f) => withProfile(f, id, toolList))} />
-          ) : (
-            <p className="text-mute">{profileError ? `Profiles could not be loaded: ${profileError}` : "Loading profiles"}</p>
-          )}
-        </Section>
+          <Section title="Scan profile" hint="Passive profiles only observe. Active profiles send test payloads and ask for confirmation.">
+            {profiles ? (
+              <ProfileCards profiles={profiles} value={form.profile} onChange={(id) => setForm((f) => withProfile(f, id, toolList))} />
+            ) : (
+              <p className="text-mute">{profileError ? `Profiles could not be loaded: ${profileError}` : "Loading profiles…"}</p>
+            )}
+          </Section>
+
+          <Fold title="API & authentication" summary={web ? (form.auth.mode === "none" ? "Unauthenticated" : `Auth: ${form.auth.mode}`) : "Requires web target"}>
+            {!web ? (
+              <p className="text-label text-mute">Enter a web app address above to configure OpenAPI specs, GraphQL introspection, or authenticated scanning.</p>
+            ) : (
+              <div className="flex flex-col gap-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="API definition (OpenAPI)" htmlFor="spec" hint="URL on the same host, or a local .json / .yaml file.">
+                    <Input id="spec" value={form.api_spec} onChange={(e) => set({ api_spec: e.target.value })} autoComplete="off" spellCheck={false} aria-describedby="spec-msg" />
+                  </Field>
+                  <Field label="GraphQL endpoint" htmlFor="gql" hint="On the same host. ZAP reads its schema by introspection.">
+                    <Input id="gql" value={form.graphql_url} onChange={(e) => set({ graphql_url: e.target.value })} autoComplete="off" spellCheck={false} aria-describedby="gql-msg" />
+                  </Field>
+                </div>
+
+                <div role="radiogroup" aria-label="Login for the scan" className="flex flex-wrap items-center gap-2">
+                  <span className="mr-2 text-label font-semibold text-paper">Scan while logged in</span>
+                  {MODES.map((m) => (
+                    <label
+                      key={m.id}
+                      className={cn(
+                        "cursor-pointer rounded-md border px-3 py-1.5 text-label font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
+                        form.auth.mode === m.id
+                          ? "border-primary bg-select text-primary-ink"
+                          : "border-line-strong bg-surface text-mute hover:border-field hover:text-paper",
+                      )}
+                    >
+                      <input type="radio" name="auth-mode" value={m.id} checked={form.auth.mode === m.id} onChange={() => setAuth({ mode: m.id })} className="sr-only" />
+                      {m.label}
+                    </label>
+                  ))}
+                </div>
+
+                {form.auth.mode === "header" && (
+                  <Field label="Header" htmlFor="auth-header" hint="Sent only to this app's own address. Never stored, logged, or shown in reports.">
+                    <Input
+                      id="auth-header"
+                      type="password"
+                      value={form.auth.header}
+                      onChange={(e) => setAuth({ header: e.target.value })}
+                      placeholder="Authorization: Bearer …"
+                      autoComplete="off"
+                      spellCheck={false}
+                      aria-describedby="auth-header-msg"
+                    />
+                  </Field>
+                )}
+
+                {form.auth.mode === "form" && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label="Login address" htmlFor="auth-url" hint="Where the login form is submitted.">
+                      <Input id="auth-url" value={form.auth.login_url} onChange={(e) => setAuth({ login_url: e.target.value })} autoComplete="off" spellCheck={false} aria-describedby="auth-url-msg" />
+                    </Field>
+                    <div />
+                    <Field label="Username" htmlFor="auth-user">
+                      <Input id="auth-user" value={form.auth.username} onChange={(e) => setAuth({ username: e.target.value })} autoComplete="off" spellCheck={false} />
+                    </Field>
+                    <Field label="Password" htmlFor="auth-pass" hint="Sent only to this app. Never stored, logged, or shown in reports.">
+                      <Input id="auth-pass" type="password" value={form.auth.password} onChange={(e) => setAuth({ password: e.target.value })} autoComplete="off" aria-describedby="auth-pass-msg" />
+                    </Field>
+                    <Field label="Username field name" htmlFor="auth-ufield">
+                      <Input id="auth-ufield" value={form.auth.username_field} onChange={(e) => setAuth({ username_field: e.target.value })} autoComplete="off" spellCheck={false} />
+                    </Field>
+                    <Field label="Password field name" htmlFor="auth-pfield">
+                      <Input id="auth-pfield" value={form.auth.password_field} onChange={(e) => setAuth({ password_field: e.target.value })} autoComplete="off" spellCheck={false} />
+                    </Field>
+                  </div>
+                )}
+
+                {form.auth.mode !== "none" && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field
+                      label={form.auth.mode === "form" ? "Logged-in text (required)" : "Logged-in text (recommended)"}
+                      htmlFor="auth-in"
+                      hint="Text or pattern that only appears when logged in, such as Sign out."
+                    >
+                      <Input id="auth-in" value={form.auth.logged_in_regex} onChange={(e) => setAuth({ logged_in_regex: e.target.value })} autoComplete="off" spellCheck={false} aria-describedby="auth-in-msg" />
+                    </Field>
+                    <Field label="Page that shows it" htmlFor="auth-check" hint="Optional. Defaults to the web app address.">
+                      <Input id="auth-check" value={form.auth.check_url} onChange={(e) => setAuth({ check_url: e.target.value })} autoComplete="off" spellCheck={false} aria-describedby="auth-check-msg" />
+                    </Field>
+                    <Field label="Logged-out pattern" htmlFor="auth-out" hint="Optional. Defaults to a redirect to the login page.">
+                      <Input id="auth-out" value={form.auth.logged_out_regex} onChange={(e) => setAuth({ logged_out_regex: e.target.value })} autoComplete="off" spellCheck={false} aria-describedby="auth-out-msg" />
+                    </Field>
+                  </div>
+                )}
+              </div>
+            )}
+          </Fold>
         </div>
 
-        <div className="xl:[&>:first-child]:mt-0">
-        {staleNote && (
-          <p role="status" className="sheet mt-4 max-w-[65ch] p-4 text-label font-bold text-paper">
-            {staleNote}{" "}
-            <Link to="/tools" className="underline">
-              Refresh on the Tools screen
-            </Link>
-          </p>
-        )}
-
-        <Fold
-          no={3}
-          title="Tools"
-          summary={summary ? `${summary.on} of ${summary.total} on${summary.missing ? ` · ${summary.missing} not installed` : ""}` : undefined}
-        >
-          {(form.source_path.trim() || form.repo_url.trim()) && (
-            <label className="mb-4 flex max-w-[65ch] items-start gap-3">
-              <Checkbox checked={form.licenses} onChange={(e) => set({ licenses: e.target.checked })} className="mt-1" />
-              <span>
-                <span className="font-semibold">License notes</span>
-                <span className="block text-mute">Lists copyleft and unknown licenses of dependencies, as a compliance note (Low or Info), not a vulnerability. Uses Trivy. Off by default.</span>
-              </span>
-            </label>
-          )}
-          {tools ? (
-            <ToolToggles tools={tools} form={form} onToggle={(t, on) => setForm((f) => withTool(f, t, on))} />
-          ) : toolsError ? (
-            <p className="text-mute">
-              Tool status is unavailable ({toolsError}). The profile defaults apply.{" "}
-              <button type="button" onClick={refresh} className="font-semibold text-paper underline">
-                Try again
-              </button>
-            </p>
-          ) : (
-            <p className="text-mute">Checking which tools are installed</p>
-          )}
-        </Fold>
-
-        <Fold no={4} title="Advanced" summary="API definition, GraphQL, login">
-          {!web ? (
-            <p className="text-mute">These options apply to a web app. Add a web app address first.</p>
-          ) : (
-            <div className="flex flex-col gap-5">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="API definition (OpenAPI)" htmlFor="spec" hint="An address on the same host, or a .json / .yaml file on this computer.">
-                  <Input id="spec" value={form.api_spec} onChange={(e) => set({ api_spec: e.target.value })} autoComplete="off" spellCheck={false} aria-describedby="spec-msg" />
-                </Field>
-                <Field label="GraphQL endpoint" htmlFor="gql" hint="On the same host. ZAP reads its schema by introspection.">
-                  <Input id="gql" value={form.graphql_url} onChange={(e) => set({ graphql_url: e.target.value })} autoComplete="off" spellCheck={false} aria-describedby="gql-msg" />
-                </Field>
-              </div>
-
-              <div role="radiogroup" aria-label="Login for the scan" className="flex flex-wrap items-center gap-2">
-                <span className="mr-2 font-semibold">Scan while logged in</span>
-                {MODES.map((m) => (
-                  <label
-                    key={m.id}
-                    className={`cursor-pointer rounded-md border px-3 py-1.5 font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${form.auth.mode === m.id ? "border-paper bg-paper text-ground" : "border-line text-mute hover:border-mute"}`}
-                  >
-                    <input type="radio" name="auth-mode" value={m.id} checked={form.auth.mode === m.id} onChange={() => setAuth({ mode: m.id })} className="sr-only" />
-                    {m.label}
-                  </label>
-                ))}
-              </div>
-
-              {form.auth.mode === "header" && (
-                <Field label="Header" htmlFor="auth-header" hint="Sent only to this app's own address. Never stored, logged or shown in reports.">
-                  <Input id="auth-header" type="password" value={form.auth.header} onChange={(e) => setAuth({ header: e.target.value })} placeholder="Authorization: Bearer …" autoComplete="off" spellCheck={false} aria-describedby="auth-header-msg" />
-                </Field>
-              )}
-
-              {form.auth.mode === "form" && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Login address" htmlFor="auth-url" hint="Where the login form is submitted.">
-                    <Input id="auth-url" value={form.auth.login_url} onChange={(e) => setAuth({ login_url: e.target.value })} autoComplete="off" spellCheck={false} aria-describedby="auth-url-msg" />
-                  </Field>
-                  <div />
-                  <Field label="Username" htmlFor="auth-user">
-                    <Input id="auth-user" value={form.auth.username} onChange={(e) => setAuth({ username: e.target.value })} autoComplete="off" spellCheck={false} />
-                  </Field>
-                  <Field label="Password" htmlFor="auth-pass" hint="Sent only to this app. Never stored, logged or shown in reports.">
-                    <Input id="auth-pass" type="password" value={form.auth.password} onChange={(e) => setAuth({ password: e.target.value })} autoComplete="off" aria-describedby="auth-pass-msg" />
-                  </Field>
-                  <Field label="Username field name" htmlFor="auth-ufield">
-                    <Input id="auth-ufield" value={form.auth.username_field} onChange={(e) => setAuth({ username_field: e.target.value })} autoComplete="off" spellCheck={false} />
-                  </Field>
-                  <Field label="Password field name" htmlFor="auth-pfield">
-                    <Input id="auth-pfield" value={form.auth.password_field} onChange={(e) => setAuth({ password_field: e.target.value })} autoComplete="off" spellCheck={false} />
-                  </Field>
-                </div>
-              )}
-
-              {form.auth.mode !== "none" && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
-                    label={form.auth.mode === "form" ? "Logged-in text (required)" : "Logged-in text (recommended)"}
-                    htmlFor="auth-in"
-                    hint="Text or pattern that only appears when logged in, such as Sign out. The scan checks it, so a failed login is reported instead of passing as a clean scan."
-                  >
-                    <Input id="auth-in" value={form.auth.logged_in_regex} onChange={(e) => setAuth({ logged_in_regex: e.target.value })} autoComplete="off" spellCheck={false} aria-describedby="auth-in-msg" />
-                  </Field>
-                  <Field label="Page that shows it" htmlFor="auth-check" hint="Optional. Defaults to the web app address.">
-                    <Input id="auth-check" value={form.auth.check_url} onChange={(e) => setAuth({ check_url: e.target.value })} autoComplete="off" spellCheck={false} aria-describedby="auth-check-msg" />
-                  </Field>
-                  <Field label="Logged-out pattern" htmlFor="auth-out" hint="Optional. How a lost session looks. Defaults to a redirect to the login page.">
-                    <Input id="auth-out" value={form.auth.logged_out_regex} onChange={(e) => setAuth({ logged_out_regex: e.target.value })} autoComplete="off" spellCheck={false} aria-describedby="auth-out-msg" />
-                  </Field>
-                </div>
-              )}
+        {/* Right column: Live Scan Plan & Enabled Scanners (balanced on desktop) */}
+        <div className="grid gap-5">
+          {staleNote && (
+            <div role="status" className="flex items-start gap-3 rounded-lg border border-caution/35 bg-caution/10 px-4 py-3 text-label">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-caution-ink" aria-hidden="true" />
+              <p className="text-paper">
+                {staleNote}{" "}
+                <Link to="/tools" className="font-semibold text-primary-ink underline">
+                  Refresh on Tools
+                </Link>
+              </p>
             </div>
           )}
-        </Fold>
+
+          <Section
+            title="Scanners"
+            hint="Defaults follow the chosen profile. Toggle individual scanners on or off for this run."
+            right={
+              summary && (
+                <div className="flex items-center gap-2">
+                  <Tag tone={summary.missing ? "caution" : "safe"}>
+                    {summary.on} of {summary.total} on
+                  </Tag>
+                  {summary.missing > 0 && <Tag tone="warn">{summary.missing} missing</Tag>}
+                </div>
+              )
+            }
+          >
+            {/* Compact live scan-mode readout */}
+            <div className="well mb-4 flex flex-wrap items-center gap-3 px-3.5 py-2.5 text-label">
+              {consent.active ? (
+                <ShieldAlert className="size-4 shrink-0 text-caution-ink" aria-hidden="true" />
+              ) : (
+                <Shield className="size-4 shrink-0 text-safe-ink" aria-hidden="true" />
+              )}
+              <span className="text-paper">
+                <strong className="capitalize">{form.profile}</strong>:{" "}
+                {consent.active ? `sends attack traffic (${activeCount} active ${activeCount === 1 ? "tool" : "tools"})` : "passive observation only"}
+              </span>
+              {profile && timeEstimate(profile.label) && (
+                <span className="ml-auto font-mono text-[11.5px] text-mute">{timeEstimate(profile.label)}</span>
+              )}
+            </div>
+
+            {(form.source_path.trim() || form.repo_url.trim()) && (
+              <label className="mb-4 flex max-w-[65ch] cursor-pointer items-start gap-3">
+                <Checkbox checked={form.licenses} onChange={(e) => set({ licenses: e.target.checked })} className="mt-1" />
+                <span>
+                  <span className="font-semibold text-paper">License notes</span>
+                  <span className="block text-label text-mute">
+                    Lists copyleft and unknown dependency licenses as a compliance note (Low or Info). Uses Trivy.
+                  </span>
+                </span>
+              </label>
+            )}
+
+            <div className="max-h-[34rem] overflow-y-auto pr-1">
+              {tools ? (
+                <ToolToggles tools={tools} form={form} onToggle={(t, on) => setForm((f) => withTool(f, t, on))} />
+              ) : toolsError ? (
+                <p className="text-mute">
+                  Tool status is unavailable ({toolsError}). Profile defaults apply.{" "}
+                  <button type="button" onClick={refresh} className="font-semibold text-primary-ink underline">
+                    Try again
+                  </button>
+                </p>
+              ) : (
+                <p className="text-mute">Checking which tools are installed…</p>
+              )}
+            </div>
+          </Section>
         </div>
       </div>
 
-      <div className="sticky bottom-0 mt-auto bg-ground pb-5 pt-8">
+      {/* Pinned Launch Bar */}
+      <div className="sticky bottom-0 mt-auto border-t border-line bg-ground/95 pb-5 pt-4 backdrop-blur-xs">
         {problem && (
-          <div role="alert" className="mb-4 rounded-lg border border-danger-ink bg-panel px-4 py-3">
+          <div role="alert" className="mb-3 rounded-lg border border-danger/40 bg-danger/10 px-4 py-3">
             <p className="font-bold text-danger-ink">{problem.title}</p>
-            <ul className="mt-1">
+            <ul className="mt-1 text-label text-paper">
               {problem.lines.map((l) => (
                 <li key={l}>{l}</li>
               ))}
             </ul>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-4">
-          <p className="min-w-0 flex-[1_1_14rem] text-mute">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <p className="min-w-0 flex-[1_1_14rem] text-label text-mute">
             {running ? (
               <>
-                A scan is already running. <Link to="/scan" className="font-semibold text-paper underline">Open Scan</Link>
+                A scan is already running.{" "}
+                <Link to="/scan" className="font-semibold text-primary-ink underline">
+                  Open Live scan
+                </Link>
               </>
             ) : loading ? (
-              "Checking tools and profiles"
+              "Checking tools and profiles…"
             ) : empty ? (
-              "Enter a web app address or a source folder."
+              "Enter a web app address, local folder, or GitHub repository to begin."
             ) : (
               <Dotted
                 items={[
-                  <span key="p" className="font-semibold capitalize text-paper">{form.profile}</span>,
+                  <span key="p" className="font-semibold capitalize text-paper">{form.profile} profile</span>,
                   profile ? timeEstimate(profile.label) : "",
-                  consent.active ? "sends attack traffic" : "passive",
-                  tools && consent.active ? `${activeToolsOn(form, tools).length} active tools` : "",
+                  consent.active ? <span key="a" className="text-caution-ink">sends attack traffic</span> : <span key="a" className="text-safe-ink">passive only</span>,
+                  activeCount ? `${activeCount} active tools` : "",
                 ]}
               />
             )}
           </p>
           <Button type="submit" disabled={!canStart}>
+            <Play className="size-3.5" aria-hidden="true" />
             {consent.needed ? "Review and start" : "Start scan"}
           </Button>
         </div>

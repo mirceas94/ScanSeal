@@ -1,223 +1,375 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-labelledby="t d">
-  <title id="t">Security Agent</title>
-  <desc id="d">Poster styled like the app's inspection certificate: Security Agent, a local Windows security scanner. 26 open-source tools, four phases, one ordered fix list, nothing leaves your machine. The Security Agent seal marks it checked locally.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-labelledby="title desc">
+  <title id="title">Security Agent — Local Windows Security Workbench</title>
+  <desc id="desc">Security Agent poster showing the Midnight Blueprint Windows 11 desktop workbench: 30 open-source scanners, four phases, release gate verdict, scanner coverage pills, prioritized fix spine, and docked remediation inspector running locally on Windows.</desc>
   <defs>
-    <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="9" height="9" fill="#1a3227"/>
-      <rect width="3" height="9" fill="#224033"/>
-    </pattern>
-    <linearGradient id="sheetGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#15231c"/>
-      <stop offset="1" stop-color="#0f1a14"/>
+    <linearGradient id="canvasBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#060b14"/>
+      <stop offset="52%" stop-color="#0a1222"/>
+      <stop offset="100%" stop-color="#070d19"/>
     </linearGradient>
-    <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse">
-      <circle cx="1" cy="1" r="0.5" fill="#e8f1ea" fill-opacity="0.03"/>
-    </pattern>
-    <!-- rubber-stamp ink: speckled holes and a slightly rough edge -->
-    <filter id="ink" x="-10%" y="-20%" width="120%" height="140%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/>
-      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -5 4.15" result="holes"/>
-      <feComposite in="SourceGraphic" in2="holes" operator="in" result="speck"/>
-      <feTurbulence type="turbulence" baseFrequency="0.05" numOctaves="2" seed="3" result="w"/>
-      <feDisplacementMap in="speck" in2="w" scale="2.4"/>
-    </filter>
-    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M40 0H0V40" fill="none" stroke="#3ddc84" stroke-opacity="0.045"/>
-    </pattern>
-    <radialGradient id="glowA" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#3ddc84" stop-opacity="0.26"/>
-      <stop offset="1" stop-color="#3ddc84" stop-opacity="0"/>
+    <radialGradient id="glowHero" cx="0.16" cy="0.22" r="0.52">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#2563eb" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#060b14" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="glowB" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#3ddc84" stop-opacity="0.11"/>
-      <stop offset="1" stop-color="#3ddc84" stop-opacity="0"/>
+    <radialGradient id="glowWin" cx="0.82" cy="0.68" r="0.55">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#060b14" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="accentLine" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#3ddc84"/>
-      <stop offset="0.7" stop-color="#3ddc84" stop-opacity="0.55"/>
-      <stop offset="1" stop-color="#3ddc84" stop-opacity="0.08"/>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="45%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#2563eb"/>
     </linearGradient>
-    <filter id="bloom" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="9" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    <linearGradient id="tileBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#111d36"/>
+      <stop offset="100%" stop-color="#080e1b"/>
+    </linearGradient>
+    <linearGradient id="accentRule" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="65%" stop-color="#2563eb" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="winStroke" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/>
+      <stop offset="40%" stop-color="#2c4168" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#1e2d4a" stop-opacity="0.8"/>
+    </linearGradient>
+    <pattern id="bpGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#38bdf8" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+    <filter id="winShadow" x="-8%" y="-8%" width="116%" height="122%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#02050c" flood-opacity="0.72"/>
     </filter>
+    <clipPath id="outerClip">
+      <rect width="1200" height="560" rx="16"/>
+    </clipPath>
+    <clipPath id="winClip">
+      <rect x="478" y="30" width="688" height="500" rx="10"/>
+    </clipPath>
   </defs>
 
-  <!-- backdrop -->
-  <rect width="1200" height="560" fill="#0b120e"/>
-  <rect width="1200" height="560" fill="url(#grid)"/>
-  <circle cx="150" cy="156" r="230" fill="url(#glowA)"/>
-  <circle cx="1040" cy="130" r="300" fill="url(#glowB)"/>
+  <g clip-path="url(#outerClip)">
+    <!-- Backdrop -->
+    <rect width="1200" height="560" fill="url(#canvasBg)"/>
+    <rect width="1200" height="560" fill="url(#bpGrid)"/>
+    <rect width="1200" height="560" fill="url(#glowHero)"/>
+    <rect width="1200" height="560" fill="url(#glowWin)"/>
 
-  <!-- left rail -->
-  <rect width="300" height="560" fill="url(#hatch)"/>
-  <rect width="300" height="560" fill="#172d23" fill-opacity="0.84"/>
-  <rect x="300" width="3" height="560" fill="#3ddc84"/>
-  <g fill="none" stroke="#3ddc84">
-    <circle cx="150" cy="156" r="126" stroke-opacity="0.16"/>
-    <circle cx="150" cy="156" r="144" stroke-opacity="0.09" stroke-dasharray="3 7"/>
-  </g>
-  <!-- Scope Seal logo (unchanged) -->
-  <g transform="translate(50 56) scale(0.78)" filter="url(#bloom)">
-    <rect width="256" height="256" rx="52" fill="#0f1a14"/><rect x="6" y="6" width="244" height="244" rx="47" fill="none" stroke="#1f3a2e" stroke-width="4"/><path d="M128 128L171 53.52A86 86 0 0 1 188.81 67.19Z" fill="#3ddc84" fill-opacity="0.38"/><path d="M128 128L150.26 44.93A86 86 0 0 1 171 53.52Z" fill="#3ddc84" fill-opacity="0.24"/><path d="M128 128L128 42A86 86 0 0 1 150.26 44.93Z" fill="#3ddc84" fill-opacity="0.13"/><path d="M128 128L105.74 44.93A86 86 0 0 1 128 42Z" fill="#3ddc84" fill-opacity="0.06"/><path d="M128 32L128 20M138.56 27.55L139.29 20.59M149 29.21L150.45 22.36M159.21 31.94L161.37 25.29M169.08 35.73L171.93 29.34M220.27 86.92L226.66 84.07M224.06 96.79L230.71 94.63M226.79 107L233.64 105.55M228.45 117.44L235.41 116.71M224 128L236 128M228.45 138.56L235.41 139.29M226.79 149L233.64 150.45M224.06 159.21L230.71 161.37M220.27 169.08L226.66 171.93M211.14 176L221.53 182M209.71 187.37L215.37 191.48M203.06 195.58L208.26 200.27M195.58 203.06L200.27 208.26M187.37 209.71L191.48 215.37M176 211.14L182 221.53M169.08 220.27L171.93 226.66M159.21 224.06L161.37 230.71M149 226.79L150.45 233.64M138.56 228.45L139.29 235.41M128 224L128 236M117.44 228.45L116.71 235.41M107 226.79L105.55 233.64M96.79 224.06L94.63 230.71M86.92 220.27L84.07 226.66M80 211.14L74 221.53M68.63 209.71L64.52 215.37M60.42 203.06L55.73 208.26M52.94 195.58L47.74 200.27M46.29 187.37L40.63 191.48M44.86 176L34.47 182M35.73 169.08L29.34 171.93M31.94 159.21L25.29 161.37M29.21 149L22.36 150.45M27.55 138.56L20.59 139.29M32 128L20 128M27.55 117.44L20.59 116.71M29.21 107L22.36 105.55M31.94 96.79L25.29 94.63M35.73 86.92L29.34 84.07M44.86 80L34.47 74M46.29 68.63L40.63 64.52M52.94 60.42L47.74 55.73M60.42 52.94L55.73 47.74M68.63 46.29L64.52 40.63M80 44.86L74 34.47M86.92 35.73L84.07 29.34M96.79 31.94L94.63 25.29M107 29.21L105.55 22.36M117.44 27.55L116.71 20.59" stroke="#3ddc84" stroke-width="5" fill="none"/><path d="M203.93 87.63A86 86 0 1 1 168.37 52.07" stroke="#3ddc84" stroke-width="8" fill="none"/><circle cx="188.81" cy="67.19" r="9" fill="#3ddc84"/><path d="M161.64 77.35A40 40 0 1 0 128 139A21 21 0 1 1 108.09 166.68L91.71 183.06A43 43 0 1 0 128 117A18 18 0 1 1 145.22 93.77Z" fill="#3ddc84"/>
-  </g>
-  <g font-family="'JetBrains Mono', Consolas, 'Cascadia Mono', Menlo, monospace" letter-spacing="2">
-    <text x="50" y="302" font-size="10.5" font-weight="700" fill="#8fb8a0">TEST CERTIFICATE</text>
-    <rect x="50" y="313" width="106" height="30" rx="4" fill="#0f1a14" stroke="#2f5745"/>
-    <text x="103" y="333" font-size="18" font-weight="800" fill="#ffffff" letter-spacing="1.2" text-anchor="middle">v0.2.3</text>
-    <line x1="50" y1="362" x2="250" y2="362" stroke="#3ddc84" stroke-opacity="0.22"/>
-    <g font-size="11.5" font-weight="700" fill="#e8f1ea" letter-spacing="1.6">
-      <rect x="50" y="381" width="7" height="7" rx="1" fill="#3ddc84"/>
-      <text x="68" y="389">WINDOWS 10 / 11</text>
-      <rect x="50" y="407" width="7" height="7" rx="1" fill="#3ddc84"/>
-      <text x="68" y="415">NO ACCOUNT</text>
-      <rect x="50" y="433" width="7" height="7" rx="1" fill="#3ddc84"/>
-      <text x="68" y="441">NO CLOUD</text>
-      <rect x="50" y="459" width="7" height="7" rx="1" fill="#3ddc84"/>
-      <text x="68" y="467">NO TELEMETRY</text>
-    </g>
-    <line x1="50" y1="494" x2="250" y2="494" stroke="#a9cdb6" stroke-opacity="0.18"/>
-    <text x="50" y="520" font-size="10.5" fill="#8fb8a0" letter-spacing="2.2">MIT LICENSE · LOCAL</text>
-  </g>
-
-  <!-- certificate sheet -->
-  <rect x="332" y="28" width="836" height="504" rx="2" fill="url(#sheetGrad)" stroke="#2c4538"/>
-  <rect x="332" y="28" width="836" height="504" rx="2" fill="url(#paper)"/>
-  <rect x="342" y="38" width="816" height="484" fill="none" stroke="#3ddc84" stroke-opacity="0.25"/>
-  <g fill="none" stroke="#3ddc84" stroke-width="2.5">
-    <path d="M332 48V28H352M1148 28H1168V48M1168 512V532H1148M352 532H332V512"/>
-  </g>
-
-  <!-- header -->
-  <g font-family="'JetBrains Mono', Consolas, 'Cascadia Mono', Menlo, monospace">
-    <text x="368" y="76" font-size="11.5" font-weight="700" fill="#8fa89a" letter-spacing="2.8">CERTIFICATE OF INSPECTION</text>
-    <circle cx="622" cy="72" r="2" fill="#3ddc84" fill-opacity="0.7"/>
-    <text x="636" y="76" font-size="11.5" fill="#a9cdb6" letter-spacing="1.6">No. SA-0.2.3</text>
-  </g>
-  <g font-family="'Public Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
-    <path d="M391 150.7Q387.2 150.7 383.5 149.7Q379.7 148.8 376.7 146.8Q373.6 144.9 371.6 142Q369.6 139 369.2 135.1H381.4Q381.9 137.1 383.2 138.5Q384.5 140 386.7 140.7Q388.8 141.5 391.7 141.5Q393.8 141.5 395.7 140.9Q397.6 140.4 398.9 139.2Q400.1 138 400.1 136.1Q400.1 133.7 398.3 132.6Q396.4 131.5 393.6 130.9L384.5 129.1Q380.2 128.3 377.1 126.4Q374 124.6 372.3 121.6Q370.7 118.7 370.7 114.5Q370.7 109.6 373.4 106Q376.1 102.5 380.8 100.6Q385.5 98.8 391.3 98.8Q397.8 98.8 402.3 100.8Q406.8 102.8 409.2 106.4Q411.6 109.9 411.7 114.4H399.8Q399.5 112.1 398.4 110.7Q397.2 109.3 395.4 108.7Q393.5 108 391 108Q386.8 108 385 109.6Q383.2 111.2 383.2 113.2Q383.2 115.2 384.6 116.4Q386 117.7 389.4 118.3L397.5 119.9Q402.6 120.8 405.9 122.9Q409.1 124.9 410.6 128Q412.1 131 412.1 134.8Q412.1 139.6 409.3 143.1Q406.6 146.7 401.9 148.7Q397.1 150.7 391 150.7ZM434.9 150.7Q429.4 150.7 425.2 148.4Q421 146.2 418.7 142Q416.4 137.9 416.4 132.3Q416.4 127 418.5 122.7Q420.6 118.3 424.6 115.7Q428.7 113.1 434.3 113.1Q440.1 113.1 443.9 115.5Q447.8 117.9 449.7 122.1Q451.7 126.3 451.7 131.7V134.6H428.1Q428.1 137.1 428.9 138.8Q429.7 140.5 431.1 141.4Q432.6 142.3 434.6 142.3Q436.8 142.3 438.5 141.3Q440.3 140.4 441.1 138.1H451.7Q451.1 142 448.6 144.9Q446 147.7 442.4 149.2Q438.8 150.7 434.9 150.7ZM428 127.8H440.6Q440.6 126 439.9 124.5Q439.2 123 437.8 122.1Q436.4 121.3 434.3 121.3Q432.4 121.3 431 122.2Q429.6 123.1 428.8 124.6Q428 126.1 428 127.8ZM473.2 150.7Q468.1 150.7 464.1 148.4Q460 146.1 457.7 141.9Q455.3 137.7 455.3 132.1Q455.3 126.5 457.6 122.2Q459.9 117.9 463.9 115.5Q468 113.1 473.2 113.1Q478 113.1 481.4 115.1Q484.9 117.1 486.7 120.5Q488.6 123.8 488.8 127.8H479Q478.8 126.6 478.2 125.2Q477.6 123.9 476.4 123Q475.2 122 473.3 122Q470.2 122 468.3 124.5Q466.4 127 466.4 132Q466.4 136.8 468.3 139.6Q470.3 142.4 473.5 142.4Q475.4 142.4 476.6 141.4Q477.8 140.3 478.4 139Q479 137.7 479.1 136.7H488.6Q488.5 140.5 486.6 143.7Q484.7 146.9 481.3 148.8Q477.9 150.7 473.2 150.7ZM507.3 150.7Q504.9 150.7 502.5 149.9Q500.1 149.2 498.1 147.7Q496 146.2 494.8 144Q493.5 141.9 493.5 139.1V113.8H505.5V137.5Q505.5 139.5 506.9 140.9Q508.3 142.2 510.9 142.2Q513.4 142.2 514.9 140.9Q516.4 139.6 516.4 137.4V113.8H528.2V150H519.3L517.9 142.7Q517.2 146.1 515.5 147.8Q513.7 149.5 511.4 150.1Q509.2 150.7 507.3 150.7ZM534.7 150V113.8H546.2V123.1Q547 120.3 548.6 118Q550.2 115.7 552.5 114.4Q554.9 113.1 558 113.1Q558.4 113.1 558.6 113.1Q558.9 113.2 559 113.2V124.5Q558.8 124.4 558.6 124.4Q558.3 124.4 558 124.4Q554.6 124 552.4 124.5Q550.2 124.9 548.9 125.9Q547.6 127 547.1 128.4Q546.6 129.8 546.6 131.4V150ZM562.9 150V113.8H574.2V150ZM562.8 109.7V99.4H574.3V109.7ZM597.4 150.5Q592.2 150.5 589.3 149.1Q586.5 147.8 585.4 145.5Q584.3 143.2 584.3 140.3V122H578.4V113.8H584.7L587.7 102.7H596.1V113.8H604.1V122H596.1L596.2 139.8Q596.2 140.9 596.5 141.4Q596.8 141.9 597.4 142.1Q598 142.3 598.9 142.3H604.2V149.5Q603.4 149.8 601.9 150.1Q600.4 150.5 597.4 150.5ZM615.9 161.6Q612 161.6 610.3 160.9Q608.6 160.2 608.6 160.2V152.6L612.1 152.8Q614.6 153 616.1 152.6Q617.6 152.2 618.3 151.6Q619 151 619.3 150.4Q619.6 149.8 619.7 149.5L620.1 148.2L606 113.8H617.7L625.5 135.4L633.5 113.8H645.1L630.7 149Q628.6 154.2 626.3 156.9Q624 159.6 621.5 160.6Q618.9 161.6 615.9 161.6Z" fill="#e8f1ea"/><path d="M659.7 150 677.7 99.4H690L708 150H696.2L692.5 139.2H675.4L671.6 150ZM678 129H689.7L683.9 110.8ZM729.5 162Q719.3 162 714.2 159.5Q709.1 157.1 709.1 153.4Q709.1 151.6 710.1 150.4Q711.1 149.2 712.4 148.5Q713.7 147.8 714.8 147.4Q716 147.1 716.2 147Q715.6 146.7 714.5 146.1Q713.4 145.4 712.4 144.3Q711.4 143.1 711.4 141.3Q711.4 139.2 713.4 137.5Q715.3 135.8 719.3 135.2Q715.5 133.5 713.6 130.5Q711.8 127.5 711.8 124.6Q711.8 121 714.2 118.4Q716.6 115.9 720.6 114.6Q724.6 113.2 729.5 113.2Q733.3 113.2 735.7 114Q738.1 114.8 740.1 116Q741 115.6 742.4 115.1Q743.8 114.6 745.3 113.9Q746.9 113.3 748.5 112.7Q750.1 112 751.4 111.5L751.3 120.3L745.1 121.2Q745.4 122.1 745.6 123Q745.7 124 745.7 124.5Q745.7 127.6 743.8 130.4Q741.9 133.2 738.1 135Q734.3 136.7 728.7 136.7Q728 136.7 726.7 136.7Q725.3 136.6 724.5 136.5Q723.3 136.7 722.8 136.9Q722.3 137.2 722.3 137.6Q722.3 138.4 723.8 138.6Q725.4 138.8 728.3 139Q729.4 139 731.4 139.2Q733.3 139.3 735.7 139.4Q742.8 139.9 746.1 142.9Q749.5 145.8 749.5 150Q749.5 155.2 744.5 158.6Q739.5 162 729.5 162ZM731.4 155.5Q735.3 155.5 736.7 154.7Q738.2 153.9 738.2 152.4Q738.2 151 736.9 150.1Q735.6 149.2 733.2 149.1L725.8 148.6Q724 148.5 722.9 149Q721.8 149.5 721.2 150.3Q720.7 151.1 720.7 152Q720.7 153.9 723.3 154.7Q725.9 155.5 731.4 155.5ZM729.1 130.3Q731.5 130.3 733 128.8Q734.5 127.3 734.5 125Q734.5 122.5 733 120.9Q731.5 119.3 729.1 119.3Q726.7 119.3 725.2 120.9Q723.7 122.5 723.7 125Q723.7 127.3 725.2 128.8Q726.6 130.3 729.1 130.3ZM772.1 150.7Q766.6 150.7 762.4 148.4Q758.2 146.2 755.9 142Q753.5 137.9 753.5 132.3Q753.5 127 755.7 122.7Q757.8 118.3 761.8 115.7Q765.8 113.1 771.5 113.1Q777.2 113.1 781.1 115.5Q785 117.9 786.9 122.1Q788.8 126.3 788.8 131.7V134.6H765.3Q765.3 137.1 766.1 138.8Q766.9 140.5 768.3 141.4Q769.8 142.3 771.8 142.3Q774 142.3 775.7 141.3Q777.5 140.4 778.3 138.1H788.9Q788.3 142 785.8 144.9Q783.2 147.7 779.6 149.2Q776 150.7 772.1 150.7ZM765.2 127.8H777.8Q777.8 126 777.1 124.5Q776.4 123 775 122.1Q773.6 121.3 771.5 121.3Q769.6 121.3 768.2 122.2Q766.8 123.1 766 124.6Q765.2 126.1 765.2 127.8ZM794.1 150V113.8H805.9V118.9Q806.7 117.6 807.9 116.4Q809.2 115.2 811.2 114.4Q813.2 113.6 816 113.6Q819.2 113.6 822.1 114.8Q825 116.1 826.8 118.8Q828.6 121.6 828.6 126V150H816.7V127.6Q816.7 125.2 815.2 124Q813.6 122.8 811.6 122.8Q810.3 122.8 809 123.3Q807.7 123.8 806.8 124.8Q806 125.8 806 127.3V150ZM851.4 150.5Q846.1 150.5 843.3 149.1Q840.4 147.8 839.3 145.5Q838.2 143.2 838.2 140.3V122H832.3V113.8H838.6L841.7 102.7H850.1V113.8H858.1V122H850.1L850.2 139.8Q850.2 140.9 850.5 141.4Q850.8 141.9 851.4 142.1Q852 142.3 852.9 142.3H858.1V149.5Q857.4 149.8 855.9 150.1Q854.3 150.5 851.4 150.5Z" fill="#3ddc84"/>
-    <text x="368" y="186" font-size="18.5" fill="#9eb8a9">26 scanners. One fix list. Nothing leaves your machine.</text>
-  </g>
-  <rect x="368" y="207" width="764" height="2" fill="url(#accentLine)"/>
-  <line x1="368" y1="213" x2="1132" y2="213" stroke="#263e32"/>
-
-  <!-- left column: defects by grade -->
-  <g font-family="'JetBrains Mono', Consolas, 'Cascadia Mono', Menlo, monospace">
-    <text x="368" y="244" font-size="11" font-weight="700" fill="#8fa89a" letter-spacing="2.4">DEFECTS BY GRADE</text>
-    <rect x="368" y="250" width="28" height="2" fill="#3ddc84"/>
-
-    <!-- subtle bar tracks -->
-    <g fill="#0c1510" stroke="#1f3329" stroke-width="1">
-      <rect x="454" y="266" width="218" height="14" rx="2"/>
-      <rect x="454" y="294" width="218" height="14" rx="2"/>
-      <rect x="454" y="322" width="218" height="14" rx="2"/>
-      <rect x="454" y="350" width="218" height="14" rx="2"/>
-      <rect x="454" y="378" width="218" height="14" rx="2"/>
+    <!-- Subtle radar rings behind hero emblem -->
+    <g fill="none" stroke="#38bdf8">
+      <circle cx="80" cy="80" r="64" stroke-opacity="0.14"/>
+      <circle cx="80" cy="80" r="92" stroke-opacity="0.07" stroke-dasharray="3 6"/>
     </g>
 
-    <g font-size="11.5" font-weight="700" fill="#dce8df" letter-spacing="1.4">
-      <text x="368" y="277">CRITICAL</text>
-      <text x="368" y="305">HIGH</text>
-      <text x="368" y="333">MEDIUM</text>
-      <text x="368" y="361">LOW</text>
-      <text x="368" y="389">INFO</text>
-    </g>
-    <g>
-      <rect x="454" y="266" width="44" height="14" rx="2" fill="#e0453a"/>
-      <rect x="454" y="294" width="112" height="14" rx="2" fill="#e08a35"/>
-      <rect x="454" y="322" width="196" height="14" rx="2" fill="#d4ad32"/>
-      <rect x="454" y="350" width="132" height="14" rx="2" fill="#4a94e6"/>
-      <rect x="454" y="378" width="66" height="14" rx="2" fill="#8fa89a"/>
-    </g>
-    <g font-size="11.5" font-weight="700" fill="#e8f1ea" text-anchor="end">
-      <text x="692" y="277">2</text>
-      <text x="692" y="305">5</text>
-      <text x="692" y="333">9</text>
-      <text x="692" y="361">6</text>
-      <text x="692" y="389">3</text>
+    <!-- Architectural corner registration marks -->
+    <g fill="none" stroke="#38bdf8" stroke-opacity="0.34" stroke-width="1.5">
+      <path d="M20 38V20H38M1162 20H1180V38M1180 522V540H1162M38 540H20V522"/>
     </g>
 
-    <text x="368" y="424" font-size="11" font-weight="700" fill="#8fa89a" letter-spacing="2.4">VERDICT</text>
-    <rect x="454" y="408" width="114" height="22" rx="2" fill="#2b1716" stroke="#f08378" stroke-width="1.6"/>
-    <text x="511" y="423" font-size="11.5" font-weight="800" fill="#f08378" letter-spacing="2" text-anchor="middle">NOT READY</text>
-    <text x="580" y="423" font-size="9.5" fill="#7c9688" letter-spacing="0.8">SAMPLE DATA</text>
+    <!-- LEFT COLUMN: Brand Identity & Architecture Summary -->
+    <!-- Full Scope Seal App Emblem (tick bezel + radar sweep + ping) -->
+    <g transform="translate(46 46) scale(0.2656)">
+      <rect width="256" height="256" rx="52" fill="url(#tileBg)"/>
+      <rect x="6" y="6" width="244" height="244" rx="47" fill="none" stroke="#2c4168" stroke-width="5"/>
+      <path d="M128 128L171 53.52A86 86 0 0 1 188.81 67.19Z" fill="#38bdf8" fill-opacity="0.4"/>
+      <path d="M128 128L150.26 44.93A86 86 0 0 1 171 53.52Z" fill="#38bdf8" fill-opacity="0.25"/>
+      <path d="M128 128L128 42A86 86 0 0 1 150.26 44.93Z" fill="#38bdf8" fill-opacity="0.13"/>
+      <path d="M128 32L128 20M149 29.21L150.45 22.36M169.08 35.73L171.93 29.34M220.27 86.92L226.66 84.07M226.79 107L233.64 105.55M224 128L236 128M226.79 149L233.64 150.45M220.27 169.08L226.66 171.93M211.14 176L221.53 182M195.58 203.06L200.27 208.26M176 211.14L182 221.53M149 226.79L150.45 233.64M128 224L128 236M107 226.79L105.55 233.64M80 211.14L74 221.53M60.42 203.06L55.73 208.26M44.86 176L34.47 182M35.73 169.08L29.34 171.93M29.21 149L22.36 150.45M32 128L20 128M29.21 107L22.36 105.55M35.73 86.92L29.34 84.07M44.86 80L34.47 74M60.42 52.94L55.73 47.74M80 44.86L74 34.47M107 29.21L105.55 22.36" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="5.5" fill="none"/>
+      <path d="M203.93 87.63A86 86 0 1 1 168.37 52.07" stroke="url(#accentGrad)" stroke-width="9" fill="none"/>
+      <circle cx="188.81" cy="67.19" r="10.5" fill="#7dd3fc"/>
+      <path d="M161.64 77.35A40 40 0 1 0 128 139A21 21 0 1 1 108.09 166.68L91.71 183.06A43 43 0 1 0 128 117A18 18 0 1 1 145.22 93.77Z" fill="url(#accentGrad)"/>
+    </g>
+
+    <!-- Windows Desktop Badge with authentic 4-pane Windows glyph -->
+    <g transform="translate(128 65)">
+      <rect width="218" height="30" rx="6" fill="#0f172a" stroke="#2c4168" stroke-width="1"/>
+      <!-- Crisp 4-pane Windows 11 icon -->
+      <g transform="translate(12 9)" fill="#38bdf8">
+        <rect x="0" y="0" width="5.5" height="5.5" rx="0.6"/>
+        <rect x="6.5" y="0" width="5.5" height="5.5" rx="0.6"/>
+        <rect x="0" y="6.5" width="5.5" height="5.5" rx="0.6"/>
+        <rect x="6.5" y="6.5" width="5.5" height="5.5" rx="0.6"/>
+      </g>
+      <text x="32" y="19" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="700" fill="#eef3fc" letter-spacing="0.7">WINDOWS 10 / 11 · v0.3.0</text>
+    </g>
+
+    <!-- Hero Title -->
+    <text x="46" y="172" font-family="'Public Sans', 'Segoe UI', system-ui, sans-serif" font-size="47" font-weight="800" fill="#eef3fc" letter-spacing="-1.4">Security <tspan fill="#38bdf8">Agent</tspan></text>
+
+    <!-- Value Prop -->
+    <text x="46" y="210" font-family="'Public Sans', 'Segoe UI', system-ui, sans-serif" font-size="16.5" font-weight="600" fill="#cbd5e1">30 open-source scanners. One prioritized fix list.</text>
+    <text x="46" y="233" font-family="'Public Sans', 'Segoe UI', system-ui, sans-serif" font-size="14.5" font-weight="400" fill="#8a9bb8">Audit web apps, source code, and dependencies locally.</text>
+
+    <!-- Blueprint rule -->
+    <rect x="46" y="258" width="398" height="2" rx="1" fill="url(#accentRule)"/>
+
+    <!-- Four-Phase Engine Matrix -->
+    <text x="46" y="290" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="700" fill="#64748b" letter-spacing="1.8">FOUR-PHASE LOCAL ENGINE</text>
+
+    <g transform="translate(46 304)">
+      <rect width="193" height="64" rx="8" fill="#0f172a" stroke="#1e2d4a"/>
+      <rect x="13" y="14" width="6" height="6" rx="1.5" fill="#38bdf8"/>
+      <text x="27" y="20" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="700" fill="#eef3fc" letter-spacing="0.7">NETWORK</text>
+      <text x="13" y="39" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="11.5" fill="#92a4c2">Nmap · sslyze · WAFW00F</text>
+      <text x="13" y="53" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="10.5" fill="#64748b">Ports, TLS, WAF, SPF/DMARC</text>
+
+      <g transform="translate(205 0)">
+        <rect width="193" height="64" rx="8" fill="#0f172a" stroke="#1e2d4a"/>
+        <rect x="13" y="14" width="6" height="6" rx="1.5" fill="#60a5fa"/>
+        <text x="27" y="20" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="700" fill="#eef3fc" letter-spacing="0.7">SOURCE CODE</text>
+        <text x="13" y="39" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="11.5" fill="#92a4c2">Semgrep · Gitleaks · ShellCheck</text>
+        <text x="13" y="53" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="10.5" fill="#64748b">SAST, secrets, IaC, CI, MCP</text>
+      </g>
+
+      <g transform="translate(0 76)">
+        <rect width="193" height="64" rx="8" fill="#0f172a" stroke="#1e2d4a"/>
+        <rect x="13" y="14" width="6" height="6" rx="1.5" fill="#34d399"/>
+        <text x="27" y="20" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="700" fill="#eef3fc" letter-spacing="0.7">DEPENDENCIES</text>
+        <text x="13" y="39" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="11.5" fill="#92a4c2">Trivy · Grype · pip-audit</text>
+        <text x="13" y="53" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="10.5" fill="#64748b">CVEs, CISA KEV, EPSS, SBOM</text>
+      </g>
+
+      <g transform="translate(205 76)">
+        <rect width="193" height="64" rx="8" fill="#0f172a" stroke="#1e2d4a"/>
+        <rect x="13" y="14" width="6" height="6" rx="1.5" fill="#fb923c"/>
+        <text x="27" y="20" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="700" fill="#eef3fc" letter-spacing="0.7">WEB APP (DAST)</text>
+        <text x="13" y="39" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="11.5" fill="#92a4c2">ZAP · Nuclei · Dalfox · GraphQL</text>
+        <text x="13" y="53" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="10.5" fill="#64748b">Crawl, XSS, SQLi, API &amp; GraphQL</text>
+      </g>
+    </g>
+
+    <!-- Bottom Privacy Bar -->
+    <g transform="translate(46 482)" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="700" letter-spacing="0.8">
+      <rect width="398" height="36" rx="7" fill="#0b1220" stroke="#1e2d4a"/>
+      <circle cx="16" cy="18" r="3.5" fill="#34d399"/>
+      <text x="28" y="22" fill="#eef3fc">127.0.0.1 LOCAL<tspan fill="#334a73">  ·  </tspan><tspan fill="#92a4c2">NO CLOUD</tspan><tspan fill="#334a73">  ·  </tspan><tspan fill="#92a4c2">NO TELEMETRY</tspan><tspan fill="#334a73">  ·  </tspan><tspan fill="#38bdf8">MIT</tspan></text>
+    </g>
+
+    <!-- RIGHT COLUMN: Authentic Windows 11 Desktop App Preview -->
+    <g filter="url(#winShadow)">
+      <rect x="478" y="30" width="688" height="500" rx="10" fill="#0b1220" stroke="url(#winStroke)" stroke-width="1.25"/>
+    </g>
+
+    <g clip-path="url(#winClip)">
+      <!-- Authentic Windows 11 Title Bar (App icon + title on left, local pill + Win11 Min/Max/Close on right) -->
+      <rect x="478" y="30" width="688" height="32" fill="#090f1c"/>
+      <line x1="478" y1="62" x2="1166" y2="62" stroke="#1e2d4a"/>
+
+      <!-- Mini Scope Seal in title bar -->
+      <g transform="translate(490 38)">
+        <rect width="16" height="16" rx="3.5" fill="url(#accentGrad)"/>
+        <g transform="scale(0.0625)">
+          <path d="M203.93 87.63A86 86 0 1 1 168.37 52.07" fill="none" stroke="#ffffff" stroke-width="22"/>
+          <circle cx="188.81" cy="67.19" r="18" fill="#ffffff"/>
+          <path d="M163.08 75.91A42 42 0 1 0 128 141A19 19 0 1 1 109.69 165.08L90.26 184.51A45 45 0 1 0 128 115A16 16 0 1 1 143.59 95.4Z" fill="#ffffff"/>
+        </g>
+      </g>
+      <text x="514" y="50" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#cbd5e1">Results · Security Agent</text>
+
+      <!-- Local API status pill -->
+      <rect x="936" y="37" width="110" height="18" rx="4" fill="#0f172a" stroke="#1e2d4a"/>
+      <circle cx="947" cy="46" r="3" fill="#34d399"/>
+      <text x="956" y="50" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5" fill="#92a4c2">127.0.0.1:8731</text>
+
+      <!-- Authentic Windows 11 Caption Buttons (Minimize, Maximize, Close) -->
+      <g stroke="#92a4c2" stroke-width="1.2" fill="none" stroke-linecap="round">
+        <!-- Minimize -->
+        <line x1="1068" y1="46" x2="1078" y2="46"/>
+        <!-- Maximize -->
+        <rect x="1102" y="41.5" width="9" height="9" rx="1"/>
+        <!-- Close -->
+        <path d="M1137 41.5L1146 50.5M1146 41.5L1137 50.5"/>
+      </g>
+
+      <!-- Mini Left App Navigation Rail (x: 478..526) -->
+      <rect x="478" y="62" width="48" height="468" fill="#0b1220"/>
+      <line x1="526" y1="62" x2="526" y2="530" stroke="#1e2d4a"/>
+      <!-- Rail icons (simplified crisp vector glyphs) -->
+      <!-- New (+) -->
+      <path d="M502 82V92M497 87H507" stroke="#64748b" stroke-width="1.6" stroke-linecap="round"/>
+      <!-- Live pulse -->
+      <path d="M495 117H499L501 112L504 122L506 117H509" fill="none" stroke="#64748b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Results (ACTIVE cerulean pill) -->
+      <rect x="484" y="135" width="36" height="28" rx="6" fill="#38bdf8" fill-opacity="0.15"/>
+      <rect x="478" y="140" width="2.5" height="18" rx="1" fill="#38bdf8"/>
+      <path d="M502 142L508 144.5V149.5C508 153 505.4 155.8 502 157C498.6 155.8 496 153 496 149.5V144.5L502 142Z" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+      <!-- History clock -->
+      <circle cx="502" cy="182" r="6" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      <path d="M502 179V182.5L504.5 184" fill="none" stroke="#64748b" stroke-width="1.4" stroke-linecap="round"/>
+      <!-- Tools wrench dot -->
+      <rect x="496" y="207" width="12" height="12" rx="2.5" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      <circle cx="502" cy="213" r="2" fill="#64748b"/>
+      <!-- Settings gear -->
+      <circle cx="502" cy="244" r="5" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      <circle cx="502" cy="244" r="1.8" fill="#64748b"/>
+      <path d="M502 237V239M502 249V251M495 244H497M507 244H509" stroke="#64748b" stroke-width="1.4" stroke-linecap="round"/>
+      <!-- Bottom rail: API status dot + sidebar toggle glyph -->
+      <line x1="488" y1="474" x2="516" y2="474" stroke="#1e2d4a"/>
+      <circle cx="502" cy="488" r="3.5" fill="#34d399"/>
+      <rect x="496" y="502" width="12" height="11" rx="2" fill="none" stroke="#64748b" stroke-width="1.4"/>
+      <line x1="500.5" y1="502" x2="500.5" y2="513" stroke="#64748b" stroke-width="1.3"/>
+
+      <!-- APP MAIN CONTENT (x: 526..1166) -->
+      <!-- Release Gate Header -->
+      <rect x="526" y="62" width="640" height="60" fill="#0f172a"/>
+      <line x1="526" y1="122" x2="1166" y2="122" stroke="#1e2d4a"/>
+
+      <rect x="542" y="75" width="96" height="23" rx="5" fill="#dc2626" fill-opacity="0.16" stroke="#f87171" stroke-opacity="0.45"/>
+      <circle cx="554" cy="86.5" r="3.2" fill="#f87171"/>
+      <text x="564" y="90" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="10" font-weight="800" fill="#f87171" letter-spacing="0.7">NOT READY</text>
+
+      <text x="648" y="90" font-family="'JetBrains Mono', Consolas, monospace" font-size="12" font-weight="700" fill="#eef3fc">#42  http://127.0.0.1:8766</text>
+      <text x="542" y="111" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="10" fill="#8a9bb8">Standard profile · 1m 48s · 2 Critical and 4 High findings block release</text>
+
+      <rect x="994" y="78" width="68" height="24" rx="5" fill="#152038" stroke="#2c4168"/>
+      <text x="1028" y="93" text-anchor="middle" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="10" font-weight="600" fill="#eef3fc">Export ▾</text>
+      <rect x="1070" y="78" width="80" height="24" rx="5" fill="#38bdf8"/>
+      <text x="1110" y="93" text-anchor="middle" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="10" font-weight="700" fill="#041524">Compare</text>
+
+      <!-- Dual Telemetry Strip -->
+      <rect x="526" y="122" width="640" height="70" fill="#080d17"/>
+      <line x1="526" y1="192" x2="1166" y2="192" stroke="#1e2d4a"/>
+
+      <!-- Severity distribution card -->
+      <rect x="540" y="131" width="318" height="52" rx="7" fill="#0f172a" stroke="#1e2d4a"/>
+      <g font-family="'Public Sans', 'Segoe UI', sans-serif" font-weight="800">
+        <text x="553" y="153" font-size="14.5" fill="#f87171">2</text>
+        <text x="565" y="153" font-size="9" fill="#8a9bb8" letter-spacing="0.5">CRIT</text>
+        <text x="604" y="153" font-size="14.5" fill="#fb923c">4</text>
+        <text x="616" y="153" font-size="9" fill="#8a9bb8" letter-spacing="0.5">HIGH</text>
+        <text x="657" y="153" font-size="14.5" fill="#fbbf24">5</text>
+        <text x="669" y="153" font-size="9" fill="#8a9bb8" letter-spacing="0.5">MED</text>
+        <text x="706" y="153" font-size="14.5" fill="#60a5fa">3</text>
+        <text x="718" y="153" font-size="9" fill="#8a9bb8" letter-spacing="0.5">LOW</text>
+        <text x="754" y="153" font-size="14.5" fill="#64748b">0</text>
+        <text x="766" y="153" font-size="9" fill="#64748b" letter-spacing="0.5">INFO</text>
+      </g>
+      <rect x="553" y="166" width="42" height="5" rx="2.5" fill="#f87171"/>
+      <rect x="598" y="166" width="84" height="5" rx="2.5" fill="#fb923c"/>
+      <rect x="685" y="166" width="100" height="5" rx="2.5" fill="#fbbf24"/>
+      <rect x="788" y="166" width="56" height="5" rx="2.5" fill="#60a5fa"/>
+
+      <!-- Scanner coverage pills card -->
+      <rect x="868" y="131" width="284" height="52" rx="7" fill="#0f172a" stroke="#1e2d4a"/>
+      <text x="880" y="146" font-family="'JetBrains Mono', Consolas, monospace" font-size="9" font-weight="700" fill="#8a9bb8" letter-spacing="0.6">COVERAGE · 6 OF 7 RAN</text>
+      <text x="1090" y="146" font-family="'JetBrains Mono', Consolas, monospace" font-size="9" font-weight="700" fill="#fbbf24">1 MISSING</text>
+      <g font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="9" font-weight="700">
+        <rect x="880" y="156" width="40" height="17" rx="4" fill="#059669" fill-opacity="0.16" stroke="#34d399" stroke-opacity="0.35"/>
+        <text x="900" y="168" text-anchor="middle" fill="#34d399">✓ ZAP</text>
+        <rect x="925" y="156" width="56" height="17" rx="4" fill="#059669" fill-opacity="0.16" stroke="#34d399" stroke-opacity="0.35"/>
+        <text x="953" y="168" text-anchor="middle" fill="#34d399">✓ Semgrep</text>
+        <rect x="986" y="156" width="44" height="17" rx="4" fill="#059669" fill-opacity="0.16" stroke="#34d399" stroke-opacity="0.35"/>
+        <text x="1008" y="168" text-anchor="middle" fill="#34d399">✓ Trivy</text>
+        <rect x="1035" y="156" width="48" height="17" rx="4" fill="#059669" fill-opacity="0.16" stroke="#34d399" stroke-opacity="0.35"/>
+        <text x="1059" y="168" text-anchor="middle" fill="#34d399">✓ Nuclei</text>
+        <rect x="1088" y="156" width="52" height="17" rx="4" fill="#ca8a04" fill-opacity="0.18" stroke="#fbbf24" stroke-opacity="0.4"/>
+        <text x="1114" y="168" text-anchor="middle" fill="#fbbf24">! Dalfox</text>
+      </g>
+
+      <!-- SPLIT-PANE TRIAGE WORKBENCH -->
+      <line x1="850" y1="192" x2="850" y2="530" stroke="#1e2d4a"/>
+
+      <!-- Left Pane: Priority Spine -->
+      <rect x="526" y="192" width="324" height="24" fill="#09101d"/>
+      <line x1="526" y1="216" x2="850" y2="216" stroke="#1e2d4a"/>
+      <text x="540" y="208" font-family="'JetBrains Mono', Consolas, monospace" font-size="9" font-weight="700" fill="#eef3fc" letter-spacing="0.9">FIX FIRST · PRIORITY SPINE</text>
+      <text x="836" y="208" text-anchor="end" font-family="'JetBrains Mono', Consolas, monospace" font-size="9" font-weight="700" fill="#8a9bb8">14</text>
+
+      <!-- Row 01 (Active) -->
+      <rect x="526" y="216" width="324" height="74" fill="#13263f"/>
+      <rect x="526" y="216" width="3" height="74" fill="#38bdf8"/>
+      <line x1="526" y1="290" x2="850" y2="290" stroke="#1e2d4a"/>
+      <text x="538" y="238" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="800" fill="#38bdf8">01</text>
+      <rect x="558" y="226" width="50" height="16" rx="3" fill="#dc2626" fill-opacity="0.18" stroke="#f87171" stroke-opacity="0.4"/>
+      <text x="583" y="237" text-anchor="middle" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="8.5" font-weight="800" fill="#f87171">CRITICAL</text>
+      <text x="615" y="238" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="11" font-weight="700" fill="#eef3fc">SQL Injection in search API</text>
+      <rect x="810" y="227" width="28" height="15" rx="3" fill="#dc2626"/>
+      <text x="824" y="238" text-anchor="middle" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="8" font-weight="800" fill="#ffffff">KEV</text>
+      <text x="558" y="256" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5" fill="#8a9bb8">api/routes/search.py:48 · ZAP, Semgrep</text>
+      <text x="558" y="274" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="9.5" fill="#cbd5e1"><tspan font-weight="800" fill="#38bdf8">FIX </tspan>Switch to parameterized SQL placeholders</text>
+
+      <!-- Row 02 -->
+      <rect x="526" y="290" width="324" height="58" fill="#0d1526"/>
+      <line x1="526" y1="348" x2="850" y2="348" stroke="#1e2d4a"/>
+      <text x="538" y="313" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="700" fill="#64748b">02</text>
+      <rect x="558" y="301" width="50" height="16" rx="3" fill="#dc2626" fill-opacity="0.16" stroke="#f87171" stroke-opacity="0.35"/>
+      <text x="583" y="312" text-anchor="middle" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="8.5" font-weight="800" fill="#f87171">CRITICAL</text>
+      <text x="615" y="313" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#eef3fc">Hardcoded AWS secret key</text>
+      <text x="558" y="332" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5" fill="#8a9bb8">configs/deploy.env:12 · Gitleaks</text>
+
+      <!-- Row 03 -->
+      <rect x="526" y="348" width="324" height="58" fill="#0d1526"/>
+      <line x1="526" y1="406" x2="850" y2="406" stroke="#1e2d4a"/>
+      <text x="538" y="371" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="700" fill="#64748b">03</text>
+      <rect x="558" y="359" width="50" height="16" rx="3" fill="#d97706" fill-opacity="0.16" stroke="#fb923c" stroke-opacity="0.35"/>
+      <text x="583" y="370" text-anchor="middle" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="8.5" font-weight="800" fill="#fb923c">HIGH</text>
+      <text x="615" y="371" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#eef3fc">Reflected XSS in error banner</text>
+      <text x="558" y="390" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5" fill="#8a9bb8">GET /login?err= · ui/Login.tsx:91 · ZAP</text>
+
+      <!-- Row 04 -->
+      <rect x="526" y="406" width="324" height="58" fill="#0d1526"/>
+      <line x1="526" y1="464" x2="850" y2="464" stroke="#1e2d4a"/>
+      <text x="538" y="429" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="700" fill="#64748b">04</text>
+      <rect x="558" y="417" width="50" height="16" rx="3" fill="#d97706" fill-opacity="0.16" stroke="#fb923c" stroke-opacity="0.35"/>
+      <text x="583" y="428" text-anchor="middle" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="8.5" font-weight="800" fill="#fb923c">HIGH</text>
+      <text x="615" y="429" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#eef3fc">cryptography 41.0.2 (CVE)</text>
+      <text x="558" y="448" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5" fill="#8a9bb8">requirements.txt:19 · Trivy, Grype</text>
+
+      <!-- Row 05 -->
+      <rect x="526" y="464" width="324" height="66" fill="#0d1526"/>
+      <text x="538" y="487" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="700" fill="#64748b">05</text>
+      <rect x="558" y="475" width="50" height="16" rx="3" fill="#ca8a04" fill-opacity="0.16" stroke="#fbbf24" stroke-opacity="0.35"/>
+      <text x="583" y="486" text-anchor="middle" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="8.5" font-weight="800" fill="#fbbf24">MEDIUM</text>
+      <text x="615" y="487" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#eef3fc">Missing CSP response header</text>
+      <text x="558" y="505" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5" fill="#8a9bb8">http://127.0.0.1:8766/ · ZAP, Nuclei</text>
+
+      <!-- Right Pane: Docked Finding Inspector -->
+      <rect x="851" y="192" width="315" height="338" fill="#0f172a"/>
+      <rect x="851" y="192" width="315" height="34" fill="#0c1424"/>
+      <line x1="851" y1="226" x2="1166" y2="226" stroke="#1e2d4a"/>
+      <rect x="864" y="201" width="50" height="16" rx="3" fill="#dc2626" fill-opacity="0.18" stroke="#f87171" stroke-opacity="0.4"/>
+      <text x="889" y="212" text-anchor="middle" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="8.5" font-weight="800" fill="#f87171">CRITICAL</text>
+      <text x="922" y="212" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5" fill="#8a9bb8">Fix #01 · F-001</text>
+      <rect x="1088" y="201" width="64" height="16" rx="3" fill="#dc2626"/>
+      <text x="1120" y="212" text-anchor="middle" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="8.5" font-weight="800" fill="#ffffff">CISA KEV</text>
+
+      <text x="864" y="250" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="13.5" font-weight="700" fill="#eef3fc">SQL Injection in search API</text>
+
+      <rect x="864" y="260" width="288" height="27" rx="5" fill="#09101d" stroke="#1e2d4a"/>
+      <text x="874" y="277" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5" fill="#38bdf8">GET /api/items?q= · search.py:48</text>
+
+      <!-- 3-up metadata chips -->
+      <g transform="translate(864 297)">
+        <rect width="91" height="40" rx="5" fill="#09101d" stroke="#1e2d4a"/>
+        <text x="9" y="15" font-family="'JetBrains Mono', Consolas, monospace" font-size="8" font-weight="700" fill="#64748b">CVSS / EPSS</text>
+        <text x="9" y="31" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="11" font-weight="700" fill="#eef3fc">9.8 · 84%</text>
+
+        <rect x="98" width="91" height="40" rx="5" fill="#09101d" stroke="#1e2d4a"/>
+        <text x="107" y="15" font-family="'JetBrains Mono', Consolas, monospace" font-size="8" font-weight="700" fill="#64748b">WEAKNESS</text>
+        <text x="107" y="31" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="700" fill="#eef3fc">CWE-89</text>
+
+        <rect x="196" width="92" height="40" rx="5" fill="#09101d" stroke="#1e2d4a"/>
+        <text x="205" y="15" font-family="'JetBrains Mono', Consolas, monospace" font-size="8" font-weight="700" fill="#64748b">SCANNERS</text>
+        <text x="205" y="31" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="10.5" font-weight="700" fill="#eef3fc">ZAP, Semgrep</text>
+      </g>
+
+      <!-- How to fix card -->
+      <text x="864" y="357" font-family="'JetBrains Mono', Consolas, monospace" font-size="8.5" font-weight="700" fill="#64748b" letter-spacing="0.8">HOW TO FIX</text>
+      <rect x="864" y="364" width="288" height="84" rx="6" fill="#09101d" stroke="#1e2d4a"/>
+      <text x="874" y="384" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="10.5" fill="#eef3fc">Replace string interpolation in</text>
+      <text x="874" y="401" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5" fill="#38bdf8">cursor.execute(f"SELECT ... {q}")</text>
+      <text x="874" y="418" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="10.5" fill="#cbd5e1">with parameterized query bindings</text>
+      <text x="874" y="434" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="10.5" fill="#cbd5e1">and validate input length at route.</text>
+
+      <!-- Actions -->
+      <rect x="864" y="468" width="140" height="32" rx="6" fill="#38bdf8"/>
+      <text x="934" y="488" text-anchor="middle" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="10.5" font-weight="700" fill="#041524">Copy AI fix prompt</text>
+      <rect x="1012" y="468" width="140" height="32" rx="6" fill="#152038" stroke="#2c4168"/>
+      <text x="1082" y="488" text-anchor="middle" font-family="'Public Sans', 'Segoe UI', sans-serif" font-size="10.5" font-weight="600" fill="#eef3fc">Explain with AI</text>
+    </g>
+
+    <!-- Outer frame -->
+    <rect x="0.5" y="0.5" width="1199" height="559" rx="15.5" fill="none" stroke="#1e2d4a"/>
   </g>
-
-  <!-- subtle column divider -->
-  <line x1="714" y1="234" x2="714" y2="430" stroke="#243a2f"/>
-
-  <!-- right column: four phases -->
-  <g font-family="'JetBrains Mono', Consolas, 'Cascadia Mono', Menlo, monospace">
-    <text x="738" y="244" font-size="11" font-weight="700" fill="#8fa89a" letter-spacing="2.4">FOUR PHASES, ONE RUN</text>
-    <rect x="738" y="250" width="28" height="2" fill="#3ddc84"/>
-
-    <!-- numbered phase chips -->
-    <g fill="#0f1b15" stroke="#2c4a3c">
-      <rect x="738" y="266" width="28" height="24" rx="4"/>
-      <rect x="738" y="308" width="28" height="24" rx="4"/>
-      <rect x="738" y="350" width="28" height="24" rx="4"/>
-      <rect x="738" y="392" width="28" height="24" rx="4"/>
-    </g>
-    <g font-size="12" font-weight="800" fill="#3ddc84" text-anchor="middle">
-      <text x="752" y="282">01</text>
-      <text x="752" y="324">02</text>
-      <text x="752" y="366">03</text>
-      <text x="752" y="408">04</text>
-    </g>
-  </g>
-  <g font-family="'Public Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
-    <g font-size="13.5" font-weight="700" fill="#e8f1ea" letter-spacing="0.6">
-      <text x="778" y="278">NETWORK</text>
-      <text x="778" y="320">CODE (SAST)</text>
-      <text x="778" y="362">DEPENDENCIES</text>
-      <text x="778" y="404">RUNNING APP (DAST)</text>
-    </g>
-    <g font-size="12" fill="#8fa89a">
-      <text x="778" y="295">headers, ports, TLS, fingerprints</text>
-      <text x="778" y="337">insecure code, secrets, IaC, Dockerfiles</text>
-      <text x="778" y="379">known CVEs, bad packages, licences</text>
-      <text x="778" y="421">XSS, SQL injection, hidden paths, API fuzzing</text>
-    </g>
-  </g>
-
-  <!-- footer: not tested + export pills -->
-  <line x1="368" y1="446" x2="1132" y2="446" stroke="#263e32"/>
-  <g font-family="'JetBrains Mono', Consolas, 'Cascadia Mono', Menlo, monospace">
-    <text x="368" y="472" font-size="10.5" font-weight="700" fill="#8fa89a" letter-spacing="2.2">NOT TESTED</text>
-    <text x="470" y="472" font-size="12.5" fill="#e8f1ea">A missing tool reads INCOMPLETE, never READY. No silent gaps.</text>
-
-    <!-- export & capability pills -->
-    <g font-size="10.5" font-weight="700" fill="#dce8df" letter-spacing="1.4">
-      <rect x="368" y="486" width="66" height="22" rx="3" fill="#0d1813" stroke="#284235"/>
-      <circle cx="381" cy="497" r="2.5" fill="#3ddc84"/>
-      <text x="390" y="501">HTML</text>
-
-      <rect x="442" y="486" width="58" height="22" rx="3" fill="#0d1813" stroke="#284235"/>
-      <circle cx="455" cy="497" r="2.5" fill="#3ddc84"/>
-      <text x="464" y="501">PDF</text>
-
-      <rect x="508" y="486" width="66" height="22" rx="3" fill="#0d1813" stroke="#284235"/>
-      <circle cx="521" cy="497" r="2.5" fill="#3ddc84"/>
-      <text x="530" y="501">JSON</text>
-
-      <rect x="582" y="486" width="74" height="22" rx="3" fill="#0d1813" stroke="#284235"/>
-      <circle cx="595" cy="497" r="2.5" fill="#3ddc84"/>
-      <text x="604" y="501">SARIF</text>
-
-      <rect x="664" y="486" width="66" height="22" rx="3" fill="#0d1813" stroke="#284235"/>
-      <circle cx="677" cy="497" r="2.5" fill="#3ddc84"/>
-      <text x="686" y="501">SBOM</text>
-
-      <rect x="738" y="486" width="142" height="22" rx="3" fill="#0d1813" stroke="#284235"/>
-      <circle cx="751" cy="497" r="2.5" fill="#3ddc84"/>
-      <text x="760" y="501">COMPARE SCANS</text>
-
-      <rect x="888" y="486" width="132" height="22" rx="3" fill="#0d1813" stroke="#284235"/>
-      <circle cx="901" cy="497" r="2.5" fill="#3ddc84"/>
-      <text x="910" y="501">GITHUB REPOS</text>
-    </g>
-  </g>
-
-  <!-- Rubber-stamp Scope Seal (unchanged) -->
-  <g transform="translate(1040 128) rotate(-8) scale(0.72) translate(-128 -128)" filter="url(#ink)"><path d="M128 32L128 20M138.56 27.55L139.29 20.59M149 29.21L150.45 22.36M159.21 31.94L161.37 25.29M169.08 35.73L171.93 29.34M220.27 86.92L226.66 84.07M224.06 96.79L230.71 94.63M226.79 107L233.64 105.55M228.45 117.44L235.41 116.71M224 128L236 128M228.45 138.56L235.41 139.29M226.79 149L233.64 150.45M224.06 159.21L230.71 161.37M220.27 169.08L226.66 171.93M211.14 176L221.53 182M209.71 187.37L215.37 191.48M203.06 195.58L208.26 200.27M195.58 203.06L200.27 208.26M187.37 209.71L191.48 215.37M176 211.14L182 221.53M169.08 220.27L171.93 226.66M159.21 224.06L161.37 230.71M149 226.79L150.45 233.64M138.56 228.45L139.29 235.41M128 224L128 236M117.44 228.45L116.71 235.41M107 226.79L105.55 233.64M96.79 224.06L94.63 230.71M86.92 220.27L84.07 226.66M80 211.14L74 221.53M68.63 209.71L64.52 215.37M60.42 203.06L55.73 208.26M52.94 195.58L47.74 200.27M46.29 187.37L40.63 191.48M44.86 176L34.47 182M35.73 169.08L29.34 171.93M31.94 159.21L25.29 161.37M29.21 149L22.36 150.45M27.55 138.56L20.59 139.29M32 128L20 128M27.55 117.44L20.59 116.71M29.21 107L22.36 105.55M31.94 96.79L25.29 94.63M35.73 86.92L29.34 84.07M44.86 80L34.47 74M46.29 68.63L40.63 64.52M52.94 60.42L47.74 55.73M60.42 52.94L55.73 47.74M68.63 46.29L64.52 40.63M80 44.86L74 34.47M86.92 35.73L84.07 29.34M96.79 31.94L94.63 25.29M107 29.21L105.55 22.36M117.44 27.55L116.71 20.59" stroke="#6cc593" stroke-width="5" fill="none"/><path d="M203.93 87.63A86 86 0 1 1 168.37 52.07" stroke="#6cc593" stroke-width="8" fill="none"/><circle cx="188.81" cy="67.19" r="9" fill="#6cc593"/><path d="M161.64 77.35A40 40 0 1 0 128 139A21 21 0 1 1 108.09 166.68L91.71 183.06A43 43 0 1 0 128 117A18 18 0 1 1 145.22 93.77Z" fill="#6cc593"/></g>
 </svg>

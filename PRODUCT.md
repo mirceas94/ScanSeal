@@ -21,15 +21,15 @@ Security Agent runs real open-source security tools against a web target and/or 
 
 ## Positioning
 
-Runs locally on Windows: real open-source tools (ZAP, Nuclei, Semgrep, Trivy, Grype, Gitleaks, TruffleHog, ffuf, Dalfox, SQLMap and others), behind one consent gate, with deduplicated results. Nothing leaves the machine. The app never bundles the tools; it detects them and gives the install command.
+Runs locally on Windows: 30 real open-source tools (ZAP, Nuclei, Semgrep, Trivy, Grype, Gitleaks, TruffleHog, ShellCheck, WAFW00F, checkdmarc, ffuf, Dalfox, SQLMap, SkillSpector, Cisco MCP Scanner and others) plus built-in HTTP headers, secrets, and GraphQL endpoint checks, behind one consent gate, with deduplicated results. Nothing leaves the machine. The app never bundles external scanners; it detects them and manages isolated per-tool installs and clean removal.
 
 ## Operating Context
 
-- Inputs: a web target URL (http/https) and/or a local source folder; a profile (Quick = passive only, Standard, Deep); optional per-tool toggles; optional OpenAPI spec, GraphQL endpoint, and authenticated-scan settings (header token or login form).
+- Inputs: a web target URL (http/https) and/or a local source folder or public GitHub repository; a profile (Quick = passive only, Standard, Deep — configurable default in Settings); optional per-tool toggles and default Trivy license notes; optional OpenAPI spec, GraphQL endpoint, and authenticated-scan settings (header token or login form).
 - Active probing of a non-loopback host requires the user to confirm they own it or may test it; SQLMap is explicit opt-in only.
 - Scans take from about 1 minute (Quick) to an hour (Deep) and stream progress per phase and per tool; they can be cancelled.
 - Each tool reports a status: ok, missing, failed, timeout, skipped. A missing tool must never look like "0 findings".
-- Outputs: findings with severity (Critical, High, Medium, Low, Info), location, evidence, remediation, CWE/CVE/OWASP ids; exports as HTML, PDF, JSON, SARIF, and a CycloneDX SBOM; scan history with new/fixed/unchanged comparison.
+- Outputs: findings with severity (Critical, High, Medium, Low, Info), location, evidence, remediation, CWE/CVE/OWASP ids; exports as HTML, PDF, JSON, SARIF, and a CycloneDX SBOM; scan history with new/fixed/unchanged comparison and age-based local pruning; manual on-click app & tool update checks.
 
 ## Capabilities and Constraints
 

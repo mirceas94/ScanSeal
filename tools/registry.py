@@ -103,6 +103,15 @@ TOOLS: List[ToolSpec] = [
              pip="skillspector", py_min=(3, 12), license="Apache-2.0",
              pip_pin="skillspector @ https://github.com/NVIDIA/SkillSpector/archive/refs/tags/v2.13.6.zip"
                      "#sha256=fa32f08713bc329ca00c307019cb0f5c542d37f4ab56a6034f9faa9e23bcf325"),
+    ToolSpec("wafw00f", "WAFW00F", "Web Application Firewall fingerprinting (warns when a WAF may filter active DAST probes)",
+             "network", "A", True, active=True, pip="wafw00f", license="BSD-3-Clause"),
+    ToolSpec("checkdmarc", "checkdmarc", "Passive DNS audit of SPF, DMARC, MTA-STS, and DNSSEC email security records (skips localhost and raw IPs)",
+             "network", "A", True, pip="checkdmarc", license="Apache-2.0"),
+    ToolSpec("shellcheck", "ShellCheck", "Static analysis for shell scripts (.sh, .bash, .ksh, .dash)",
+             "sast", "B", True, winget="koalaman.shellcheck", license="GPL-3.0"),
+    ToolSpec("mcp-scanner", "MCP Scanner", "Static offline YARA and schema audit of MCP tool, prompt, resource, and config JSON files (Cisco AI Defense). "
+             "Never executes MCP servers and never calls an LLM or cloud API; needs Python 3.12 or newer; off unless switched on",
+             "sast", "B", True, pip="mcp-scanner", pip_pin="cisco-ai-mcp-scanner", py_min=(3, 12), version_args=(), license="Apache-2.0"),
 ]
 BY_NAME = {t.name: t for t in TOOLS}
 

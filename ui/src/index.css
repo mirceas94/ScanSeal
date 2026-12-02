@@ -3,110 +3,137 @@
 @import "@fontsource-variable/jetbrains-mono";
 
 /*
-  Inspection Certificate tokens (see DESIGN.md).
-  Certificate stock ground, near-white sheets, 1px green-grey rules, a dark green rail.
-  Grade colours carry meaning only: danger = Critical, warn = High, caution = Medium, notice = Low, info = Info,
-  safe = ok / FIXED. Each has a fill (dots, bars, stamps), a `-fg` (text on the fill) and an `-ink` (text on the
-  ground, sheet or selected row, >= 4.5:1 in each theme). `--order` is reserved for the fix-order numbers.
-  Light is the certificate's own world; dark is a deliberate deep-green stock, not an inversion.
+  Midnight Blueprint tokens (see DESIGN.md).
+  Dark-first engineering workbench: deep indigo-ink ground, drafted slate panels, crisp 1px blueprint rules,
+  cerulean precision accents, and calibrated semantic severity tokens (>= 4.5:1 AA contrast in both themes).
+  Light theme is Alabaster Blueprint: crisp drafting-paper stock with deep slate ink and cobalt accents.
 */
 :root {
-  color-scheme: light;
-  --ground: #eef2ea;   /* certificate stock */
-  --panel: #f7f9f4;    /* sheet */
-  --well: #ffffff;     /* inputs, evidence, code */
-  --select: #dce8d8;   /* selected row */
-  --line: #c3cfc0;     /* rules */
-  --field: #7a8b80;    /* input, select and textarea borders: >= 3:1 on well, sheet and ground */
-  --paper: #16241d;    /* ink (name kept from the first design: the text colour) */
-  --mute: #4d5e54;
-  --focus: #1d5fa8;
-  --primary: #1f3a2e;  --primary-fg: #ffffff;
-  --order: #1f3a2e;
-
-  /* The rail stays dark green in both themes. */
-  --nav: #1f3a2e;  --nav-active: #2a4a3b;  --nav-ink: #c7d6cc;  --nav-ink-active: #ffffff;
-
-  --danger: #b3261e;  --danger-fg: #ffffff;  --danger-ink: #b3261e;
-  --warn: #a35512;    --warn-fg: #ffffff;    --warn-ink: #924b0f;
-  --caution: #86690f; --caution-fg: #ffffff; --caution-ink: #7a600d;
-  --notice: #1d5fa8;  --notice-fg: #ffffff;  --notice-ink: #1d5fa8;
-  --safe: #2f7d50;    --safe-fg: #ffffff;    --safe-ink: #276b44;
-  --info: #4d5e54;    --info-fg: #ffffff;    --info-ink: #4d5e54;
-}
-
-/* Dark: the same values in both blocks, one for the toggle and one for the system setting. */
-:root[data-theme="dark"] {
   color-scheme: dark;
-  --ground: #101814;
-  --panel: #16211b;
-  --well: #0b120e;
-  --select: #1f2e26;
-  --line: #2c3b32;
-  --field: #5d7466;
-  --paper: #e2eae4;
-  --mute: #9fb1a5;
-  --focus: #82b2ec;
-  --primary: #a9cdb6;  --primary-fg: #101814;
-  --order: #a9cdb6;
+  --ground: #080d17;       /* deep indigo-ink canvas */
+  --panel: #0f172a;        /* primary workbench surface */
+  --surface: #152038;      /* elevated interactive surface */
+  --well: #09101d;         /* inputs, code wells, log viewer */
+  --select: #13263f;       /* selected row / active chip */
+  --line: #1e2d4a;         /* structural hairline rules */
+  --line-strong: #2c4168;  /* interactive / hover borders */
+  --field: #334a73;        /* input borders (>= 3:1 contrast) */
+  --paper: #eef3fc;        /* primary ink */
+  --mute: #92a4c2;         /* secondary ink (>= 6.5:1 on panel) */
+  --focus: #38bdf8;        /* keyboard focus ring */
+  --primary: #38bdf8;      /* cerulean action fill */
+  --primary-fg: #041524;   /* ink on primary fill (>= 9.5:1) */
+  --primary-ink: #38bdf8;  /* cerulean ink on dark surfaces */
+  --order: #38bdf8;        /* priority spine index numbers */
 
-  --danger-ink: #f08378;
-  --warn-ink: #e39a5c;
-  --caution-ink: #d6b54e;
-  --notice-ink: #82b2ec;
-  --safe-ink: #6cc593;
-  --info-ink: #9fb1a5;
+  /* Sidebar rail */
+  --nav: #0b1220;
+  --nav-active: rgba(56, 189, 248, 0.14);
+  --nav-ink: #8a9bb8;
+  --nav-ink-active: #eef3fc;
+
+  /* Semantic grades (Critical, High, Medium, Low, Safe, Info) */
+  --danger: #dc2626;   --danger-fg: #ffffff;   --danger-ink: #f87171;
+  --warn: #d97706;     --warn-fg: #ffffff;     --warn-ink: #fb923c;
+  --caution: #ca8a04;  --caution-fg: #080d17;  --caution-ink: #fbbf24;
+  --notice: #2563eb;   --notice-fg: #ffffff;   --notice-ink: #60a5fa;
+  --safe: #059669;     --safe-fg: #ffffff;     --safe-ink: #34d399;
+  --info: #475569;     --info-fg: #ffffff;     --info-ink: #94a3b8;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --ground: #101814;
-    --panel: #16211b;
-    --well: #0b120e;
-    --select: #1f2e26;
-    --line: #2c3b32;
-    --field: #5d7466;
-    --paper: #e2eae4;
-    --mute: #9fb1a5;
-    --focus: #82b2ec;
-    --primary: #a9cdb6;  --primary-fg: #101814;
-    --order: #a9cdb6;
+/* Alabaster Blueprint light theme (explicit toggle or OS light when theme="system"). */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ground: #f1f5fa;
+  --panel: #ffffff;
+  --surface: #edf2f9;
+  --well: #f7f9fc;
+  --select: #e0f2fe;
+  --line: #d4deec;
+  --line-strong: #a9bbd4;
+  --field: #6e82a0;
+  --paper: #0f172a;
+  --mute: #475874;
+  --focus: #0284c7;
+  --primary: #0369a1;
+  --primary-fg: #ffffff;
+  --primary-ink: #0369a1;
+  --order: #0369a1;
 
-    --danger-ink: #f08378;
-    --warn-ink: #e39a5c;
-    --caution-ink: #d6b54e;
-    --notice-ink: #82b2ec;
-    --safe-ink: #6cc593;
-    --info-ink: #9fb1a5;
+  --nav: #e9eff7;
+  --nav-active: rgba(3, 105, 161, 0.12);
+  --nav-ink: #475874;
+  --nav-ink-active: #0f172a;
+
+  --danger: #b91c1c;   --danger-fg: #ffffff;   --danger-ink: #b91c1c;
+  --warn: #b45309;     --warn-fg: #ffffff;     --warn-ink: #9a3412;
+  --caution: #854d0e;  --caution-fg: #ffffff;  --caution-ink: #854d0e;
+  --notice: #1d4ed8;   --notice-fg: #ffffff;   --notice-ink: #1d4ed8;
+  --safe: #047857;     --safe-fg: #ffffff;     --safe-ink: #047857;
+  --info: #475569;     --info-fg: #ffffff;     --info-ink: #475569;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --ground: #f1f5fa;
+    --panel: #ffffff;
+    --surface: #edf2f9;
+    --well: #f7f9fc;
+    --select: #e0f2fe;
+    --line: #d4deec;
+    --line-strong: #a9bbd4;
+    --field: #6e82a0;
+    --paper: #0f172a;
+    --mute: #475874;
+    --focus: #0284c7;
+    --primary: #0369a1;
+    --primary-fg: #ffffff;
+    --primary-ink: #0369a1;
+    --order: #0369a1;
+
+    --nav: #e9eff7;
+    --nav-active: rgba(3, 105, 161, 0.12);
+    --nav-ink: #475874;
+    --nav-ink-active: #0f172a;
+
+    --danger: #b91c1c;   --danger-fg: #ffffff;   --danger-ink: #b91c1c;
+    --warn: #b45309;     --warn-fg: #ffffff;     --warn-ink: #9a3412;
+    --caution: #854d0e;  --caution-fg: #ffffff;  --caution-ink: #854d0e;
+    --notice: #1d4ed8;   --notice-fg: #ffffff;   --notice-ink: #1d4ed8;
+    --safe: #047857;     --safe-fg: #ffffff;     --safe-ink: #047857;
+    --info: #475569;     --info-fg: #ffffff;     --info-ink: #475569;
   }
 }
 
 @theme inline {
-  --font-sans: "Public Sans Variable", "Segoe UI", sans-serif;
+  --font-sans: "Public Sans Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", Consolas, monospace;
 
-  /* Four sizes only: caps labels, body, defect titles, verdict. Everything else is weight, case or rules. */
+  /* Calibrated workbench type scale */
   --text-*: initial;
   --text-label: 12px;
-  --text-label--line-height: 1.35;
-  --text-body: 14px;
-  --text-body--line-height: 1.45;
-  --text-title: 18px;
-  --text-title--line-height: 1.3;
-  --text-verdict: 24px;
-  --text-verdict--line-height: 1.25;
+  --text-label--line-height: 1.4;
+  --text-body: 13.5px;
+  --text-body--line-height: 1.5;
+  --text-title: 16px;
+  --text-title--line-height: 1.35;
+  --text-verdict: 22px;
+  --text-verdict--line-height: 1.2;
 
   --color-ground: var(--ground);
   --color-panel: var(--panel);
+  --color-surface: var(--surface);
   --color-well: var(--well);
   --color-select: var(--select);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-field: var(--field);
   --color-paper: var(--paper);
   --color-mute: var(--mute);
   --color-focus: var(--focus);
   --color-order: var(--order);
+  --color-primary-ink: var(--primary-ink);
   --color-nav: var(--nav);
   --color-nav-active: var(--nav-active);
   --color-nav-ink: var(--nav-ink);
@@ -119,7 +146,7 @@
   --color-safe: var(--safe);       --color-safe-fg: var(--safe-fg);       --color-safe-ink: var(--safe-ink);
   --color-info: var(--info);       --color-info-fg: var(--info-fg);       --color-info-ink: var(--info-ink);
 
-  /* shadcn semantic names, aliased so components added with `shadcn add` pick up this palette. */
+  /* shadcn semantic aliases */
   --color-background: var(--ground);
   --color-foreground: var(--paper);
   --color-card: var(--panel);
@@ -128,9 +155,9 @@
   --color-popover-foreground: var(--paper);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-fg);
-  --color-secondary: var(--panel);
+  --color-secondary: var(--surface);
   --color-secondary-foreground: var(--paper);
-  --color-muted: var(--panel);
+  --color-muted: var(--surface);
   --color-muted-foreground: var(--mute);
   --color-accent: var(--select);
   --color-accent-foreground: var(--paper);
@@ -138,71 +165,118 @@
   --color-border: var(--line);
   --color-input: var(--field);
   --color-ring: var(--focus);
-  /* ...and its size names, folded onto the same four sizes. */
-  --text-xs: 12px;
-  --text-xs--line-height: 1.35;
-  --text-sm: 12px;
-  --text-sm--line-height: 1.35;
-  --text-base: 14px;
-  --text-base--line-height: 1.45;
-  --text-lg: 18px;
-  --text-lg--line-height: 1.3;
 
-  /* Ruled paper, not cards: nearly square corners. */
-  --radius-sm: 2px;
-  --radius-md: 3px;
-  --radius-lg: 4px;
+  --text-xs: 12px;
+  --text-xs--line-height: 1.4;
+  --text-sm: 12px;
+  --text-sm--line-height: 1.4;
+  --text-base: 13.5px;
+  --text-base--line-height: 1.5;
+  --text-lg: 16px;
+  --text-lg--line-height: 1.35;
+
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
 }
 
 @layer base {
   html, body, #root { height: 100%; }
-  /* Big screens (plan 10.16): the type is px-sized, so on a 1440p or 4K window it read tiny next to a lot of empty ground.
-     Chromium's zoom scales type, spacing and borders together; the layout breakpoints still follow the real window. */
-  @media (min-width: 2200px) { html { zoom: 1.25; } }
-  @media (min-width: 3000px) { html { zoom: 1.5; } }
+  @media (min-width: 2200px) { html { zoom: 1.15; } }
+  @media (min-width: 3000px) { html { zoom: 1.35; } }
   body {
     background: var(--ground);
     color: var(--paper);
     font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 1.45;
+    font-size: 13.5px;
+    line-height: 1.5;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
   code, kbd, samp, pre { font-family: var(--font-mono); font-size: 12px; }
 
-  /* Browser surfaces carry the palette too. */
-  ::selection { background: var(--select); color: var(--paper); }
-  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
-  input, textarea { caret-color: var(--paper); }
-  * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; border: 2px solid var(--ground); }
+  /* Browser surfaces carry the Midnight Blueprint palette */
+  ::selection { background: color-mix(in srgb, var(--primary) 28%, transparent); color: var(--paper); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+  input, textarea { caret-color: var(--primary-ink); }
+  * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 99px; border: 2px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--field); background-clip: content-box; }
   ::-webkit-scrollbar-track { background: transparent; }
   a { text-underline-offset: 3px; }
 }
 
 @layer components {
-  /* Small-caps field label of a ruled box ("Web target", "Profile"). */
-  .caps { font-size: 12px; line-height: 1.35; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mute); }
+  /* Technical uppercase label for data headers and telemetry sections */
+  .caps {
+    font-size: 11px;
+    line-height: 1.35;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--mute);
+  }
 
-  /* A ruled sheet: near-white, 1px rule, no shadow. */
-  .sheet { background: var(--panel); border: 1px solid var(--line); }
+  /* Primary workbench card / panel */
+  .sheet {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
 
-  /* Ruled table: caps headers, one rule per row, selected row tinted. */
+  /* Recessed well for code, paths, logs, and inner metadata */
+  .well {
+    background: var(--well);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+  }
+
+  /* Ruled data table */
   .ruled { width: 100%; border-collapse: collapse; }
-  .ruled th { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mute); }
-  .ruled td { padding: 9px 12px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); vertical-align: middle; }
+  .ruled th {
+    text-align: left;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--line);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--mute);
+  }
+  .ruled td {
+    padding: 10px 14px;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+    vertical-align: middle;
+  }
   .ruled tr[aria-selected="true"] td { background: var(--select); }
 
-  /* The rubber stamp: verdict (NOT READY / READY / IN PROGRESS) and FIXED. Colour comes from `currentColor`. */
-  .stamp { display: inline-block; border: 3px solid currentColor; padding: 2px 14px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; line-height: 1.2; transform: rotate(-3deg); white-space: nowrap; }
-  .stamp-sm { border-width: 2px; padding: 1px 7px; font-size: 12px; letter-spacing: 0.1em; transform: rotate(-2deg); }
+  /* Verdict pill (replaces old rotated rubber stamp) */
+  .stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 7px;
+    border: 1px solid color-mix(in srgb, currentColor 38%, transparent);
+    background: color-mix(in srgb, currentColor 13%, transparent);
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .stamp-sm {
+    padding: 2px 8px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
 }
 
-/* A bar for a tool that reports no percentage: a moving segment, or a still hatch when motion is reduced. */
+/* Indeterminate progress bar motion */
 @keyframes sa-slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
-.bar-indeterminate { animation: sa-slide 1.6s linear infinite; }
+.bar-indeterminate { animation: sa-slide 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
@@ -213,7 +287,7 @@
   }
 }
 
-/* The certificate prints without the rail. */
+/* Print cleanly without sidebar rail */
 @media print {
   nav[aria-label="Main"] { display: none; }
 }

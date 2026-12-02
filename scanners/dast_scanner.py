@@ -9,20 +9,19 @@ Performs Dynamic Application Security Testing (DAST) including:
 - Authentication/authorization testing
 """
 
-import os
 import logging
 import subprocess
 import asyncio
 from typing import List, Optional
 from dataclasses import dataclass
-from datetime import datetime
 
 from scanners.data_types import Finding, Severity
 from scanners.events import arun_cmd
+from scanners.graphql_audit import audit_graphql
 
 # Try to import tool modules for better integration
 try:
-    from tools.zap_tool import ZAPDASTScanner, ZAPMockScanner
+    from tools.zap_tool import ZAPDASTScanner
     ZAP_TOOL_AVAILABLE = True
 except ImportError:
     ZAP_TOOL_AVAILABLE = False
@@ -117,6 +116,14 @@ class DASTScanner:
             findings = await self.zap_scan(url, scan_depth=getattr(self, 'zap_depth', 'medium'),
                                            timeout_seconds=getattr(self, 'zap_timeout', 600),
                                            ajax_minutes=getattr(self, 'zap_ajax_minutes', 0))
+        graphql_url = (getattr(self, 'graphql_url', '') or '').strip()
+        if graphql_url:
+            findings += await audit_graphql(
+                graphql_url,
+                auth=getattr(self, 'zap_auth', None),
+                active=getattr(self, 'profile', 'standard') != 'quick',
+                ctx=getattr(self, 'ctx', None),
+            )
         findings += await self.xss_scan(url)
         findings += await self.check_sensitive_data_exposure()
         return findings
@@ -162,7 +169,7 @@ class DASTScanner:
                     severity=Severity.HIGH,
                     owasp_category="A05:2023 - Injection",
                     location=url,
-                    description=f"SQL injection vulnerability detected. Database enumeration possible via SQLMap.",
+                    description="SQL injection vulnerability detected. Database enumeration possible via SQLMap.",
                     tool_source=["sqlmap"],
                     evidence=result.stdout[:500],
                     remediation="Use parameterized queries and avoid dynamic SQL construction",
