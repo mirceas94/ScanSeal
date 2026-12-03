@@ -239,10 +239,13 @@ The first time you start ScanSeal, **Set up** checks which scanners are missing 
 
 **Keyboard shortcuts:** `↓` or `J` next finding · `↑` or `K` previous finding · `Esc` closes a drawer, menu or dialog.
 
+**Copy AI fix prompt** in the finding drawer copies a ready-made prompt for your own coding assistant (Claude Code, Cursor, ChatGPT and so on). It is always available and does not use AI help.
+
+No AI is involved in building it. ScanSeal fills a fixed text template with the finding's title, severity, location, scanner, rule, CWE/CVE, description and suggested fix, and puts it on your clipboard. Nothing is sent anywhere until you paste it yourself. Raw evidence is left out unless you choose to include it (cut at 4,000 characters), because it can contain secrets found on the target.
+
 ### AI help (optional, off by default)
 
-- **Copy AI fix prompt** builds a prompt for your own coding assistant. It runs locally and sends nothing. Raw evidence is left out unless you include it.
-- **Explain with AI** sends one finding's title, location, CWE and fix advice (never raw evidence) to an OpenRouter or OpenAI-compatible service you set up in **Settings**. The first time, you see exactly what will be sent. Your API key is stored in Windows Credential Manager. **Test connection** in Settings tells you if the provider timed out (30 seconds; try again or pick a faster model), if a proxy or antivirus is breaking the secure connection, or if it cannot be reached at all.
+**Explain with AI** sends one finding's title, location, CWE and fix advice (never raw evidence) to an OpenRouter or OpenAI-compatible service you set up in **Settings**. The first time, you see exactly what will be sent. Your API key is stored in Windows Credential Manager. **Test connection** in Settings tells you if the provider timed out (30 seconds; try again or pick a faster model), if a proxy or antivirus is breaking the secure connection, or if it cannot be reached at all.
 
 ---
 
