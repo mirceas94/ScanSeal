@@ -262,6 +262,7 @@ export default function Tools() {
   }
   const refreshRef = useRef(refresh)
   refreshRef.current = refresh
+  const lastDoneCount = useRef(0)
 
   useEffect(() => {
     getInstall().then(setInstall, () => undefined)
@@ -269,16 +270,22 @@ export default function Tools() {
 
   useEffect(() => {
     if (install.state !== "running") return
+    lastDoneCount.current = (install.queue ?? []).filter((q) => q.state === "done").length
     const id = window.setInterval(() => {
       getInstall().then(
         (s) => {
           setInstall(s)
-          if (s.state === "done") {
-            setNote("Finished. If a tool still shows Missing, close and reopen ScanSeal so Windows picks up the updated PATH.")
+          const doneList = (s.queue ?? []).filter((q) => q.state === "done").map((q) => q.tool)
+          if (doneList.length > lastDoneCount.current) {
+            lastDoneCount.current = doneList.length
             refreshRef.current()
           }
+          if (s.state === "done") {
+            setNote("Finished. If a tool still shows Missing, close and reopen ScanSeal so Windows picks up the updated PATH.")
+          }
           if (s.state !== "running") {
-            const done = new Set([...(s.queue ?? []).filter((q) => q.state === "done").map((q) => q.tool), ...(s.state === "done" && s.tool ? [s.tool] : [])])
+            refreshRef.current()
+            const done = new Set([...doneList, ...(s.state === "done" && s.tool ? [s.tool] : [])])
             if (done.size) setLatest((l) => Object.fromEntries(Object.entries(l).filter(([name]) => !done.has(name))))
           }
         },

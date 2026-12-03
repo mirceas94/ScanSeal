@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-03
+
+### Added
+- **One-click automatic Python 3.13 prerequisite install** — clicking **Install** on any Python-based scanner (including Python 3.12+ tools like **MCP Scanner** and **SkillSpector**) now automatically installs Python 3.13 per-user when missing or older than required, without asking for admin rights or manual terminal commands.
+- **Clean uninstall tracking** — any Python 3.13 prerequisite auto-installed by ScanSeal is recorded in `installed-tools.txt` so uninstalling removes it along with `{app}\pytools` and `{app}\bin`, leaving nothing behind.
+
+### Changed
+- Python 3.13 installs (both in-app and in `ScanSeal-Setup.exe`) now run strictly per-user (`--scope user --override "/quiet InstallAllUsers=0 InstallLauncherAllUsers=0 Include_launcher=0 Include_test=0 PrependPath=0"`), eliminating Windows UAC prompts and avoiding global `PATH` changes.
+
+### Fixed
+- **Tools screen live & partial-batch refresh** — scanners now flip from `Missing` to `Installed` live as each item in a batch completes, and partial batches (where some tools succeed and one fails) always refresh the inventory on completion.
+
 ## [0.3.1] - 2026-12-03
 
 ### Added
@@ -87,7 +99,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial Windows desktop release (originally named Security Agent, now ScanSeal): local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React + Vite UI inside `pywebview`, four-phase scan orchestrator, explicit active-scan consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/CycloneDX SBOM exports, and Inno Setup 6 Windows installer.
 
-[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/mirceas94/ScanSeal/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/mirceas94/ScanSeal/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/mirceas94/ScanSeal/compare/v0.2.3...v0.3.0
 [0.2.3]: https://github.com/mirceas94/ScanSeal/compare/v0.2.2...v0.2.3

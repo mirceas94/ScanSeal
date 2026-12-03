@@ -232,16 +232,35 @@ try:
         pip_rc[0] = 1                                                   # a failed pip leaves no half-made venv behind
         assert c7.post("/api/tools/sqlmap/install", headers=AUTH).status_code == 202
         assert wait_for(c7, {"failed"}) and not os.path.exists(venv)
-        # no Python on a Compact install: in a batch only the pip tool fails, the winget tools still install
+        # no Python and no winget: pip install is refused with a clear message
+        nop_nowinget = Installer(runner=pip_runner, winget_path=lambda n: None, python=lambda: None)
+        c8 = client(nop_nowinget)
+        assert c8.post("/api/tools/sqlmap/install", headers=AUTH).status_code == 409
+        # no Python, winget available: Python 3.13 is auto-installed and recorded in installed-tools.txt for clean uninstall
         pip_ran.clear()
-        nop = Installer(runner=pip_runner, winget_path=lambda n: "winget", python=lambda: None)
-        c8 = client(nop)
-        assert c8.post("/api/tools/install", json={"tools": ["trivy", "sqlmap"]}, headers=AUTH).status_code == 202
-        s = wait_for(c8, {"done", "failed"})
-        q = {x["tool"]: x for x in s["queue"]}
-        assert q["trivy"]["state"] == "done" and q["sqlmap"]["state"] == "failed" and "No Python 3.10" in q["sqlmap"]["output"], s
-        assert [c[1] for c in pip_ran] == ["install"], pip_ran
-        assert c8.post("/api/tools/sqlmap/install", headers=AUTH).status_code == 409    # alone: the dialog shows why
+        py_state = [None]
+        man_py = app2 / "installed-tools.txt"
+        def auto_py_runner(cmd):
+            pip_ran.append(cmd)
+            if cmd[1] == "list":
+                return subprocess.CompletedProcess(cmd, 1 if py_state[0] is None else 0, "", "")
+            if cmd[0] == "winget" and cmd[1] == "install":
+                py_state[0] = r"C:\Py313\python.exe"
+                return subprocess.CompletedProcess(cmd, 0, "Successfully installed\n", "")
+            if cmd[1:3] == ["-m", "venv"]:
+                Path(cmd[-1], "Scripts").mkdir(parents=True, exist_ok=True)
+            return subprocess.CompletedProcess(cmd, 0, "ok\n", "")
+        autop = Installer(runner=auto_py_runner, winget_path=lambda n: "winget", python=lambda: py_state[0], manifest=man_py)
+        c9 = client(autop)
+        assert c9.post("/api/tools/sqlmap/install", headers=AUTH).status_code == 202
+        s = wait_for(c9, {"done", "failed"})
+        assert s["state"] == "done", s
+        py_install = next((c for c in pip_ran if c[0] == "winget" and c[1] == "install" and c[3] == "Python.Python.3.13"), None)
+        assert py_install is not None and "--scope" in py_install and "user" in py_install, pip_ran
+        assert any("InstallAllUsers=0" in a and "Include_launcher=0" in a for a in py_install), py_install
+        assert any(c[1:3] == ["-m", "pip"] and "sqlmap" in c for c in pip_ran), pip_ran
+        assert "winget|Python.Python.3.13|Python" in man_py.read_text(), man_py.read_text()
+        assert "winget|Python.Launcher|Python Launcher (came with Python)" in man_py.read_text(), man_py.read_text()
 finally:
     binpath.APP_DIR = None
 print("ok pip-install")

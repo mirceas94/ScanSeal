@@ -17,7 +17,7 @@ sys.path.insert(0, str(HERE.parent))
 
 from tools.adapters import ADAPTERS  # noqa: E402
 from tools.registry import (BY_NAME, GIT_WINGET, JAVA_TITLE, JAVA_WINGET, NPCAP, PYLAUNCHER_WINGET, PYTHON_MAX, PYTHON_MIN,  # noqa: E402
-                            PYTHON_WINGET, TEMURIN_WINGET, TOOLS, WEBVIEW2_WINGET, winget_args)
+                            PYTHON_USER_OVERRIDE, PYTHON_WINGET, TEMURIN_WINGET, TOOLS, WEBVIEW2_WINGET, winget_args)
 
 # shortcut: rough installed sizes in MB; measure a real install and update.
 SIZE_MB = {"semgrep": 300, "trivy": 200, "gitleaks": 25, "pip-audit": 60, "nmap": 100, "zap": 250, "npm": 90,
@@ -91,10 +91,11 @@ def main() -> None:
                              f'ExtraDiskSpaceRequired: {SIZE_MB.get(t.name, DEFAULT_SIZE_MB) * 1024 * 1024}; Types: {types}')
     (HERE / "components.iss").write_text("\n".join(lines) + "\n", encoding="ascii")
 
+    py_install = " ".join(winget_args(PYTHON_WINGET) + ["--scope", "user", "--silent", "--override", f'"{PYTHON_USER_OVERRIDE}"'])
     # Java is a prerequisite, not a component: installer.iss EnsureJava runs this when the app finds no Java 17+
     code = ["const", f"  JAVA_PKG = '{JAVA_WINGET}';", f"  JAVA_TITLE = '{q(JAVA_TITLE)}';", f"  NODE_PKG = '{BY_NAME['npm'].winget}';", f"  JAVA_INSTALL = '{q(' '.join(winget_args(JAVA_WINGET) + ['--silent']))}';",
             f"  PY_PKG = '{PYTHON_WINGET}';", f"  PY_MIN_MINOR = {PYTHON_MIN[1]};", f"  PY_MAX_MINOR = {PYTHON_MAX[1]};",
-            f"  PY_INSTALL = '{q(' '.join(winget_args(PYTHON_WINGET) + ['--silent']))}';",
+            f"  PY_INSTALL = '{q(py_install)}';",
             f"  GIT_PKG = '{GIT_WINGET}';", f"  GIT_INSTALL = '{q(' '.join(winget_args(GIT_WINGET) + ['--silent']))}';",
             f"  WV2_PKG = '{WEBVIEW2_WINGET}';", f"  WV2_INSTALL = '{q(' '.join(winget_args(WEBVIEW2_WINGET) + ['--silent']))}';",
             # plan 10.11: packages that come with another install, and the ones only an elevated helper can remove

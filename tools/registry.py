@@ -215,6 +215,8 @@ def _run(path: str, args: tuple) -> str:
 JAVA_WINGET = "Microsoft.OpenJDK.21"
 JAVA_TITLE = "Java 21"                 # the name in installed-tools.txt, written by the installer and the app alike
 PYTHON_WINGET = "Python.Python.3.13"   # 3.12 is security-only: python.org no longer ships a newer Windows installer
+# Per-user Burn installer flags: skips the machine-wide py launcher so Python 3.13 installs without a UAC admin prompt.
+PYTHON_USER_OVERRIDE = "/quiet InstallAllUsers=0 InstallLauncherAllUsers=0 Include_launcher=0 Include_test=0 PrependPath=0"
 PYTHON_MIN = (3, 10)                   # semgrep and pip-audit need 3.10 or newer
 # A newer Python than the one we install is not used for the pip tools: wheels lag behind (checkov failed on 3.15 for
 # want of pycares and pyyaml wheels), so that computer gets 3.13 next to it.

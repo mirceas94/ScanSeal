@@ -30,8 +30,8 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from tools import binpath
 from tools.binpath import which
-from tools.registry import (BY_NAME, DOWNLOADS, JAVA_TITLE, JAVA_WINGET, NPCAP, PYTHON_MAX, PYTHON_MIN, PYTHON_WINGET, TEMURIN_WINGET, TOOLS,
-                            clear_cache, winget_args)
+from tools.registry import (BY_NAME, DOWNLOADS, JAVA_TITLE, JAVA_WINGET, NPCAP, PYLAUNCHER_WINGET, PYTHON_MAX, PYTHON_MIN,
+                            PYTHON_USER_OVERRIDE, PYTHON_WINGET, TEMURIN_WINGET, TOOLS, clear_cache, winget_args)
 
 WINGET_NO_UPDATE = -1978335189     # 0x8A15002B, APPINSTALLER_CLI_ERROR_UPDATE_NOT_APPLICABLE
 
@@ -269,17 +269,19 @@ class Installer:
         if upgrade and venv_py:
             return {"cmds": [[venv_py, "-m", "pip", "install", "--upgrade", "--disable-pip-version-check", "--no-cache-dir", spec.pip_arg]], "venv": "", "record": None}
         if spec and spec.pip and not spec.winget and not upgrade:
-            if not py:
-                msg = f"No Python 3.10 to 3.13 was found. Install it first (winget install --id {PYTHON_WINGET} --exact), then try again."
+            venv = os.path.join(binpath.APP_DIR, "pytools", spec.pip)
+            need_py = (not py) or (bool(spec.py_min) and _python_version(py) < spec.py_min)
+            if need_py:
+                if exe:
+                    return {"cmds": [], "venv": venv, "record": None, "need_python": True, "winget": exe,
+                            "py_min": spec.py_min, "pip_arg": spec.pip_arg}
+                if not py:
+                    msg = f"No Python 3.10 to 3.13 was found. Install it first (winget install --id {PYTHON_WINGET} --exact), then try again."
+                else:
+                    msg = f"{spec.title} needs Python {spec.py_min[0]}.{spec.py_min[1]} or newer. Install it first (winget install --id {PYTHON_WINGET} --exact), then try again."
                 if alone:
                     raise InstallError(409, msg)
                 return {"cmds": [], "venv": "", "record": None, "error": msg}   # in a batch only this tool fails
-            if spec.py_min and _python_version(py) < spec.py_min:       # find_python gives the newest, so no 3.12 or 3.13 exists
-                msg = f"{spec.title} needs Python {spec.py_min[0]}.{spec.py_min[1]} or newer. Install it first (winget install --id {PYTHON_WINGET} --exact), then try again."
-                if alone:
-                    raise InstallError(409, msg)
-                return {"cmds": [], "venv": "", "record": None, "error": msg}
-            venv = os.path.join(binpath.APP_DIR, "pytools", spec.pip)
             vpy = os.path.join(venv, "Scripts", "python.exe")
             return {"cmds": [[py, "-m", "venv", "--clear", venv], [vpy, "-m", "pip", "install", "--disable-pip-version-check", "--no-cache-dir", spec.pip_arg]],
                     "venv": venv, "record": None}
@@ -299,10 +301,11 @@ class Installer:
         if not names or any(n not in ok for n in names):
             raise InstallError(404, "ScanSeal cannot install or update one of these tools itself. Use the command shown.")
         exe = ""
-        if any(n not in own_pip and n not in own_dl for n in names):
+        need_winget = any(n not in own_pip and n not in own_dl for n in names)
+        if need_winget or (not upgrade and own_pip):
             exe = self._which("winget") or ""
-            if not exe:
-                raise InstallError(409, "winget was not found on this computer. Install the tools by hand with the commands shown.")
+        if need_winget and not exe:
+            raise InstallError(409, "winget was not found on this computer. Install the tools by hand with the commands shown.")
         if upgrade and self._busy():
             raise InstallError(409, "A scan is running. Update after it ends: an update replaces files the scan is using.")
         py = self._python() if not upgrade and own_pip else None      # looked up once: it runs each Python it finds
@@ -365,6 +368,36 @@ class Installer:
             return {"state": "failed", "returncode": None, "output": step["error"]}
         if step.get("download"):
             return self._download(step["download"], os.path.join(binpath.APP_DIR or "", "bin"))
+        if step.get("need_python"):
+            py = self._python()
+            py_min = step.get("py_min") or ()
+            if (not py) or (py_min and _python_version(py) < py_min):
+                wexe = step["winget"]
+                fresh_py = self._manifest is not None and not self._present(wexe, PYTHON_WINGET)
+                launcher_before = self._manifest is not None and self._present(wexe, PYLAUNCHER_WINGET)
+                py_cmd = [wexe, "install"] + winget_args(PYTHON_WINGET)[2:] + [
+                    "--scope", "user", "--silent", "--disable-interactivity", "--override", PYTHON_USER_OVERRIDE,
+                ]
+                py_end = self._run_install(py_cmd)
+                if py_end["state"] != "done":
+                    return py_end
+                try:
+                    if fresh_py:
+                        remember(self._manifest, PYTHON_WINGET, "Python")
+                    if self._manifest is not None and not launcher_before and self._present(wexe, PYLAUNCHER_WINGET):
+                        remember(self._manifest, PYLAUNCHER_WINGET, "Python Launcher (came with Python)")
+                except OSError:
+                    pass
+                py = self._python()
+                if (not py) or (py_min and _python_version(py) < py_min):
+                    return {"state": "failed", "returncode": None,
+                            "output": "Python 3.13 installed, but ScanSeal could not locate it yet. Restart ScanSeal and try again."}
+            venv = step["venv"]
+            vpy = os.path.join(venv, "Scripts", "python.exe")
+            step = {**step, "cmds": [
+                [py, "-m", "venv", "--clear", venv],
+                [vpy, "-m", "pip", "install", "--disable-pip-version-check", "--no-cache-dir", step["pip_arg"]],
+            ]}
         record, cmds = step["record"], step["cmds"]
         pkg = targets().get(record) if record else None
         fresh = bool(pkg) and self._manifest is not None and not self._present(cmds[0][0], pkg)

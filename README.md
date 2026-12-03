@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
-    <img src="https://img.shields.io/badge/Version-v0.3.1-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.1">
+    <img src="https://img.shields.io/badge/Version-v0.3.2-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.2">
   </a>
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
     <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0f172a?style=flat-square&logo=windows&logoColor=38bdf8&labelColor=0b1220" alt="Windows 10 / 11">
@@ -116,7 +116,7 @@ Download **`ScanSeal-Setup.exe`** from the [latest release](https://github.com/m
 
 - **Per-user install** — no administrator rights required for ScanSeal itself.
 - **Modular scanner selection** — choose *App and all scanners*, *App only*, or pick individual tools.
-- **Prerequisite management** — installs missing runtimes only when needed (ZAP bundles Temurin 17; Python 3.13, Git, Node.js, and WebView2 checked cleanly with a single elevation prompt for machine-wide packages).
+- **Prerequisite management** — installs missing runtimes only when needed (ZAP bundles Temurin 17; Python 3.13 installs strictly per-user with zero admin prompt; Git, Node.js, and WebView2 checked cleanly with a single elevation prompt for machine-wide packages).
 - **Zero Python conflicts** — every pip-based scanner runs in its own isolated virtual environment under `<app>\pytools\<tool>`.
 - **Clean uninstaller** — tracks and removes only what ScanSeal installed; pre-existing tools on your machine are never touched.
 
