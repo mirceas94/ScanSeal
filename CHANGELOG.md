@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The AI explanation in the finding details showed raw Markdown (`**bold**`, backticks, `1.` lists). Bold, inline code and lists are now rendered; anything else, including HTML, stays plain text.
+
 ## [0.3.5] - 2026-12-03
 
 ### Fixed
