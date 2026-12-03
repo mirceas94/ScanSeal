@@ -34,6 +34,32 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
+PORT_FILE = Path.home() / ".scanseal" / "port"
+
+
+def bind_socket() -> socket.socket:
+    """Loopback socket on the port of the last launch when it is free: the window's localStorage (theme, default
+    profile, recent targets) belongs to the origin http://127.0.0.1:<port>, so a new port each time forgets it."""
+    try:
+        last = int(PORT_FILE.read_text().strip())
+    except (OSError, ValueError):
+        last = 0
+    for want in ([last] if 1024 <= last <= 65535 else []) + [0]:
+        sock = socket.socket()
+        try:
+            sock.bind(("127.0.0.1", want))
+        except OSError:
+            sock.close()
+            continue
+        try:
+            PORT_FILE.parent.mkdir(parents=True, exist_ok=True)
+            PORT_FILE.write_text(str(sock.getsockname()[1]))
+        except OSError:
+            pass
+        return sock
+    raise OSError("no free loopback port")
+
+
 def wait_ready(port: int, timeout: float = 20.0) -> bool:
     end = time.time() + timeout
     while time.time() < end:
@@ -170,8 +196,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     sweep()     # clones of repository scans that a crash or a kill left behind
     token = os.environ.get("SA_API_TOKEN") or secrets.token_urlsafe(24)   # a fixed token lets a test drive the API
     # bind here and hand uvicorn the socket: a port picked, closed and bound again could be taken in between
-    sock = socket.socket()
-    sock.bind(("127.0.0.1", 0))
+    sock = bind_socket()
     nonce, port = secrets.token_urlsafe(16), sock.getsockname()[1]
     jobs = JobManager(output_dir=OUTPUT_DIR)
     app = create_app(token, jobs=jobs, ui_dir=a.dist, launch_nonce=nonce)
@@ -185,7 +210,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     webview.settings["ALLOW_DOWNLOADS"] = True      # fallback for any plain download link; reports use the bridge
     bridge._window = webview.create_window("ScanSeal", f"http://127.0.0.1:{port}/?launch={nonce}", js_api=bridge,
                                           width=1280, height=820, min_size=(420, 560))
-    # keep localStorage (theme, last target) between launches; the token lives only in sessionStorage
+    # keep localStorage (theme, last target) between launches (same port, see bind_socket); the token lives only in sessionStorage
     webview.start(debug=a.debug, private_mode=False, storage_path=str(STORAGE_DIR))
     stop_scan(jobs)
     server.should_exit = True

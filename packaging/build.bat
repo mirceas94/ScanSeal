@@ -6,6 +6,10 @@ call npm --prefix ui run build || goto fail
 REM --clear: an old .venv-build from another Python keeps its old setuptools, which breaks PyInstaller on Python 3.12+
 python -m venv --clear .venv-build || goto fail
 .venv-build\Scripts\python.exe -m pip install -r requirements.txt pyinstaller==6.22.3 || goto fail
+REM PyInstaller empties dist\ScanSeal, which would delete the tools installed into a copy run from there: park them, put them back at the end
+mkdir dist\_keep 2>nul
+for %%D in (bin pytools) do if exist dist\ScanSeal\%%D move /y dist\ScanSeal\%%D dist\_keep\%%D >nul
+if exist dist\ScanSeal\installed-tools.txt move /y dist\ScanSeal\installed-tools.txt dist\_keep >nul
 .venv-build\Scripts\python.exe -m PyInstaller packaging\desktop.spec --noconfirm || goto fail
 REM Third-party notices (plan 10.5): read from the packages just bundled, shipped by the installer
 .venv-build\Scripts\python.exe packaging\gen_notices.py || goto fail
@@ -15,11 +19,22 @@ for %%P in ("%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" "%ProgramFiles(x86)%
 if not defined ISCC goto noinno
 .venv-build\Scripts\python.exe packaging\gen_installer_components.py || goto fail
 "%ISCC%" packaging\installer.iss || goto fail
+call :restore
 exit /b 0
 :noinno
 echo Inno Setup 6 not found: dist\ScanSeal is built, the installer was skipped.
+call :restore
+exit /b 0
+:restore
+REM after the installer is built, so the installer never ships tools that were only installed on this PC
+if exist dist\_keep (
+  for %%D in (bin pytools) do if exist dist\_keep\%%D move /y dist\_keep\%%D dist\ScanSeal\%%D >nul
+  if exist dist\_keep\installed-tools.txt move /y dist\_keep\installed-tools.txt dist\ScanSeal >nul
+  rmdir dist\_keep 2>nul
+)
 exit /b 0
 :fail
+call :restore
 echo.
 echo BUILD FAILED - see the error above.
 echo %cmdcmdline% | find /i "/c" >nul && pause
