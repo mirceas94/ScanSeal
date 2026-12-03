@@ -372,7 +372,8 @@ function ExportMenu({ scan }: { scan: StoredScan }) {
   const [busy, setBusy] = useState("")
   const [problem, setProblem] = useState<{ fmt: string; message: string } | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
-  const items = EXPORTS.filter((e) => e.fmt !== "sbom" || (scan.source_path && !isRepo(scan.source_path)))
+  // Syft reads the source folder. A GitHub scan's clone is deleted when the scan ends, so the item stays but says why it is off.
+  const sbomOk = !!scan.source_path && !isRepo(scan.source_path)
 
   useEffect(() => {
     if (!open) return
@@ -425,18 +426,22 @@ function ExportMenu({ scan }: { scan: StoredScan }) {
             aria-label="Export report format"
             className="absolute right-0 top-full z-30 mt-1.5 w-60 overflow-hidden rounded-lg border border-line-strong bg-panel p-1 shadow-[0_14px_36px_rgba(3,7,18,0.55)]"
           >
-            {items.map((e) => (
-              <button
-                key={e.fmt}
-                type="button"
-                role="menuitem"
-                onClick={() => run(e)}
-                className="flex w-full cursor-pointer flex-col rounded-md px-3 py-2 text-left transition-colors hover:bg-select"
-              >
-                <span className="text-label font-semibold text-paper">{e.label}</span>
-                <span className="text-[11px] text-mute">{e.desc}</span>
-              </button>
-            ))}
+            {EXPORTS.map((e) => {
+              const off = e.fmt === "sbom" && !sbomOk
+              return (
+                <button
+                  key={e.fmt}
+                  type="button"
+                  role="menuitem"
+                  disabled={off}
+                  onClick={() => run(e)}
+                  className="flex w-full cursor-pointer flex-col rounded-md px-3 py-2 text-left transition-colors hover:bg-select disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent"
+                >
+                  <span className="text-label font-semibold text-paper">{e.label}</span>
+                  <span className="text-[11px] text-mute">{off ? "Needs a scan of a local folder, not a GitHub address" : e.desc}</span>
+                </button>
+              )
+            })}
           </div>
         )}
       </div>
