@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
-    <img src="https://img.shields.io/badge/Version-v0.3.8-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.8">
+    <img src="https://img.shields.io/badge/Version-v0.3.9-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.9">
   </a>
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
     <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0f172a?style=flat-square&logo=windows&logoColor=38bdf8&labelColor=0b1220" alt="Windows 10 / 11">
@@ -242,7 +242,7 @@ The first time you start ScanSeal, **Set up** checks which scanners are missing 
 ### AI help (optional, off by default)
 
 - **Copy AI fix prompt** builds a prompt for your own coding assistant. It runs locally and sends nothing. Raw evidence is left out unless you include it.
-- **Explain with AI** sends one finding's title, location, CWE and fix advice (never raw evidence) to an OpenRouter or OpenAI-compatible service you set up in **Settings**. The first time, you see exactly what will be sent. Your API key is stored in Windows Credential Manager.
+- **Explain with AI** sends one finding's title, location, CWE and fix advice (never raw evidence) to an OpenRouter or OpenAI-compatible service you set up in **Settings**. The first time, you see exactly what will be sent. Your API key is stored in Windows Credential Manager. **Test connection** in Settings tells you if the provider timed out (30 seconds; try again or pick a faster model), if a proxy or antivirus is breaking the secure connection, or if it cannot be reached at all.
 
 ---
 
@@ -453,6 +453,7 @@ Copy your system details from **Settings → About & Updates → Copy diagnostic
 | EPSS and CISA KEV data | `%USERPROFILE%\.scanseal\enrich.db` |
 | AI help settings (no keys) | `%USERPROFILE%\.scanseal\ai.json` |
 | Window settings (theme, recent targets) | `%USERPROFILE%\.scanseal\webview` |
+| Window size, position and maximized state | `%USERPROFILE%\.scanseal\window.json` |
 | Temporary GitHub copies | `%USERPROFILE%\.scanseal\repos` (deleted after each scan, and swept at startup) |
 | The app | The folder you chose during install (per-user) |
 | Python-based tools | `<app>\pytools\<tool>` |

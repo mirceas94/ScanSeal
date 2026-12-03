@@ -59,3 +59,14 @@ if __name__ == "__main__":
     test_notification_link_lets_only_a_scan_number_through()
     test_toast_click_opens_the_scan_only_for_a_real_id()
     print("all ok")
+
+
+def test_saved_window_is_restored_and_a_bad_or_offscreen_one_is_ignored():
+    desktop.WINDOW_FILE = Path(tempfile.mkdtemp()) / "window.json"
+    assert desktop.load_window() == {}                      # nothing saved yet
+    desktop.WINDOW_FILE.write_text('{"x": 20, "y": 30, "width": 900, "height": 700, "maximized": true}')
+    assert desktop.load_window() == {"x": 20, "y": 30, "width": 900, "height": 700, "maximized": True}
+    desktop.WINDOW_FILE.write_text('{"x": 99999, "y": 30, "width": 100, "height": 100, "maximized": false}')
+    assert desktop.load_window() == {"width": 420, "height": 560, "maximized": False}   # off screen: no position, size kept at the minimum
+    desktop.WINDOW_FILE.write_text("garbage")
+    assert desktop.load_window() == {}

@@ -118,6 +118,56 @@ def hand_off(target: str) -> bool:
     return True
 
 
+WINDOW_FILE = Path.home() / ".scanseal" / "window.json"
+MIN_W, MIN_H = 420, 560  # same as the window's min_size
+
+
+def load_window() -> dict:
+    """create_window arguments from the last close (size, position, maximized); {} when unknown or off every screen."""
+    try:
+        import json
+
+        d = json.loads(WINDOW_FILE.read_text(encoding="utf-8"))
+        x, y, w, h = (int(d[k]) for k in ("x", "y", "width", "height"))
+        out = {"width": max(w, MIN_W), "height": max(h, MIN_H), "maximized": bool(d.get("maximized"))}
+        import ctypes
+
+        gm = ctypes.windll.user32.GetSystemMetrics  # the virtual screen: all monitors together
+        left, top, sw, sh = gm(76), gm(77), gm(78), gm(79)
+        if left < x + w - 100 and x + 100 < left + sw and top <= y < top + sh - 50:  # a title bar stays reachable
+            out.update(x=x, y=y)  # else a monitor was unplugged: let Windows place it
+        return out
+    except Exception:
+        return {}
+
+
+def save_window(window) -> None:
+    """Remember the normal-state rectangle and whether the window was maximized (read from Win32, which also
+    gives the restored size of a maximized window)."""
+    try:
+        import ctypes
+        import json
+        from ctypes import wintypes as w
+
+        class WP(ctypes.Structure):
+            _fields_ = [("length", w.UINT), ("flags", w.UINT), ("showCmd", w.UINT), ("ptMin", w.POINT), ("ptMax", w.POINT), ("rc", w.RECT)]
+
+        wp = WP(length=ctypes.sizeof(WP))
+        if not ctypes.windll.user32.GetWindowPlacement(int(window.native.Handle.ToInt64()), ctypes.byref(wp)):
+            return
+        # showCmd 3 = maximized; 2 = minimized, and flag 2 says it will restore to maximized
+        maxed = wp.showCmd == 3 or (wp.showCmd == 2 and bool(wp.flags & 2))
+        WINDOW_FILE.parent.mkdir(parents=True, exist_ok=True)
+        WINDOW_FILE.write_text(
+            json.dumps(
+                {"x": wp.rc.left, "y": wp.rc.top, "width": wp.rc.right - wp.rc.left, "height": wp.rc.bottom - wp.rc.top, "maximized": maxed}
+            ),
+            encoding="utf-8",
+        )
+    except Exception:
+        pass  # remembering the window is a convenience
+
+
 def watch_open(window) -> None:
     """Shows the scan a second launch handed over in OPEN_FILE (see hand_off)."""
     while True:
@@ -314,7 +364,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     bridge = Bridge()
     webview.settings["ALLOW_DOWNLOADS"] = True      # fallback for any plain download link; reports use the bridge
     bridge._window = webview.create_window("ScanSeal", f"http://127.0.0.1:{port}/?launch={nonce}" + (f"#/{target}" if target else ""), js_api=bridge,
-                                          width=1280, height=820, min_size=(420, 560))
+                                          **{"width": 1280, "height": 820, **(load_window() if os.name == "nt" else {})},
+                                          min_size=(MIN_W, MIN_H))
+    bridge._window.events.closing += lambda: save_window(bridge._window)
     # keep localStorage (theme, last target) between launches (same port, see bind_socket); the token lives only in sessionStorage
     threading.Thread(target=watch_open, args=(bridge._window,), daemon=True).start()
     webview.start(debug=a.debug, private_mode=False, storage_path=str(STORAGE_DIR))

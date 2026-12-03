@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.9] - 2026-12-04
+
+### Added
+- **ScanSeal remembers its window** — size, position and maximized state are restored on the next start. If the saved position is off every screen (a monitor was unplugged), Windows places the window instead.
+
+### Changed
+- **AI help connection errors say what went wrong** — "Test connection" and "Explain with AI" now tell a timeout (the provider did not answer within 30 seconds) and a failed secure connection (a proxy or antivirus may be intercepting HTTPS) apart from a provider that cannot be reached at all. Before, all three showed "Could not reach …".
+
 ## [0.3.8] - 2026-12-04
 
 ### Fixed

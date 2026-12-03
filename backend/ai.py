@@ -203,6 +203,10 @@ class AISettings:
             r = post(cfg["base_url"] + "/chat/completions", timeout=TIMEOUT, allow_redirects=False,
                      headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
                      json={"model": cfg["model"], "max_tokens": max_tokens, "messages": messages})
+        except requests.Timeout:
+            raise AIError(f"{host} did not answer within {TIMEOUT} seconds. The model may be busy; try again or pick another model.") from None
+        except requests.exceptions.SSLError:
+            raise AIError(f"Could not make a secure connection to {host}. A proxy or antivirus may be intercepting HTTPS.") from None
         except requests.RequestException:
             raise AIError(f"Could not reach {host}. Check the address and your connection.") from None
         if 200 <= r.status_code < 300:
