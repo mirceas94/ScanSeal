@@ -13,6 +13,8 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version ?? "0.0.0"),
   },
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
+  // Served from disk by the desktop app, so bundle size costs no download time: only warn when it grows a lot
+  build: { chunkSizeWarningLimit: 700 },
   server: {
     host: "127.0.0.1",
     port: 5173,

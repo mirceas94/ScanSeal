@@ -153,7 +153,7 @@ class FindingNormalizer:
         f.owasp_category = owasp_label(code) if code else ""
         if key in self.by_key:
             return self._merge(self.by_key[key], f), False
-        f.id = "SA-" + hashlib.sha1(repr(key).encode()).hexdigest()[:10].upper()
+        f.id = "SA-" + hashlib.sha1(repr(key).encode(), usedforsecurity=False).hexdigest()[:10].upper()
         self.by_key[key] = f
         return f, True
 

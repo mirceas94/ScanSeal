@@ -270,7 +270,7 @@ export default function Settings() {
 
   return (
     <Page title="Settings" lead="Appearance, scan defaults, local storage, version info, and optional AI assistance.">
-      <div className="grid max-w-5xl items-start gap-6 xl:grid-cols-2">
+      <div className="grid items-start gap-6 xl:grid-cols-2">
         {/* Left column: Theme, Scan Defaults, Storage & Data, Local API */}
         <div className="grid gap-6">
           <section aria-labelledby="theme" className="sheet grid gap-3.5 p-5">

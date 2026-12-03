@@ -14,7 +14,7 @@
 ; Silent install: ScanSeal-Setup.exe /VERYSILENT /COMPONENTS="app,grp_dependency,grp_dependency\tool_trivy" (a tool needs its group listed too)
 
 #ifndef AppVersion
-  #define AppVersion "0.3.4"
+  #define AppVersion "0.3.5"
 #endif
 
 [Setup]
@@ -845,6 +845,7 @@ begin
   else if Title = 'Semgrep' then
   begin
     DelTree(Home + '\.semgrep', True, True, True);
+    DelTree(ExpandConstant('{%TEMP}') + '\semgrep-mcp', True, True, True);   // its MCP scratch folder
     DeleteFile(Home + '\.cache\semgrep_version');
     RemoveDir(Home + '\.cache');
   end;
@@ -939,6 +940,70 @@ begin
     WaitRun('rmdir /s /q "' + Path + '"');   // not DelTree: 14,500 template files would freeze the window
 end;
 
+// Nuclei leaves a scratch folder named nuclei plus digits in %TEMP% per run. Only a folder named exactly so goes.
+procedure RemoveNucleiTempFolders;
+var
+  F: TFindRec;
+  Base, Rest: String;
+  I: Integer;
+  Digits: Boolean;
+begin
+  Base := ExpandConstant('{%TEMP}');
+  if Base = '' then
+    Exit;
+  Base := Base + '\';
+  if FindFirst(Base + 'nuclei*', F) then
+  try
+    repeat
+      if ((F.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and ((F.Attributes and $400) = 0) then
+      begin
+        Rest := Copy(F.Name, 7, 64);
+        Digits := Rest <> '';
+        for I := 1 to Length(Rest) do
+          if (Rest[I] < '0') or (Rest[I] > '9') then
+            Digits := False;
+        if Digits then
+          DelTreeNoLink(Base + F.Name);
+      end;
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
+end;
+
+// Bandit (through stevedore) caches entry points in %LOCALAPPDATA%\Python Entry Points, one JSON file per Python, named by
+// a hash. Other Python programs share the folder: only files whose sys.prefix is one of this app's venvs go (VM run 7).
+procedure RemoveEntryPointCache;
+var
+  F: TFindRec;
+  Base, Needle: String;
+  Text: AnsiString;
+  Seen, Gone: Integer;
+begin
+  Seen := 0;
+  Gone := 0;
+  Base := ExpandConstant('{localappdata}') + '\Python Entry Points';
+  Needle := ExpandConstant('{app}') + '\pytools\';
+  StringChangeEx(Needle, '\', '\\', True);             // JSON escapes each backslash
+  Needle := Lowercase('"sys.prefix": "' + Needle);
+  if FindFirst(Base + '\*', F) then
+  try
+    repeat
+      if (F.Attributes and FILE_ATTRIBUTE_DIRECTORY) = 0 then
+      begin
+        Seen := Seen + 1;
+        if LoadStringFromFile(Base + '\' + F.Name, Text) and (Pos(Needle, Lowercase(String(Text))) > 0) then
+          if DeleteFile(Base + '\' + F.Name) then
+            Gone := Gone + 1;
+      end;
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
+  Log('Entry-point cache: ' + IntToStr(Gone) + ' of ' + IntToStr(Seen) + ' file(s) were this app''s and removed; matched on ' + Needle);
+  RemoveDir(Base);   // only when no other program's cache is left
+end;
+
 // Folders the downloaded tools write when they run; removed only when the app downloaded the tool itself (its {app}\bin
 // copy is still there). The nuclei templates (about 14,500 files), Local\nuclei, katana and dalfox stayed in VM run 4.
 procedure RemoveDownloadedToolConfig;
@@ -950,6 +1015,7 @@ begin
   Home := ExpandConstant('{%USERPROFILE}');
   if DirExists(ExpandConstant('{app}\bin\nuclei')) then
   begin
+    RemoveNucleiTempFolders;
     DelTreeNoLink(Roam + '\nuclei');
     DelTreeNoLink(Roam + '\uncover');      // nuclei's own dependency tool
     DelTreeNoLink(Local + '\nuclei');
@@ -1366,8 +1432,11 @@ begin
     if DirExists(ExpandConstant('{app}\pytools\sqlmap')) then
       RemoveToolCache('SQLMap');
     RemoveDownloadedToolConfig;
+    RemoveEntryPointCache;     // before [UninstallDelete]: it reads {app} to recognise the app's venvs
     RemoveInstalledTools;
     RemoveAiKeys;
     RemoveUserData;
-  end;
+  end
+  else if CurUninstallStep = usPostUninstall then
+    RemoveDir(ExpandConstant('{localappdata}') + '\Programs');   // only when empty: this is {autopf}, other programs install there too
 end;

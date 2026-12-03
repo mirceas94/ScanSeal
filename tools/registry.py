@@ -256,6 +256,7 @@ def install_hint(spec: ToolSpec) -> dict:
 
 _CACHE: Dict[str, Tuple[Optional[str], str]] = {}
 _CACHE_LOCK = threading.Lock()
+_GEN = 0    # bumped by clear_cache(): a check that started before it must not store its (possibly stale) answer
 
 
 def _detect(spec: ToolSpec) -> Tuple[Optional[str], str]:
@@ -263,6 +264,7 @@ def _detect(spec: ToolSpec) -> Tuple[Optional[str], str]:
     with _CACHE_LOCK:
         if spec.name in _CACHE:
             return _CACHE[spec.name]
+        gen = _GEN
     path, out = find(spec), ""
     if path:
         out = _probe(path, spec)
@@ -274,7 +276,8 @@ def _detect(spec: ToolSpec) -> Tuple[Optional[str], str]:
                     path, out = alt, alt_out
                     break
     with _CACHE_LOCK:
-        _CACHE[spec.name] = (path, out)
+        if gen == _GEN:
+            _CACHE[spec.name] = (path, out)
     return path, out
 
 
@@ -285,8 +288,10 @@ def resolve(spec: ToolSpec) -> Optional[str]:
 
 def clear_cache() -> None:
     """Forget detection results (call when tools may have been installed/removed), and pick up PATH changes they made."""
+    global _GEN
     refresh_path()
     with _CACHE_LOCK:
+        _GEN += 1
         _CACHE.clear()
         _JAVA.clear()
 

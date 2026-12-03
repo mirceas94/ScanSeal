@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-03
+
+### Fixed
+- **`packaging/build.bat` failed on Python 3.12+ when `.venv-build` already existed** — an old venv kept setuptools 65.5.0, whose `pkgutil.ImpImporter` call crashes PyInstaller's setuptools hook. The build venv is now recreated on every run (`python -m venv --clear`). A failed step now prints *BUILD FAILED* and, when the script was double-clicked, keeps the window open.
+- A tool check that was still running when an install finished could store its old "missing" answer after the install cleared the tool cache, so a freshly installed tool kept showing *Missing* until ScanSeal was restarted. Such a check no longer caches its answer.
+- **Small leftovers after uninstalling** — the uninstaller now also removes Nuclei's `nuclei<digits>` and Semgrep's `semgrep-mcp` scratch folders in `%TEMP%`, Bandit's entry-point cache files in `%LOCALAPPDATA%\Python Entry Points` (only those written by ScanSeal's own tool environments; the folder goes when nothing else is in it), and the empty `%LOCALAPPDATA%\Programs` folder (only when nothing else is in it).
+- **Built-in secret check reported names as secrets** — any `password =` / `api_key:` line was a High finding, so a scan of ScanSeal's own source reported 38, all false (field names, types, `api_key = api_key.strip()`, empty defaults). In code a value now counts only as a quoted literal of 6+ characters; `.env`, YAML, INI and similar files still match unquoted values.
+- Finding IDs are hashed with `sha1(..., usedforsecurity=False)`: they are identifiers, and Bandit no longer reports them as weak crypto (B324).
+- **The SBOM export disappeared from the Export menu** for scans of a GitHub address, with no hint why (ScanSeal deletes the clone when the scan ends, and Syft needs the source folder). The *CycloneDX SBOM* item now always shows and, for such a scan, is greyed out with "Needs a scan of a local folder, not a GitHub address".
+- **OSV-Scanner reported invented Critical findings** — for a `requirements.txt` it resolved the dependencies itself and guessed old versions (`bottle 0.9.8`, `h11 0.9.0`, `anyio 4.9.0`, `certifi 2026.7.22`) that the app does not use. It now checks only the versions the manifest states (`--no-resolve`).
+- The Settings screen no longer stops at about 1000 px when the window is maximized: it fills the width like the other screens.
+- The live scan's findings list shows the newest 200; it now says so when a scan has more, instead of looking complete.
+
+### Changed
+- The UI build no longer warns about the 548 kB bundle: the desktop app loads it from disk, so the warning limit is 700 kB.
+- Tests use `httpx2` (2.16.2) for Starlette's `TestClient`, which deprecated `httpx`.
+- `THIRD_PARTY_NOTICES.md` regenerated from a fresh build venv: the previous list came from a stale one (setuptools 65.5.0, now 84.2.1) and several bundled packages moved up a patch version.
+
 ## [0.3.4] - 2026-12-03
 
 ### Fixed
@@ -121,7 +139,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial Windows desktop release (originally named Security Agent, now ScanSeal): local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React + Vite UI inside `pywebview`, four-phase scan orchestrator, explicit active-scan consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/CycloneDX SBOM exports, and Inno Setup 6 Windows installer.
 
-[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/mirceas94/ScanSeal/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/mirceas94/ScanSeal/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/mirceas94/ScanSeal/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/mirceas94/ScanSeal/compare/v0.3.1...v0.3.2

@@ -63,7 +63,26 @@ def test_same_name_other_program_rejected():
         r.clear_cache()
 
 
+def test_check_started_before_clear_does_not_cache_stale_answer():
+    """A tool check that began while a tool was still installing must not outlive the clear_cache() that follows the install."""
+    spec = r.BY_NAME["bandit"]
+    real_find = r.find
+    try:
+        def slow_find(s):
+            r.clear_cache()         # the install finishes while this check is still running
+            return None             # ...and this check saw the tool as missing
+        r.find = slow_find
+        r.clear_cache()
+        r.resolve(spec)
+        r.find = lambda s: "C:/py/bandit.exe"
+        assert r.resolve(spec) == "C:/py/bandit.exe"
+    finally:
+        r.find = real_find
+        r.clear_cache()
+
+
 if __name__ == "__main__":
-    for f in (test_specs_consistent, test_hints, test_pip_hint_in_installed_app, test_health_check_shape, test_same_name_other_program_rejected):
+    for f in (test_specs_consistent, test_hints, test_pip_hint_in_installed_app, test_health_check_shape, test_same_name_other_program_rejected,
+              test_check_started_before_clear_does_not_cache_stale_answer):
         f()
     print("all ok")
