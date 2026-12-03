@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Small leftovers after uninstalling** — the uninstaller now also removes Nuclei's `nuclei<digits>` and Semgrep's `semgrep-mcp` scratch folders in `%TEMP%`, Bandit's entry-point cache files in `%LOCALAPPDATA%\Python Entry Points` (only those written by ScanSeal's own tool environments; the folder goes when nothing else is in it), and the empty `%LOCALAPPDATA%\Programs` folder (only when nothing else is in it).
 - **Built-in secret check reported names as secrets** — any `password =` / `api_key:` line was a High finding, so a scan of ScanSeal's own source reported 38, all false (field names, types, `api_key = api_key.strip()`, empty defaults). In code a value now counts only as a quoted literal of 6+ characters; `.env`, YAML, INI and similar files still match unquoted values.
 - Finding IDs are hashed with `sha1(..., usedforsecurity=False)`: they are identifiers, and Bandit no longer reports them as weak crypto (B324).
+- The Settings screen no longer stops at about 1000 px when the window is maximized: it fills the width like the other screens.
 - The live scan's findings list shows the newest 200; it now says so when a scan has more, instead of looking complete.
 
 ### Changed
