@@ -80,7 +80,7 @@ def describe(t) -> str:
 
 def main() -> None:
     items = entries()
-    lines = ['Name: "app"; Description: "Security Agent (required; installs Java, Python, Git and WebView2 if missing)"; '
+    lines = ['Name: "app"; Description: "ScanSeal (required; installs Java, Python, Git and WebView2 if missing)"; '
              f'ExtraDiskSpaceRequired: {(JAVA_SIZE_MB + PYTHON_SIZE_MB + GIT_SIZE_MB) * 1024 * 1024}; Types: full compact custom; Flags: fixed']
     for phase, title in GROUPS.items():
         if any(t.phase == phase for _c, _s, t in items):

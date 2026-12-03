@@ -170,7 +170,7 @@ export default function Settings() {
         current: version,
         latest: null,
         outdated: null,
-        release_url: system?.repo_url ? `${system.repo_url}/releases` : "https://github.com/mirceas94/Security-Agent/releases",
+        release_url: system?.repo_url ? `${system.repo_url}/releases` : "https://github.com/mirceas94/ScanSeal/releases",
         published_at: null,
         error: e instanceof Error ? e.message : "Update check failed.",
       })

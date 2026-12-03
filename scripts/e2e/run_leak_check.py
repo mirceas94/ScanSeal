@@ -1,6 +1,6 @@
 """Plan 10.6: closing the app leaves no process behind. Manual, Windows only: needs a desktop, the built exe and the real tools.
 
-    python scripts/e2e/run_leak_check.py [--exe dist/SecurityAgent/SecurityAgent.exe] [--only sast,network,dast] [--wait 240]
+    python scripts/e2e/run_leak_check.py [--exe dist/ScanSeal/ScanSeal.exe] [--only sast,network,dast] [--wait 240]
 
 For each scan kind (source code with Semgrep, network with Nmap, web with ZAP) and each way of ending the app (the window's close
 button, and a hard kill from Task Manager: taskkill /F without /T) it: starts the built exe, starts a scan, waits until the tool's
@@ -31,7 +31,7 @@ TOKEN = "leak-" + "x" * 24
 KINDS = {
     "sast": ({"network": False, "dast": False, "dependency": False}, re.compile(r"semgrep", re.I)),
     "network": ({"sast": False, "dast": False, "dependency": False}, re.compile(r"nmap\.exe", re.I)),
-    "dast": ({"sast": False, "network": False, "dependency": False}, re.compile(r"java\.exe.*\.security-agent.zap", re.I)),
+    "dast": ({"sast": False, "network": False, "dependency": False}, re.compile(r"java\.exe.*\.scanseal.zap", re.I)),
 }
 
 
@@ -64,7 +64,7 @@ def tree(app_pid: int, since: str, procs: dict) -> dict:
                 kids[p["ProcessId"]] = p
                 todo.append(p["ProcessId"])
     for p in procs.values():
-        if p["Started"] >= since and re.search(r"java\.exe.*\.security-agent.zap", f"{p['Name']} {p.get('CommandLine') or ''}", re.I):
+        if p["Started"] >= since and re.search(r"java\.exe.*\.scanseal.zap", f"{p['Name']} {p.get('CommandLine') or ''}", re.I):
             kids[p["ProcessId"]] = p
     return {pid: (p["Started"], p["Name"]) for pid, p in kids.items() if p["Name"].lower() not in OS_HELPERS}
 
@@ -106,7 +106,7 @@ def run_one(exe: str, kind: str, mode: str, wait: float, scratch: str, vuln_port
     try:
         port = listen_port(app.pid)
         if not port:
-            return "FAIL", "the app never listened on a port (does a second SecurityAgent.exe own it?)"
+            return "FAIL", "the app never listened on a port (does a second ScanSeal.exe own it?)"
         code, job = call(port, "POST", "/api/scans", {"target_url": f"http://127.0.0.1:{vuln_port}", "source_path": APP_DIR,
                                                        "profile": "standard", "phases": off})
         if code != 202:
@@ -147,7 +147,7 @@ def run_one(exe: str, kind: str, mode: str, wait: float, scratch: str, vuln_port
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--exe", default=os.path.join(ROOT, "dist", "SecurityAgent", "SecurityAgent.exe"))
+    ap.add_argument("--exe", default=os.path.join(ROOT, "dist", "ScanSeal", "ScanSeal.exe"))
     ap.add_argument("--only", default=",".join(KINDS))
     ap.add_argument("--wait", type=float, default=240, help="seconds to wait for the tool's process to appear")
     a = ap.parse_args()

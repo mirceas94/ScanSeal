@@ -119,7 +119,7 @@ export default function Setup() {
             {running && <p role="status" className="max-w-[65ch] text-label text-mute">Windows may ask for permission for each tool. This can take several minutes.</p>}
             {ended && (
               <p role="status" className="max-w-[65ch] text-label text-mute">
-                If a tool still shows as missing, restart Security Agent so Windows picks up the updated PATH. Failed tools can be retried from Tools.
+                If a tool still shows as missing, restart ScanSeal so Windows picks up the updated PATH. Failed tools can be retried from Tools.
               </p>
             )}
           </section>
@@ -144,7 +144,7 @@ export default function Setup() {
               ))}
             </ul>
             <p className="max-w-[65ch] text-label text-mute">
-              Pressing Install runs the commands above sequentially. Package installs accept license agreements and Windows may prompt for permission. Python tools install into isolated environments inside the Security Agent folder.
+              Pressing Install runs the commands above sequentially. Package installs accept license agreements and Windows may prompt for permission. Python tools install into isolated environments inside the ScanSeal folder.
             </p>
             {startError && (
               <p role="alert" className="font-semibold text-danger-ink">

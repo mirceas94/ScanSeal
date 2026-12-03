@@ -19,7 +19,7 @@ import requests
 
 from backend.jobs import scrub
 
-CONFIG = Path.home() / ".security-agent" / "ai.json"
+CONFIG = Path.home() / ".scanseal" / "ai.json"
 PRESETS = {"openrouter": "https://openrouter.ai/api/v1"}
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 KEY_MAX = 1000          # Credential Manager holds at most 2560 bytes; UTF-16 doubles the length
@@ -58,7 +58,7 @@ class WinCredStore:
     """Generic credentials in Windows Credential Manager (per user, protected by Windows), through ctypes: no new
     dependency and nothing for PyInstaller to miss."""
 
-    PREFIX = "SecurityAgent/ai/"
+    PREFIX = "ScanSeal/ai/"
 
     def __init__(self):
         import ctypes
@@ -97,7 +97,7 @@ class WinCredStore:
         buf = (c.c_ubyte * len(blob)).from_buffer_copy(blob)
         cred = self._CRED(Type=1, TargetName=self.PREFIX + host, CredentialBlobSize=len(blob),
                           CredentialBlob=c.cast(buf, c.POINTER(c.c_ubyte)), Persist=2,   # 2 = LOCAL_MACHINE: this user, this PC
-                          UserName="SecurityAgent")
+                          UserName="ScanSeal")
         if not self._write(c.byref(cred), 0):
             raise AIError(f"Windows Credential Manager did not save the key (error {c.get_last_error()}).")
 

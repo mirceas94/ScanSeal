@@ -116,7 +116,7 @@ def to_sarif(findings: List[Finding], tool_version: str = "1.0") -> Dict[str, An
             {
                 "tool": {
                     "driver": {
-                        "name": "Security Agent",
+                        "name": "ScanSeal",
                         "version": tool_version,
                         "rules": rules
                     }

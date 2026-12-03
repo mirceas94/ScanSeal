@@ -112,7 +112,7 @@ export interface DiagnosticsInput {
 /** Plain-text diagnostics summary for bug reports: never includes API tokens, keys, paths, or scan targets. */
 export function buildDiagnostics(info: DiagnosticsInput): string {
   const lines = [
-    `Security Agent v${info.version}`,
+    `ScanSeal v${info.version}`,
     `Runtime: ${info.packaged ? "Packaged desktop" : "Source run"}`,
     `OS: ${info.os || "Unknown"}`,
     `Python: ${info.python || "Unknown"}`,

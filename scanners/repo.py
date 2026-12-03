@@ -4,7 +4,7 @@ Scan a GitHub repository by URL (plan 9.9).
 The repository is untrusted input. Only https://github.com/<owner>/<repo> is accepted and only the rebuilt, canonical
 URL ever reaches git. The clone is a fixed argument list with no shell, with hooks, templates, submodules, symlinks,
 credential helpers, prompts and the user's own git config all switched off. It lands in a fresh folder under
-~/.security-agent/repos that is deleted when the scan ends (and swept at startup), whatever the outcome.
+~/.scanseal/repos that is deleted when the scan ends (and swept at startup), whatever the outcome.
 """
 import json
 import os
@@ -23,7 +23,7 @@ from urllib.parse import urlsplit
 from backend import tls
 from scanners.events import WatchStopped, child_env, run_cmd
 
-REPOS_DIR = Path.home() / ".security-agent" / "repos"
+REPOS_DIR = Path.home() / ".scanseal" / "repos"
 MAX_KB = 500 * 1024             # GitHub reports the repository size in KB; refuse above about 500 MB
 CLONE_TIMEOUT = 900             # seconds; backstop for a clone the size check did not stop
 _OWNER = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}")
@@ -60,7 +60,7 @@ def parse_repo_url(url: str) -> str:
 def _api_json(url: str) -> dict:
     if not url.startswith("https://api.github.com/repos/"):
         raise ValueError("refused")
-    req = urllib.request.Request(url, headers={"User-Agent": "security-agent", "Accept": "application/vnd.github+json"})
+    req = urllib.request.Request(url, headers={"User-Agent": "scanseal", "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(req, timeout=15, context=tls.context()) as r:      # noqa: S310 (host checked above)
         return json.loads(r.read(1_000_000))
 

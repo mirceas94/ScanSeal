@@ -1,4 +1,4 @@
-# Security Agent Brand & Logo Guidelines
+# ScanSeal Brand & Logo Guidelines
 
 ## The Mark: Scope Seal
 

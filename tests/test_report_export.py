@@ -174,7 +174,7 @@ def test_write_sarif():
         
         # Check structure
         run = loaded_sarif["runs"][0]
-        assert run["tool"]["driver"]["name"] == "Security Agent"
+        assert run["tool"]["driver"]["name"] == "ScanSeal"
         assert len(run["results"]) == 1
         
     finally:

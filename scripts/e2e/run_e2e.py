@@ -2,7 +2,7 @@
 
     python scripts/e2e/run_e2e.py [--profile quick] [--no-dast] [--keep]
 
-Starts vuln_app on a free loopback port and the API (python -m backend) on another (history goes to your real ~/.security-agent; the scan is deleted unless --keep), runs one scan over HTTP,
+Starts vuln_app on a free loopback port and the API (python -m backend) on another (history goes to your real ~/.scanseal; the scan is deleted unless --keep), runs one scan over HTTP,
 polls it to the end, then asserts on the stored result. A check whose tool is not installed (tool status
 not "ok") is reported SKIP, not FAIL. Needs the same tools as a normal scan; exit code 1 on any FAIL.
 """

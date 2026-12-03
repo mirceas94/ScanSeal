@@ -59,7 +59,7 @@ export function ConfirmRemove({ tool, onCancel, onDone }: Props) {
             <div className="px-5 pb-3 pt-5">
               <DialogTitle>Remove {tool.title || tool.name}?</DialogTitle>
               <DialogDescription className="mt-1">
-                Removes only the copy Security Agent installed. Your scan history and findings stay intact, and you can reinstall anytime.
+                Removes only the copy ScanSeal installed. Your scan history and findings stay intact, and you can reinstall anytime.
               </DialogDescription>
             </div>
             <div className="grid gap-3 px-5 pb-4">

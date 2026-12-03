@@ -1,4 +1,4 @@
-title = "Security Agent Gitleaks config"
+title = "ScanSeal Gitleaks config"
 
 [extend]
 useDefault = true

@@ -158,9 +158,9 @@ function ConfirmInstall({ tool, starting, error, onCancel, onConfirm }: ConfirmP
               <DialogTitle>Install {tool.hint.target === "java" ? "Java" : tool.title || tool.name}?</DialogTitle>
               <DialogDescription className="mt-1.5">
                 {tool.hint.method === "pip"
-                  ? "This creates an isolated Python environment for this tool inside the Security Agent folder and installs it with pip. Nothing else on this computer changes."
+                  ? "This creates an isolated Python environment for this tool inside the ScanSeal folder and installs it with pip. Nothing else on this computer changes."
                   : tool.hint.method === "download"
-                    ? "Downloads one release file from GitHub, verifies its SHA-256 fingerprint, and saves only the binary inside the Security Agent folder. No admin rights required."
+                    ? "Downloads one release file from GitHub, verifies its SHA-256 fingerprint, and saves only the binary inside the ScanSeal folder. No admin rights required."
                     : "Installs software on this computer via package manager. Accepts the package license agreement; Windows may ask for permission and update PATH."}
               </DialogDescription>
             </div>
@@ -274,7 +274,7 @@ export default function Tools() {
         (s) => {
           setInstall(s)
           if (s.state === "done") {
-            setNote("Finished. If a tool still shows Missing, close and reopen Security Agent so Windows picks up the updated PATH.")
+            setNote("Finished. If a tool still shows Missing, close and reopen ScanSeal so Windows picks up the updated PATH.")
             refreshRef.current()
           }
           if (s.state !== "running") {
@@ -523,7 +523,7 @@ export default function Tools() {
 
             {outdatedByHand > 0 && (
               <p className="max-w-[65ch] text-label text-mute">
-                {outdatedByHand} more {outdatedByHand === 1 ? "tool has" : "tools have"} a newer release managed outside Security Agent.
+                {outdatedByHand} more {outdatedByHand === 1 ? "tool has" : "tools have"} a newer release managed outside ScanSeal.
               </p>
             )}
             {latestError && (
@@ -577,7 +577,7 @@ export default function Tools() {
 
             {sourceRunNote && (
               <p className="sheet px-4 py-3 text-label text-mute">
-                Running from source: one-click <strong className="text-paper">Install</strong> and <strong className="text-paper">Remove</strong> buttons for pip and downloaded scanners are active in the packaged desktop app (<code className="rounded bg-well px-1.5 py-0.5 text-primary-ink">SecurityAgent.exe</code>), which manages isolated tool folders.
+                Running from source: one-click <strong className="text-paper">Install</strong> and <strong className="text-paper">Remove</strong> buttons for pip and downloaded scanners are active in the packaged desktop app (<code className="rounded bg-well px-1.5 py-0.5 text-primary-ink">ScanSeal.exe</code>), which manages isolated tool folders.
               </p>
             )}
 

@@ -208,14 +208,14 @@ def test_wincred_round_trip():
 
 
 def test_wincred_delete_all_removes_only_ours():
-    """The uninstaller's --remove-ai-keys (plan 10.14): every SecurityAgent/ai/* key goes, other credentials stay."""
+    """The uninstaller's --remove-ai-keys (plan 10.14): every ScanSeal/ai/* key goes, other credentials stay."""
     if os.name != "nt":
         return
     store = ai.WinCredStore()
     hosts = [f"test-{uuid.uuid4().hex}.invalid" for _ in range(2)]
     foreign = f"test-{uuid.uuid4().hex}.invalid"
     other = ai.WinCredStore()
-    other.PREFIX = "SecurityAgentTest/other/"      # same machinery, a name outside our prefix
+    other.PREFIX = "ScanSealTest/other/"      # same machinery, a name outside our prefix
     try:
         for h in hosts:
             store.set(h, KEY)

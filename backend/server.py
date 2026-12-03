@@ -1,5 +1,5 @@
 """
-Local API for the Security Agent UI (FastAPI): start/cancel/status, live event stream, history, tools, reports.
+Local API for the ScanSeal UI (FastAPI): start/cancel/status, live event stream, history, tools, reports.
 
 Security model (the server only ever listens on loopback, see __main__):
 - every route needs the per-run bearer token (constant-time compare); the WebSocket takes it as its first message
@@ -197,7 +197,7 @@ def create_app(token: str, history_db=None, output_dir: Optional[Path] = None,
         from tools.zap_tool import shutdown_daemon
         await asyncio.to_thread(shutdown_daemon)
 
-    app = FastAPI(title="Security Agent API", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app = FastAPI(title="ScanSeal API", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
     _hist: List[ScanHistory] = []
 

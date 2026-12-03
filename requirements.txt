@@ -1,4 +1,4 @@
-# Security Agent Requirements
+# ScanSeal Requirements
 # Standard-library modules (tkinter, asyncio, json, ...) ship with Python and are not listed.
 
 requests==2.34.2  # ZAP JSON API client (tools/zap_tool.py) and DAST checks

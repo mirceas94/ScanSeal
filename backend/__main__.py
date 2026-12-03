@@ -20,7 +20,7 @@ a = p.parse_args()
 from scanners.repo import sweep
 sweep()     # clones of repository scans that a crash or a kill left behind
 token = os.environ.get("SA_API_TOKEN") or secrets.token_urlsafe(24)
-print(f"Security Agent API on http://127.0.0.1:{a.port}")
+print(f"ScanSeal API on http://127.0.0.1:{a.port}")
 if "SA_API_TOKEN" not in os.environ:
     print(f"API token (this run only): {token}")
 uvicorn.run(create_app(token, allowed_origins=a.origin), host="127.0.0.1", port=a.port, log_level="warning")

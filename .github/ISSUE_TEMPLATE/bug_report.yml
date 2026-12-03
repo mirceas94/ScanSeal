@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a bug or unexpected behavior in Security Agent
+description: Report a bug or unexpected behavior in ScanSeal
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -13,7 +13,7 @@ body:
     id: area
     attributes:
       label: Area
-      description: Which part of Security Agent is affected?
+      description: Which part of ScanSeal is affected?
       options:
         - New Scan / Profiles / Consent Gate
         - Live Scan / Progress Stream
@@ -32,7 +32,7 @@ body:
       label: App diagnostics
       description: Open **Settings → About & updates → Copy diagnostics** and paste the output below (no tokens or scan data are included).
       placeholder: |
-        Security Agent v0.3.0
+        ScanSeal v0.3.0
         Runtime: Packaged desktop
         OS: Windows 11
         Python: 3.11.9

@@ -156,7 +156,7 @@ class _GitHubOnly(urllib.request.HTTPRedirectHandler):
 
 
 def _open(url: str):
-    req = urllib.request.Request(url, headers={"User-Agent": "security-agent"})
+    req = urllib.request.Request(url, headers={"User-Agent": "scanseal"})
     return urllib.request.build_opener(_GitHubOnly).open(req, timeout=30)   # noqa: S310 (fixed https URL, checked by the caller)
 
 
@@ -297,7 +297,7 @@ class Installer:
         else:
             ok = {n for n in names if n in ids or n in own_dl or (n in own_pip and binpath.APP_DIR and os.name == "nt")}
         if not names or any(n not in ok for n in names):
-            raise InstallError(404, "Security Agent cannot install or update one of these tools itself. Use the command shown.")
+            raise InstallError(404, "ScanSeal cannot install or update one of these tools itself. Use the command shown.")
         exe = ""
         if any(n not in own_pip and n not in own_dl for n in names):
             exe = self._which("winget") or ""

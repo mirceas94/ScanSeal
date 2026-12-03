@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **Security Agent** will be documented in this file.
+All notable changes to **ScanSeal** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.3.0] - 2026-12-03
 
 ### Added
-- **Midnight Blueprint UI & Alabaster Blueprint light mode** — dark-first indigo-slate workbench with a split-pane Results triage view, pinned Release Gate header (`READY` / `NOT READY` / `INCOMPLETE`), clickable Dual Telemetry Strip (severity counters + scanner coverage pills), numbered Priority Spine (`01`, `02`…) with `↑`/`↓` and `J`/`K` keyboard stepping, and a docked Finding Inspector.
+- **Rebranded to ScanSeal** with the Scope Seal mark and a double-ruled **Inspection Seal** Release Gate verdict stamp (`READY` / `NOT READY` / `INCOMPLETE`) on Results.
+- **Midnight Blueprint UI & Alabaster Blueprint light mode** — dark-first indigo-slate workbench with a split-pane Results triage view, pinned Release Gate Inspection Seal, clickable Dual Telemetry Strip (severity counters + scanner coverage pills), numbered Priority Spine (`01`, `02`…) with `↑`/`↓` and `J`/`K` keyboard stepping, and a docked Finding Inspector.
 - **Collapsible navigation rail** — smoothly switches between expanded (`220px`) and collapsed (`64px`) on desktop (`lg+`), persisted locally and synced with Settings, with a pulsing live-scan indicator dot when collapsed and a stacked app version footer.
 - **Expanded Settings screen**:
   - **About & Updates** — displays app version (`v0.3.0`), runtime mode, OS/Python/scanner summary, an on-click **Check for app updates** button (`POST /api/app/latest`), and **Copy diagnostics** (zero tokens or scan data).
@@ -67,12 +68,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0] - 2026-11-18
 
 ### Added
-- Initial Windows desktop release of Security Agent: local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React + Vite UI inside `pywebview`, four-phase scan orchestrator, explicit active-scan consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/CycloneDX SBOM exports, and Inno Setup 6 Windows installer.
+- Initial Windows desktop release (originally named Security Agent, now ScanSeal): local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React + Vite UI inside `pywebview`, four-phase scan orchestrator, explicit active-scan consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/CycloneDX SBOM exports, and Inno Setup 6 Windows installer.
 
-[Unreleased]: https://github.com/mirceas94/Security-Agent/compare/v0.3.0...HEAD
-[0.3.0]: https://github.com/mirceas94/Security-Agent/compare/v0.2.3...v0.3.0
-[0.2.3]: https://github.com/mirceas94/Security-Agent/compare/v0.2.2...v0.2.3
-[0.2.2]: https://github.com/mirceas94/Security-Agent/compare/v0.2.1...v0.2.2
-[0.2.1]: https://github.com/mirceas94/Security-Agent/compare/v0.2.0...v0.2.1
-[0.2.0]: https://github.com/mirceas94/Security-Agent/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/mirceas94/Security-Agent/releases/tag/v0.1.0
+[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/mirceas94/ScanSeal/compare/v0.2.3...v0.3.0
+[0.2.3]: https://github.com/mirceas94/ScanSeal/compare/v0.2.2...v0.2.3
+[0.2.2]: https://github.com/mirceas94/ScanSeal/compare/v0.2.1...v0.2.2
+[0.2.1]: https://github.com/mirceas94/ScanSeal/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/mirceas94/ScanSeal/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/mirceas94/ScanSeal/releases/tag/v0.1.0

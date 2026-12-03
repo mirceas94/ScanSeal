@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 export function useScreenHeading(title: string) {
   const ref = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    document.title = `${title} · Security Agent`
+    document.title = `${title} · ScanSeal`
     ref.current?.focus()
   }, [title])
   return ref

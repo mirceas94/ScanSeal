@@ -1,6 +1,6 @@
 # Design: Midnight Blueprint
 
-Source of truth for the Security Agent UI. Tokens live in `ui/src/index.css`. The **Midnight Blueprint** direction replaced the earlier *Inspection Certificate* theme on 2026-12-02.
+Source of truth for the ScanSeal UI. Tokens live in `ui/src/index.css`. The **Midnight Blueprint** direction replaced the earlier *Inspection Certificate* theme on 2026-12-02.
 
 ## Idea
 
@@ -20,7 +20,7 @@ Public Sans Variable for interface copy and JetBrains Mono Variable for paths, c
 ## Signature workbench patterns
 
 - **Collapsible Navigation Rail:** Smoothly toggles between `220px` (expanded) and `64px` (collapsed) on desktop (`lg+`), persisted in `localStorage` and synced with Settings. Collapsed mode centers icons with tooltips and displays a pulsing indicator dot on Live Scan while a scan is active; expanded mode shows the local API status and stacked app version footer.
-- **Release Gate Header:** Pinned status pill (`NOT READY`, `READY`, `INCOMPLETE`, `IN PROGRESS`), scan ID & target, metadata strip, Export buttons, and Compare link.
+- **Release Gate Inspection Seal:** Pinned double-ruled verdict seal (`NOT READY`, `READY`, `INCOMPLETE`, `IN PROGRESS`) with seal icon (`ShieldCheck` / `ShieldX` / `ShieldAlert`), scan ID & target, metadata strip, Export buttons, and Compare link.
 - **Dual Telemetry Strip:** Interactive severity counters with a proportional horizontal severity bar beside individual scanner coverage pills (`✓ tool` / `! missing`), expandable for per-tool counts and install hints.
 - **Split-Pane Triage Workbench (`Results`):** Left pane pairs sticky search/filter controls with a numbered priority spine (`01`, `02`…) supporting `↑` / `↓` and `J` / `K` keyboard stepping (`Esc` closes open menus/drawers/dialogs); right pane (`xl+`) docks `FindingDetail` live beside the list (with one-click Copy AI Fix Prompt, Explain with AI, Evidence reveal, and Suppress). Narrow viewports fall back to the slide-over `FindingDrawer`.
 - **Live Scan, History Compare & Settings:** Live Scan renders a real-time proportional severity strip, phase/tool progress matrix, streaming findings feed, and recessed monospace engine log. History Compare adds a 4-stat Delta Strip (`+New`, `-Fixed/Gone`, `Changed`, `Unchanged`) above grouped diff sections. Settings pairs Theme, Scan Defaults, Storage & Data (with confirmation-gated scan pruning), and Local API privacy on the left with About & Updates, AI Help, and Keyboard Shortcuts on the right.

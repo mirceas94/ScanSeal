@@ -14,7 +14,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import List, Optional
 
-DEFAULT_DB = Path.home() / ".security-agent" / "history.db"
+DEFAULT_DB = Path.home() / ".scanseal" / "history.db"
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS scans (

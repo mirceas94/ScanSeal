@@ -99,7 +99,7 @@ class SecurityAgentOrchestrator:
         self.source_path = self.config.source_path
         self.output_dir = output_dir or Path(__file__).parent.parent / "output"
         self.output_dir.mkdir(parents=True, exist_ok=True)
-        self.history_db = history_db  # None = ~/.security-agent/history.db
+        self.history_db = history_db  # None = ~/.scanseal/history.db
         self.scan_id = None           # row id of the current scan in the history DB
         
         self.scanners = {

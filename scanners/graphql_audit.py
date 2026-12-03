@@ -30,7 +30,7 @@ from scanners.data_types import Finding, Severity
 from scanners.events import tool_status
 
 _TIMEOUT = 10
-_USER_AGENT = "SecurityAgent-GraphQLAudit/1.0"
+_USER_AGENT = "ScanSeal-GraphQLAudit/1.0"
 _IDE_MARKERS = ("graphiql", "graphql playground", "apollo sandbox", "altair graphql", "graphql-playground")
 _TRACE_MARKERS = ("stacktrace", "traceback (most recent call last)", "at object.<anonymous>", "exception\":", "file \"/")
 

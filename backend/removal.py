@@ -1,12 +1,12 @@
 """
-Removes the packages the Security Agent uninstaller cannot remove without admin rights (plan 10.11).
+Removes the packages the ScanSeal uninstaller cannot remove without admin rights (plan 10.11).
 
 winget runs an MSI uninstall as `msiexec /x <code> /quiet` without asking for admin rights, and a quiet MSI cannot ask
 for them itself, so Node.js, Java and Temurin failed from the (non-admin) uninstaller. Nmap and ZAP register no quiet
 uninstall command, so winget opened their own windows; Git's quiet command is /SILENT, which still shows progress. packaging/installer.iss therefore starts, once and elevated (one
 Windows permission prompt):
 
-    SecurityAgent.exe --remove-packages <result file> <id> <id> ...
+    ScanSeal.exe --remove-packages <result file> <id> <id> ...
 
 Only ids in WINGET or DIRECT are acted on, in the order given; any other id is reported as skipped. The command line
 comes from installed-tools.txt, which the user can write, so nothing from it is ever run: only these fixed commands and

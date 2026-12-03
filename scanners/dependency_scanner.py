@@ -198,7 +198,7 @@ class DependencyScanner:
             # whatever the file names (code execution). The price: only requirements pinned with == are audited.
             # --cache-dir: by default pip-audit fills pip's own cache (%LOCALAPPDATA%\pip\cache), which stayed behind after
             # uninstall (VM run 7); here it lives in the app's data folder, which "remove my data" deletes.
-            cache = os.path.join(os.path.expanduser("~"), ".security-agent", "pip-audit-cache")
+            cache = os.path.join(os.path.expanduser("~"), ".scanseal", "pip-audit-cache")
             result = await self._run_command([pip_audit, '-r', req, '--no-deps', '--disable-pip', '--cache-dir', cache, '-f', 'json'])  # exit 1 when vulns found
             if result.returncode not in (0, 1):
                 tool_status(ctx, "pip-audit", "failed", 0, (result.stderr or f"exit code {result.returncode}").strip())

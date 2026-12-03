@@ -24,7 +24,7 @@ from urllib.parse import urljoin, urlsplit
 
 from backend import tls
 
-DB = Path.home() / ".security-agent" / "enrich.db"
+DB = Path.home() / ".scanseal" / "enrich.db"
 EPSS_URL = "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 MAX_DOWNLOAD = 20 * 1024 * 1024     # compressed; the real EPSS file is about 3 MB
@@ -56,7 +56,7 @@ class _SameHost(urllib.request.HTTPRedirectHandler):
 def fetch(url: str) -> bytes:
     if url not in (EPSS_URL, KEV_URL):
         raise ValueError("refused")
-    req = urllib.request.Request(url, headers={"User-Agent": "security-agent"})
+    req = urllib.request.Request(url, headers={"User-Agent": "scanseal"})
     opener = urllib.request.build_opener(_SameHost, urllib.request.HTTPSHandler(context=tls.context()))
     with opener.open(req, timeout=30) as r:      # noqa: S310 (fixed urls above)
         data = r.read(MAX_DOWNLOAD + 1)

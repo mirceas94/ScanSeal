@@ -58,10 +58,10 @@ export function Rail({ collapsed = false, onToggle }: { collapsed?: boolean; onT
           "flex items-center justify-center gap-2.5 px-2 pb-5 pt-0.5 font-bold tracking-[-0.015em] text-nav-ink-active",
           !collapsed && "lg:justify-start",
         )}
-        title={`Security Agent v${APP_VERSION}`}
+        title={`ScanSeal v${APP_VERSION}`}
       >
         <Logo />
-        {!collapsed && <span className="hidden truncate text-[15px] lg:inline">Security Agent</span>}
+        {!collapsed && <span className="hidden truncate text-[15px] lg:inline">ScanSeal</span>}
       </div>
 
       <div className="flex flex-col gap-1">

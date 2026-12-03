@@ -1,7 +1,7 @@
-; Security Agent installer (plan 8.3). Build with packaging\build.bat, or by hand:
+; ScanSeal installer (plan 8.3). Build with packaging\build.bat, or by hand:
 ;   python packaging\gen_installer_components.py
 ;   ISCC packaging\installer.iss
-; Output: dist\SecurityAgent-Setup.exe
+; Output: dist\ScanSeal-Setup.exe
 ; Per-user install (no admin needed for the app itself). The optional scanners come from winget / pip, chosen on the
 ; Components page; some of them need administrator rights (Nmap, ZAP, Java), asked for once (see below).
 ; Java 17 or newer is a prerequisite: always checked after the app is copied, installed (Java 21) only when missing.
@@ -11,7 +11,7 @@
 ; One Windows permission prompt, at the start, for the machine-wide installs (WebView2, Java, Git, Node.js, Nmap, ZAP):
 ; they run together in one elevated cmd (elevate_code.pas). A second one only when ZAP's Java did not come and Java 21
 ; is still needed. Uninstalling those tools still asks once per package.
-; Silent install: SecurityAgent-Setup.exe /VERYSILENT /COMPONENTS="app,grp_dependency,grp_dependency\tool_trivy" (a tool needs its group listed too)
+; Silent install: ScanSeal-Setup.exe /VERYSILENT /COMPONENTS="app,grp_dependency,grp_dependency\tool_trivy" (a tool needs its group listed too)
 
 #ifndef AppVersion
   #define AppVersion "0.3.0"
@@ -19,16 +19,16 @@
 
 [Setup]
 AppId={{B7C2E4A1-5D3F-4E8A-9C61-2F0A7D9B3E45}
-AppName=Security Agent
+AppName=ScanSeal
 AppVersion={#AppVersion}
-AppPublisher=Security Agent
-DefaultDirName={autopf}\SecurityAgent
-DefaultGroupName=Security Agent
+AppPublisher=ScanSeal
+DefaultDirName={autopf}\ScanSeal
+DefaultGroupName=ScanSeal
 PrivilegesRequired=lowest
 ; timestamped log in %TEMP%\Setup Log ... .txt: shows where the install minutes go (plan 10.15)
 SetupLogging=yes
 OutputDir=..\dist
-OutputBaseFilename=SecurityAgent-Setup
+OutputBaseFilename=ScanSeal-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -37,7 +37,7 @@ SetupIconFile=icon.ico
 WizardImageFile=wizard_side_164.bmp,wizard_side_246.bmp,wizard_side_328.bmp
 WizardSmallImageFile=wizard_small_55.bmp,wizard_small_83.bmp,wizard_small_110.bmp
 WizardImageStretch=no
-UninstallDisplayIcon={app}\SecurityAgent.exe
+UninstallDisplayIcon={app}\ScanSeal.exe
 DisableProgramGroupPage=yes
 ArchitecturesInstallIn64BitMode=x64compatible
 
@@ -53,22 +53,22 @@ Name: "custom"; Description: "Choose what to install"; Flags: iscustom
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 
 [Files]
-Source: "..\dist\SecurityAgent\*"; DestDir: "{app}"; Components: app; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "bin\*,pytools\*"
+Source: "..\dist\ScanSeal\*"; DestDir: "{app}"; Components: app; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "bin\*,pytools\*"
 ; bin and pytools hold tools installed on the build PC (plan 10.7, 10.10): users install their own from the app
 Source: "..\LICENSE"; DestDir: "{app}"; Components: app; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Components: app; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Security Agent"; Filename: "{app}\SecurityAgent.exe"
-Name: "{autodesktop}\Security Agent"; Filename: "{app}\SecurityAgent.exe"; Tasks: desktopicon
+Name: "{autoprograms}\ScanSeal"; Filename: "{app}\ScanSeal.exe"
+Name: "{autodesktop}\ScanSeal"; Filename: "{app}\ScanSeal.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\SecurityAgent.exe"; Description: "Start Security Agent"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\ScanSeal.exe"; Description: "Start ScanSeal"; Flags: nowait postinstall skipifsilent
 
 [Messages]
-WelcomeLabel1=Welcome to Security Agent
-WelcomeLabel2=This installs Security Agent on your computer.%n%nIt scans your own web apps, source code and servers for security problems. Everything runs on this computer: nothing is uploaded.%n%nOn the next pages you choose which scanners to add. Close other programs before you continue.
-FinishedHeadingLabel=Security Agent is ready
+WelcomeLabel1=Welcome to ScanSeal
+WelcomeLabel2=This installs ScanSeal on your computer.%n%nIt scans your own web apps, source code and servers for security problems. Everything runs on this computer: nothing is uploaded.%n%nOn the next pages you choose which scanners to add. Close other programs before you continue.
+FinishedHeadingLabel=ScanSeal is ready
 ; the default says "all of its components", which contradicts the checklist page (plan 10.12)
 ConfirmUninstall=Remove %1 and the items you ticked?
 
@@ -343,7 +343,7 @@ begin
     Failed := Failed + '- winget (Windows Package Manager) was not found, so nothing that comes from winget could be installed' + #13#10 +
               '  (WebView2, Java, Python, Git and the scanners, unless they were already there).' + #13#10 +
               '  Install "App Installer" from the Microsoft Store (https://apps.microsoft.com/detail/9nblggh4nns1), then open' + #13#10 +
-              '  Security Agent and use the Setup screen.' + #13#10;
+              '  ScanSeal and use the Setup screen.' + #13#10;
     Log('FAILED winget not found');
   end;
 end;
@@ -352,7 +352,7 @@ end;
 // not through cmd, so the path needs no quoting tricks.
 function AppCheck(const Flag: String): Boolean;
 begin
-  Result := ExecRc(ExpandConstant('{app}\SecurityAgent.exe'), Flag) = 0;
+  Result := ExecRc(ExpandConstant('{app}\ScanSeal.exe'), Flag) = 0;
 end;
 
 // The app's own check (tools/registry.find_java): any Java 17 or newer, on PATH or in the usual JDK folders.
@@ -454,7 +454,7 @@ begin
   if JavaFound or (rc = -2) then   // second check: also proves the app finds the new JDK although this process has the old PATH
     Exit;
   if rc = 0 then
-    Failed := Failed + '- Java 21: installed, but Security Agent cannot find it. Restart the computer, then open the Tools screen.' + #13#10
+    Failed := Failed + '- Java 21: installed, but ScanSeal cannot find it. Restart the computer, then open the Tools screen.' + #13#10
   else
     Failed := Failed + '- Java 21 (needed by ZAP): code ' + IntToStr(rc) + #13#10 + '  Install it by hand: ' + JAVA_INSTALL + #13#10;
   Log('FAILED Java code ' + IntToStr(rc));
@@ -556,7 +556,7 @@ begin
   if rc = -2 then
     Exit;   // winget is missing: reported once by EnsureWinget
   if rc = 0 then
-    Failed := Failed + '- Python: installed, but Security Agent cannot find it. Restart the computer, then open the Tools screen.' + #13#10
+    Failed := Failed + '- Python: installed, but ScanSeal cannot find it. Restart the computer, then open the Tools screen.' + #13#10
   else
     Failed := Failed + '- Python (needed by the pip tools): code ' + IntToStr(rc) + #13#10 + '  Install it by hand: ' + PY_INSTALL + #13#10;
   Log('FAILED Python code ' + IntToStr(rc));
@@ -571,7 +571,7 @@ var
 begin
   if not WizardSilent then
     WizardForm.StatusLabel.Caption := 'Downloading the Trivy and Grype vulnerability databases (this can take a few minutes)...';
-  rc := ExecRc(ExpandConstant('{app}\SecurityAgent.exe'), '--refresh-databases');
+  rc := ExecRc(ExpandConstant('{app}\ScanSeal.exe'), '--refresh-databases');
   if rc = 0 then
     Log('Vulnerability databases are up to date.')
   else
@@ -704,7 +704,7 @@ end;
 procedure CurPageChanged(CurPageID: Integer);
 begin
   if (CurPageID = wpFinished) and (Failed <> '') then
-    MsgBox('Security Agent is installed, but these tools could not be installed:' + #13#10#13#10 + Failed,
+    MsgBox('ScanSeal is installed, but these tools could not be installed:' + #13#10#13#10 + Failed,
            mbInformation, MB_OK);
 end;
 
@@ -753,10 +753,10 @@ var
   Script: String;
   rc: Integer;
 begin
-  rc := RunCmd('taskkill /IM SecurityAgent.exe /T /F >nul 2>&1');
+  rc := RunCmd('taskkill /IM ScanSeal.exe /T /F >nul 2>&1');
   Script := ExpandConstant('{tmp}\sa-stop-zap.ps1');
   SaveStringToFile(Script,
-    'Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "java.exe" -and $_.CommandLine -like "*\.security-agent\zap*" } | ' +
+    'Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "java.exe" -and $_.CommandLine -like "*\.scanseal\zap*" } | ' +
     'ForEach-Object { Stop-Process -Id $_.ProcessId -Force }', False);
   rc := ExecRc('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '"');
 end;
@@ -825,7 +825,7 @@ begin
   end
   else if Title = 'OWASP ZAP' then
   begin
-    // both appeared on a clean VM with only ZAP and Security Agent installed; they are caches and are made again on demand
+    // both appeared on a clean VM with only ZAP and ScanSeal installed; they are caches and are made again on demand
     DelTree(Local + '\org.graalvm.polyglot', True, True, True);
     DelTree(Home + '\.cache\selenium', True, True, True);
     RemoveDir(Home + '\.cache');
@@ -1022,7 +1022,7 @@ begin
   Log('Removing as administrator:' + AdminIds);
   // Not started and waited for in one call: that would freeze the window. The helper writes the result file when it is
   // done (written under another name and renamed, so a half-written file is never read).
-  if ShellExec('runas', ExpandConstant('{app}\SecurityAgent.exe'), '--remove-packages "' + ResultFile + '"' + AdminIds,
+  if ShellExec('runas', ExpandConstant('{app}\ScanSeal.exe'), '--remove-packages "' + ResultFile + '"' + AdminIds,
                '', SW_HIDE, ewNoWait, Err) then
   begin
     if not WaitForFile(ResultFile, 1800) then
@@ -1069,7 +1069,7 @@ function DataDir: String;
 begin
   Result := '';
   if ExpandConstant('{%USERPROFILE}') <> '' then
-    Result := ExpandConstant('{%USERPROFILE}') + '\.security-agent';
+    Result := ExpandConstant('{%USERPROFILE}') + '\.scanseal';
 end;
 
 procedure CollectUninstallItems;
@@ -1185,7 +1185,7 @@ var
 begin
   Form := CreateCustomForm(ScaleX(520), ScaleY(600), False, False);   // VM run 4: the list scrolled with space left below it
   try
-    Form.Caption := 'Uninstall Security Agent';
+    Form.Caption := 'Uninstall ScanSeal';
 
     Intro := TNewStaticText.Create(Form);
     Intro.Parent := Form;
@@ -1194,7 +1194,7 @@ begin
     Intro.Width := Form.ClientWidth - ScaleX(24);
     Intro.WordWrap := True;
     Intro.Caption := 'The app is always removed. Choose what else goes with it. ' +
-                     'Scanners that were on this computer before Security Agent are not listed and stay.';
+                     'Scanners that were on this computer before ScanSeal are not listed and stay.';
 
     UList := TNewCheckListBox.Create(Form);
     UList.Parent := Form;
@@ -1208,7 +1208,7 @@ begin
       if UItems[i].Comp = 'tool' then
       begin
         if not Group then
-          UList.AddGroup('Scanners Security Agent installed', '', 0, nil);
+          UList.AddGroup('Scanners ScanSeal installed', '', 0, nil);
         Group := True;
         UBoxIdx[i] := UList.AddCheckBox(UItems[i].Title, '', 1, True, True, False, True, nil);
       end;
@@ -1331,11 +1331,11 @@ begin
 end;
 
 // API keys for AI help sit in the user's Windows Credential Manager (plan 7.2a), not in the data folder. A secret is not
-// history, so they always go (plan 10.14); the app removes only its own SecurityAgent/ai/* entries.
+// history, so they always go (plan 10.14); the app removes only its own ScanSeal/ai/* entries.
 procedure RemoveAiKeys;
 begin
-  if FileExists(ExpandConstant('{app}\SecurityAgent.exe')) then
-    Log('AI keys removed, exit code ' + IntToStr(ExecRc(ExpandConstant('{app}\SecurityAgent.exe'), '--remove-ai-keys')));
+  if FileExists(ExpandConstant('{app}\ScanSeal.exe')) then
+    Log('AI keys removed, exit code ' + IntToStr(ExecRc(ExpandConstant('{app}\ScanSeal.exe'), '--remove-ai-keys')));
 end;
 
 // The scan history, reports and ZAP's folder live in the user's profile, not in the app folder: kept unless asked.

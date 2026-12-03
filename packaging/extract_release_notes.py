@@ -26,9 +26,9 @@ def main() -> int:
     footer = (
         "\n\n---\n\n"
         "## Install & Verify (Windows 10 / 11)\n\n"
-        "Download **`SecurityAgent-Setup.exe`** below. Verify its SHA-256 checksum in PowerShell:\n\n"
+        "Download **`ScanSeal-Setup.exe`** below. Verify its SHA-256 checksum in PowerShell:\n\n"
         "```powershell\n"
-        "Get-FileHash .\\SecurityAgent-Setup.exe -Algorithm SHA256\n"
+        "Get-FileHash .\\ScanSeal-Setup.exe -Algorithm SHA256\n"
         "Get-Content .\\SHA256SUMS.txt\n"
         "```\n"
     )

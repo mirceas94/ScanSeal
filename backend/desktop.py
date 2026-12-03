@@ -1,5 +1,5 @@
 """
-Security Agent desktop window: python -m backend.desktop
+ScanSeal desktop window: python -m backend.desktop
 
 Starts the local API on a free loopback port, serves the built UI from it, and shows that in a pywebview window.
 The token reaches the page through a one-time launch nonce (backend/ui_files.py), never in a URL.
@@ -23,8 +23,8 @@ import uvicorn
 # In a PyInstaller build the bundled files sit under sys._MEIPASS with the same relative layout as the repo.
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 DEFAULT_DIST = ROOT / "ui" / "dist"
-STORAGE_DIR = Path.home() / ".security-agent" / "webview"
-OUTPUT_DIR = Path.home() / ".security-agent" / "output"   # writable wherever the app is installed (the history DB lives beside it)
+STORAGE_DIR = Path.home() / ".scanseal" / "webview"
+OUTPUT_DIR = Path.home() / ".scanseal" / "output"   # writable wherever the app is installed (the history DB lives beside it)
 MAX_SAVE = 64 * 1024 * 1024     # a report is a few MB at most; refuse anything absurd
 
 
@@ -151,12 +151,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 2
 
     if not webview2_present():
-        msg = ("Security Agent needs the Microsoft Edge WebView2 Runtime, which is not installed.\n\n"
-               f"Install it from:\n{WEBVIEW2_URL}\n\nthen start Security Agent again.")
+        msg = ("ScanSeal needs the Microsoft Edge WebView2 Runtime, which is not installed.\n\n"
+               f"Install it from:\n{WEBVIEW2_URL}\n\nthen start ScanSeal again.")
         print(msg)
         try:   # a windowed build has no console, so say it in a dialog
             import ctypes
-            ctypes.windll.user32.MessageBoxW(0, msg, "Security Agent", 0x10)
+            ctypes.windll.user32.MessageBoxW(0, msg, "ScanSeal", 0x10)
         except Exception:
             pass
         return 3
@@ -183,7 +183,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     bridge = Bridge()
     webview.settings["ALLOW_DOWNLOADS"] = True      # fallback for any plain download link; reports use the bridge
-    bridge._window = webview.create_window("Security Agent", f"http://127.0.0.1:{port}/?launch={nonce}", js_api=bridge,
+    bridge._window = webview.create_window("ScanSeal", f"http://127.0.0.1:{port}/?launch={nonce}", js_api=bridge,
                                           width=1280, height=820, min_size=(420, 560))
     # keep localStorage (theme, last target) between launches; the token lives only in sessionStorage
     webview.start(debug=a.debug, private_mode=False, storage_path=str(STORAGE_DIR))

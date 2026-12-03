@@ -194,7 +194,7 @@ class ZAPClient:
                 return False
             port = _free_port()     # e.g. the user's own app on 8080, or a ZAP this app did not start
         key = ZAP_API_KEY or secrets.token_urlsafe(24)
-        home = os.path.join(os.path.expanduser("~"), ".security-agent", "zap")
+        home = os.path.join(os.path.expanduser("~"), ".scanseal", "zap")
         os.makedirs(home, exist_ok=True)  # ZAP won't create missing parents
         cmd = [java_exe, "-jar", os.path.join(ZAP_BIN_PATH, sorted(jars)[-1]),
                "-daemon", "-port", str(port), "-host", "127.0.0.1",
@@ -303,7 +303,7 @@ class ZAPAuthError(Exception):
     """The authenticated scan could not be set up or the login did not work."""
 
 
-_AUTH_NAME = "security-agent"     # ZAP context, user and replacer rule created for an authenticated scan
+_AUTH_NAME = "scanseal"     # ZAP context, user and replacer rule created for an authenticated scan
 
 
 def default_logged_out(login_url: str) -> str:

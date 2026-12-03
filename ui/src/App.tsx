@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils"
 /** Where the app opens: the setup screen when a default scan tool is missing (and the user has not skipped it), else New scan. */
 function Home() {
   const { tools, error } = useTools()
-  if (!tools && !error) return <Page title="Security Agent" lead="Checking which scanners are installed." />
+  if (!tools && !error) return <Page title="ScanSeal" lead="Checking which scanners are installed." />
   return <Navigate to={tools && needsSetup(tools) ? "/setup" : "/new"} replace />
 }
 

@@ -17,7 +17,7 @@ Developers and small teams scanning their own web apps and source code before a 
 
 ## Product Purpose
 
-Security Agent runs real open-source security tools against a web target and/or a source folder, merges what they find into one deduplicated list, and tells the user what to fix. Success: a developer goes from "is my app OK?" to a short, ordered fix list without learning each tool.
+ScanSeal runs real open-source security tools against a web target and/or a source folder, merges what they find into one deduplicated list, and tells the user what to fix. Success: a developer goes from "is my app OK?" to a short, ordered fix list without learning each tool.
 
 ## Positioning
 

@@ -1,18 +1,18 @@
 <p align="center">
-  <img src="docs/assets/poster.svg" alt="Security Agent — Midnight Blueprint local Windows security workbench. 30 open-source scanners, one prioritized fix list, nothing leaves your machine." width="100%">
+  <img src="docs/assets/poster.svg" alt="ScanSeal — Midnight Blueprint local Windows security workbench. 30 open-source scanners, one prioritized fix list, nothing leaves your machine." width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/mirceas94/Security-Agent/releases/latest">
+  <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
     <img src="https://img.shields.io/badge/Version-v0.3.0-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.0">
   </a>
-  <a href="https://github.com/mirceas94/Security-Agent/releases/latest">
+  <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
     <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0f172a?style=flat-square&logo=windows&logoColor=38bdf8&labelColor=0b1220" alt="Windows 10 / 11">
   </a>
   <img src="https://img.shields.io/badge/Scanners-30%20Open--Source-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="30 Open-Source Scanners">
   <img src="https://img.shields.io/badge/Runtime-100%25%20Local%20(127.0.0.1)-0f172a?style=flat-square&color=34d399&labelColor=0b1220" alt="100% Local">
-  <a href="https://github.com/mirceas94/Security-Agent/actions/workflows/ci.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/mirceas94/Security-Agent/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0b1220" alt="CI Status">
+  <a href="https://github.com/mirceas94/ScanSeal/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/mirceas94/ScanSeal/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0b1220" alt="CI Status">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-0f172a?style=flat-square&color=60a5fa&labelColor=0b1220" alt="MIT License">
@@ -36,15 +36,15 @@
 ---
 
 > [!CAUTION]
-> **Authorized targets only.** Use Security Agent strictly on applications, repositories, and networks you own or have written permission to test. Port scans and active web scans send attack traffic and can be illegal against systems you do not control. See [Safety, Consent & Privacy](#safety-consent--privacy).
+> **Authorized targets only.** Use ScanSeal strictly on applications, repositories, and networks you own or have written permission to test. Port scans and active web scans send attack traffic and can be illegal against systems you do not control. See [Safety, Consent & Privacy](#safety-consent--privacy).
 
 ---
 
-## Why Security Agent
+## Why ScanSeal
 
 Developers and small teams shouldn't need to stitch together 30 CLI flags, JSON schemas, and SARIF parsers just to answer **"is this release safe to ship, and what do I fix first?"**
 
-| Capability | How Security Agent handles it |
+| Capability | How ScanSeal handles it |
 |---|---|
 | **One deduplicated fix queue** | Overlapping alerts from ZAP, Semgrep, Trivy, Grype, Nuclei, Gitleaks, and more collapse into a single finding showing every agreeing scanner. |
 | **Release-gate verdict** | Every scan resolves to **`READY`**, **`NOT READY`**, or **`INCOMPLETE`** — a missing, failed, or timed-out scanner never masquerades as "0 findings". |
@@ -87,13 +87,13 @@ flowchart LR
 
 ## Workbench Screens
 
-Security Agent uses the **Midnight Blueprint** design system — a dark-first indigo-slate engineering workbench with a paired **Alabaster Blueprint** light mode ([DESIGN.md](DESIGN.md), [PRODUCT.md](PRODUCT.md)) and a **collapsible desktop navigation rail** (`Expanded` / `Collapsed`, saved locally with live scan progress indicator and app version footer).
+ScanSeal uses the **Midnight Blueprint** design system — a dark-first indigo-slate engineering workbench with a paired **Alabaster Blueprint** light mode ([DESIGN.md](DESIGN.md), [PRODUCT.md](PRODUCT.md)) and a **collapsible desktop navigation rail** (`Expanded` / `Collapsed`, saved locally with live scan progress indicator and app version footer).
 
 | Screen | What it delivers |
 |---|---|
 | **New Scan** | Balanced two-column setup: Web URL + `Local folder` / `GitHub repo` code switch, interactive Profile cards, live active/passive summary, per-scanner toggles, and optional OpenAPI / GraphQL / authenticated-scan settings. |
 | **Live Scan** | Single-viewport live monitor with pinned overall progress bar, real-time proportional severity strip, scrollable **Stages** timeline on the left, and tabbed **Findings** / **Engine log** on the right. Cancel cleanly at any point. |
-| **Results** | Locked-viewport **split-pane triage workbench**: pinned Release Gate header (`READY` / `NOT READY` / `INCOMPLETE`), `Export ▾` menu, Dual Telemetry Strip (clickable severity filters + proportional bar beside individual Scanner Coverage pills), numbered Priority Spine (`01`, `02`…) with `↑`/`↓` and `J`/`K` keyboard stepping, and a docked side-by-side **Finding Inspector** (`How to fix`, `Copy AI fix prompt`, `Explain with AI`, raw evidence reveal, and audit-trailed suppression). |
+| **Results** | Locked-viewport **split-pane triage workbench**: pinned **Inspection Seal** Release Gate verdict (`READY` / `NOT READY` / `INCOMPLETE`), `Export ▾` menu, Dual Telemetry Strip (clickable severity filters + proportional bar beside individual Scanner Coverage pills), numbered Priority Spine (`01`, `02`…) with `↑`/`↓` and `J`/`K` keyboard stepping, and a docked side-by-side **Finding Inspector** (`How to fix`, `Copy AI fix prompt`, `Explain with AI`, raw evidence reveal, and audit-trailed suppression). |
 | **History & Compare** | Compact scannable archive table with inline severity bars, SARIF file import (e.g., from CodeQL), and a **split-pane Compare workbench** with a 4-stat Delta Strip (`+New`, `-Fixed/Gone`, `Changed`, `Same`) and docked inspector. |
 | **Tools** | Tabbed **Scanners** and **Databases & feeds** inventory with balanced category columns, one-click install/update/remove (in the packaged desktop app), version update checks, and Trivy/Grype/EPSS/CISA KEV data management. |
 | **Set Up** | Guided first-run onboarding that detects missing tools and installs selected scanners sequentially with SHA-256 verification and isolated Python virtual environments. |
@@ -113,18 +113,18 @@ Security Agent uses the **Midnight Blueprint** design system — a dark-first in
 
 ### Option 1 — Windows Installer (Recommended)
 
-Download **`SecurityAgent-Setup.exe`** from the [latest release](https://github.com/mirceas94/Security-Agent/releases/latest) (Windows 10 / 11).
+Download **`ScanSeal-Setup.exe`** from the [latest release](https://github.com/mirceas94/ScanSeal/releases/latest) (Windows 10 / 11).
 
-- **Per-user install** — no administrator rights required for Security Agent itself.
+- **Per-user install** — no administrator rights required for ScanSeal itself.
 - **Modular scanner selection** — choose *App and all scanners*, *App only*, or pick individual tools.
 - **Prerequisite management** — installs missing runtimes only when needed (ZAP bundles Temurin 17; Python 3.13, Git, Node.js, and WebView2 checked cleanly with a single elevation prompt for machine-wide packages).
 - **Zero Python conflicts** — every pip-based scanner runs in its own isolated virtual environment under `<app>\pytools\<tool>`.
-- **Clean uninstaller** — tracks and removes only what Security Agent installed; pre-existing tools on your machine are never touched.
+- **Clean uninstaller** — tracks and removes only what ScanSeal installed; pre-existing tools on your machine are never touched.
 
 Silent unattended install:
 
 ```powershell
-SecurityAgent-Setup.exe /VERYSILENT /COMPONENTS="app,grp_dependency,grp_dependency\tool_trivy"
+ScanSeal-Setup.exe /VERYSILENT /COMPONENTS="app,grp_dependency,grp_dependency\tool_trivy"
 ```
 
 > Scanners are **never bundled** inside the repository or installer due to differing open-source licenses — they are fetched directly from their official publishers with pinned SHA-256 verification for standalone binaries.
@@ -161,7 +161,7 @@ To inspect detected local scanners from the CLI:
 python -m tools.registry
 ```
 
-> **Note on running from source:** One-click in-app **Install** and **Remove** buttons for pip and downloaded scanners are enabled in the packaged desktop executable (`SecurityAgent.exe`), which owns `<app>\pytools\` and `<app>\bin\`. Build it locally with `packaging\build.bat`.
+> **Note on running from source:** One-click in-app **Install** and **Remove** buttons for pip and downloaded scanners are enabled in the packaged desktop executable (`ScanSeal.exe`), which owns `<app>\pytools\` and `<app>\bin\`. Build it locally with `packaging\build.bat`.
 
 ---
 
@@ -227,7 +227,7 @@ Tools marked **Active** send attack payloads and require the consent gate (disab
 - **winget** installs use exact package IDs with pre-accepted agreements.
 - **pip** tools install into per-tool virtual environments (`<app>\pytools\<tool>`) so they can be cleanly updated or removed.
 - **Pinned downloads** (Nuclei, httpx, TruffleHog, Dalfox, Katana, OSV-Scanner) fetch a fixed release URL verified against a hardcoded **SHA-256** digest and size cap. Any mismatch is deleted immediately.
-- Every install previews the exact command before running, never runs during a scan, and **Remove** only appears for copies installed by Security Agent.
+- Every install previews the exact command before running, never runs during a scan, and **Remove** only appears for copies installed by ScanSeal.
 
 ---
 
@@ -245,7 +245,7 @@ Tools marked **Active** send attack payloads and require the consent gate (disab
 
 ### Network & Privacy Ledger
 
-Security Agent collects **zero telemetry**. External network traffic occurs strictly on user-initiated actions:
+ScanSeal collects **zero telemetry**. External network traffic occurs strictly on user-initiated actions:
 
 | Action | Destination | Data Sent |
 |---|---|---|
@@ -295,7 +295,7 @@ npm --prefix ui audit --omit=dev --audit-level=high
 **Automated CI & Releases:**
 - **CI** ([ci.yml](.github/workflows/ci.yml)) runs Ruff + `pytest`, UI checks + `npm audit`, `gitleaks` secret scanning across commit history, `pip-audit`, and `zizmor` workflow auditing on every push, PR, and weekly schedule.
 - **CodeQL** ([codeql.yml](.github/workflows/codeql.yml)) runs `security-extended` SAST for Python and JavaScript/TypeScript.
-- **Windows Release** ([release.yml](.github/workflows/release.yml)) triggers on `v*` tags (or manual dispatch) to verify version parity, compile `SecurityAgent-Setup.exe` + `SHA256SUMS.txt`, and publish them to GitHub Releases.
+- **Windows Release** ([release.yml](.github/workflows/release.yml)) triggers on `v*` tags (or manual dispatch) to verify version parity, compile `ScanSeal-Setup.exe` + `SHA256SUMS.txt`, and publish them to GitHub Releases.
 
 **Build the packaged Windows executable & installer** (requires Python 3.11+, Node.js 20+, and optional [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 
@@ -303,15 +303,15 @@ npm --prefix ui audit --omit=dev --audit-level=high
 packaging\build.bat
 ```
 
-Outputs `dist\SecurityAgent\SecurityAgent.exe` and (when Inno Setup 6 is present) `dist\SecurityAgent-Setup.exe`.
+Outputs `dist\ScanSeal\ScanSeal.exe` and (when Inno Setup 6 is present) `dist\ScanSeal-Setup.exe`.
 
 <details>
 <summary><strong>Where files are stored on Windows</strong></summary>
 
 | Artifact | Location |
 |---|---|
-| Scan history database & reports | `%USERPROFILE%\.security-agent` (`history.db`) |
-| Temporary GitHub clones | `%USERPROFILE%\.security-agent\repos` (deleted after scan & swept on startup) |
+| Scan history database & reports | `%USERPROFILE%\.scanseal` (`history.db`) |
+| Temporary GitHub clones | `%USERPROFILE%\.scanseal\repos` (deleted after scan & swept on startup) |
 | Installed application | User-selected install directory (per-user) |
 | Isolated pip tools | `<app>\pytools\<tool>` |
 | SHA-256 downloaded binaries | `<app>\bin\<tool>` |
@@ -338,7 +338,7 @@ Keep `ui/public/favicon.svg` synced with `packaging/icon-small.svg`. Full color 
 
 - **Windows only** for now (Windows 10 / 11).
 - The standalone installer is not code-signed, so Windows SmartScreen may show a warning on first run.
-- No automatic background self-updater — use **Settings → Check for app updates** (or visit [Releases](https://github.com/mirceas94/Security-Agent/releases/latest)) to download newer installers.
+- No automatic background self-updater — use **Settings → Check for app updates** (or visit [Releases](https://github.com/mirceas94/ScanSeal/releases/latest)) to download newer installers.
 - Automated security scanners surface known classes of issues; a `READY` verdict is not a formal guarantee of security.
 
 ---

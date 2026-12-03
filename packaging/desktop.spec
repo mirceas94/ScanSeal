@@ -1,8 +1,8 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Security Agent desktop build (plan 5.1). From the repo root:
+# ScanSeal desktop build (plan 5.1). From the repo root:
 #   npm --prefix ui run build
 #   python -m PyInstaller packaging/desktop.spec --noconfirm
-# Output: dist/SecurityAgent/SecurityAgent.exe (a folder build: starts faster, and the data files stay readable).
+# Output: dist/ScanSeal/ScanSeal.exe (a folder build: starts faster, and the data files stay readable).
 # The external scanners (ZAP, Semgrep, Nmap...) are NOT bundled; the Tools screen detects them and shows install commands.
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
@@ -31,9 +31,9 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz, a.scripts, [],
     exclude_binaries=True,
-    name="SecurityAgent",
+    name="ScanSeal",
     icon="icon.ico",        # packaging/icon.ico, made by make_icon.py from icon.svg
     console=False,          # a window app; set True to see the log while debugging a build
     upx=False,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="SecurityAgent", upx=False)
+coll = COLLECT(exe, a.binaries, a.datas, name="ScanSeal", upx=False)

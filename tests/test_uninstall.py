@@ -68,9 +68,9 @@ try:
     # --- refused: unknown, winget, not installed by the app (a copy of the user's own is never ours), scan, install
     assert post("not-a-tool").status_code == 404
     r = post("trivy")
-    assert r.status_code == 409 and "installed Security Agent" in r.json()["detail"], r.text      # a dev run keeps no list of what it installed
+    assert r.status_code == 409 and "installed ScanSeal" in r.json()["detail"], r.text      # a dev run keeps no list of what it installed
     r = post("katana")                      # a download tool with no folder under {app}\bin: the user's own copy, or none
-    assert r.status_code == 409 and "not installed by Security Agent" in r.json()["detail"], r.text
+    assert r.status_code == 409 and "not installed by ScanSeal" in r.json()["detail"], r.text
     state["scan"] = True
     assert post("nuclei").status_code == 409 and (APP / "bin" / "nuclei" / "nuclei.exe").is_file(), "refused during a scan"
     state["scan"], state["install"] = False, True

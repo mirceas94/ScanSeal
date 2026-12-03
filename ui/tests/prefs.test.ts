@@ -57,7 +57,7 @@ test("buildDiagnostics includes version and scanner count without secrets", () =
     installedTools: 14,
     totalTools: 18,
   })
-  assert.match(out, /Security Agent v0\.3\.0/)
+  assert.match(out, /ScanSeal v0\.3\.0/)
   assert.match(out, /Packaged desktop/)
   assert.match(out, /Windows 11/)
   assert.match(out, /14 of 18 installed/)

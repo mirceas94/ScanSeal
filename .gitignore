@@ -51,6 +51,7 @@ packaging/components_code.pas
 *.crt
 
 # Local data, logs and temporary files
+.scanseal/
 .security-agent/
 *.db
 *.sqlite

@@ -1,4 +1,4 @@
-# Security Agent - Semgrep rules (valid Semgrep rule syntax)
+# ScanSeal - Semgrep rules (valid Semgrep rule syntax)
 rules:
   - id: sqli-python-string-format
     pattern-either:

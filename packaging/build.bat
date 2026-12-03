@@ -1,5 +1,5 @@
 @echo off
-REM Builds the desktop app in .venv-build: dist\SecurityAgent\SecurityAgent.exe (run from anywhere)
+REM Builds the desktop app in .venv-build: dist\ScanSeal\ScanSeal.exe (run from anywhere)
 cd /d "%~dp0.."
 call npm --prefix ui install || exit /b 1
 call npm --prefix ui run build || exit /b 1
@@ -16,4 +16,4 @@ if not defined ISCC goto noinno
 "%ISCC%" packaging\installer.iss || exit /b %errorlevel%
 exit /b 0
 :noinno
-echo Inno Setup 6 not found: dist\SecurityAgent is built, the installer was skipped.
+echo Inno Setup 6 not found: dist\ScanSeal is built, the installer was skipped.

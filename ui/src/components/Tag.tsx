@@ -1,3 +1,4 @@
+import { ShieldAlert, ShieldCheck, ShieldX, type LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
@@ -24,18 +25,19 @@ export function Tag({ tone = "plain", className, children }: { tone?: keyof type
   )
 }
 
-const STAMP_INK = {
-  danger: { wrap: "text-danger-ink", dot: "bg-danger-ink" },
-  safe: { wrap: "text-safe-ink", dot: "bg-safe-ink" },
-  plain: { wrap: "text-caution-ink", dot: "bg-caution-ink" },
-} as const
+const STAMP_INK: Record<"danger" | "safe" | "plain", { wrap: string; icon: LucideIcon }> = {
+  danger: { wrap: "text-danger-ink", icon: ShieldX },
+  safe: { wrap: "text-safe-ink", icon: ShieldCheck },
+  plain: { wrap: "text-caution-ink", icon: ShieldAlert },
+}
 
-/** Crisp release-gate verdict pill (NOT READY, READY, INCOMPLETE, IN PROGRESS, FIXED). */
+/** Crisp double-ruled Inspection Seal verdict stamp (NOT READY, READY, INCOMPLETE, IN PROGRESS, FIXED). */
 export function Stamp({ tone, small = false, children }: { tone: keyof typeof STAMP_INK; small?: boolean; children: ReactNode }) {
   const s = STAMP_INK[tone]
+  const Icon = s.icon
   return (
     <span className={cn("stamp", small && "stamp-sm", s.wrap)}>
-      <span className={cn("size-2 shrink-0 rounded-full", s.dot)} aria-hidden="true" />
+      <Icon className={cn("shrink-0", small ? "size-3.5" : "size-4")} aria-hidden="true" />
       {children}
     </span>
   )

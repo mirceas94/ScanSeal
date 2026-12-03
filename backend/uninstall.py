@@ -149,11 +149,11 @@ class Remover:
         spec = BY_NAME[name]
         kind, leaf = ("bin", name) if name in DOWNLOADS else ("pytools", spec.pip)
         if not binpath.APP_DIR:
-            raise RemoveError(409, f"{spec.title} was not installed by Security Agent, so it is not removed here.")
+            raise RemoveError(409, f"{spec.title} was not installed by ScanSeal, so it is not removed here.")
         root = os.path.join(binpath.APP_DIR, kind)
         folder = os.path.join(root, leaf)
         if not os.path.lexists(folder):
-            raise RemoveError(409, f"{spec.title} was not installed by Security Agent (no copy in {folder}). "
+            raise RemoveError(409, f"{spec.title} was not installed by ScanSeal (no copy in {folder}). "
                                    "A copy you installed yourself is left alone.")
         if _link(folder) or not os.path.isdir(folder) or not _inside(folder, root) or os.path.realpath(folder) == os.path.realpath(root):
             raise RemoveError(409, f"{folder} is not a plain folder inside the app folder. Nothing was deleted.")
@@ -164,9 +164,9 @@ class Remover:
         spec = BY_NAME[name]
         listed = _listed(self._manifest)
         if self._manifest is None:
-            raise RemoveError(409, f"{spec.title} can be removed only from the installed Security Agent, which keeps a list of what it installed.")
+            raise RemoveError(409, f"{spec.title} can be removed only from the installed ScanSeal, which keeps a list of what it installed.")
         if spec.winget not in listed:
-            raise RemoveError(409, f"Security Agent did not install {spec.title} (it is not in its list), so it is not removed here. "
+            raise RemoveError(409, f"ScanSeal did not install {spec.title} (it is not in its list), so it is not removed here. "
                                    "Remove it in Windows Settings > Apps if you want it gone.")
         users = [BY_NAME[d].title for d in DEPENDENTS.get(spec.winget, ()) if d != name and self._installed(d)]
         if users:
@@ -193,7 +193,7 @@ class Remover:
             pkgs, notes = self._packages(name)
             return {"tool": name, "folder": "", "packages": [{"id": i, "title": t} for i, t in pkgs],
                     "elevated": any(i in ELEVATED for i, _ in pkgs), "notes": notes, "data": data}
-        raise RemoveError(409, f"{spec.title} was not installed by Security Agent, so it is not removed here.")
+        raise RemoveError(409, f"{spec.title} was not installed by ScanSeal, so it is not removed here.")
 
     def can_remove(self, name: str) -> bool:
         """For the Remove button on a winget tool: the manifest lists it and nothing else needs it."""

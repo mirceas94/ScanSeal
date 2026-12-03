@@ -26,4 +26,4 @@ Only the latest release. Download the newest installer from the Releases page.
 
 ## Using the app safely
 
-Security Agent runs active tests against web apps and servers. Only scan systems you own or have written permission to test. Scanning someone else's system without permission can be illegal. The app asks you to confirm authorization before an active scan, and everything it does runs on your computer: no scan data is uploaded.
+ScanSeal runs active tests against web apps and servers. Only scan systems you own or have written permission to test. Scanning someone else's system without permission can be illegal. The app asks you to confirm authorization before an active scan, and everything it does runs on your computer: no scan data is uploaded.

@@ -1,5 +1,5 @@
 name: Request a scanner / tool
-description: Suggest an open-source security scanner to integrate into Security Agent
+description: Suggest an open-source security scanner to integrate into ScanSeal
 title: "[Scanner]: "
 labels: ["enhancement", "scanner"]
 body:
@@ -27,7 +27,7 @@ body:
     id: install-method
     attributes:
       label: Windows install method
-      description: Security Agent never bundles external scanners — tools must be installable cleanly on Windows.
+      description: ScanSeal never bundles external scanners — tools must be installable cleanly on Windows.
       options:
         - winget package
         - Python / pip (isolated venv)
