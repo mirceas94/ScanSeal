@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-03
+
+### Changed
+- **Smarter tiered scan profile defaults** — separated **Quick** (13 fast passive scanners), **Standard** (21 balanced release-gate scanners: adds Nmap, WAFW00F, Checkov, TruffleHog, Grype, ZAP active, Katana, Nuclei & flat `ffuf`), and **Deep** (23 exhaustive scanners: adds recursive `feroxbuster` & deep `Dalfox` XSS fuzzing) so Quick stays fast and Standard no longer duplicates recursive brute-forcing (`feroxbuster` on top of `ffuf`).
+- Counted all 30 tools (including SBOM exporter Syft) in the Tools screen **Scanners & tools** tab badge (`30/30`).
+- Automated release notes (`packaging/extract_release_notes.py`) now include the **Good to know** section (SmartScreen notice, unbundled scanners, authorized-targets warning, and license/README links).
+
+### Security
+- Resolved all 21 GitHub CodeQL code scanning alerts (0 open): replaced `<script>` regex with stdlib `HTMLParser` in `backend/ui_files.py`, hardened static file path checks with `os.path.realpath` prefix validation, enforced canonical registry names at installer/uninstaller allowlist boundaries, and scoped CodeQL via `.github/codeql/codeql-config.yml`.
+
 ## [0.3.2] - 2026-12-03
 
 ### Added
@@ -99,7 +109,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial Windows desktop release (originally named Security Agent, now ScanSeal): local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React + Vite UI inside `pywebview`, four-phase scan orchestrator, explicit active-scan consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/CycloneDX SBOM exports, and Inno Setup 6 Windows installer.
 
-[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/mirceas94/ScanSeal/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/mirceas94/ScanSeal/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/mirceas94/ScanSeal/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/mirceas94/ScanSeal/compare/v0.2.3...v0.3.0

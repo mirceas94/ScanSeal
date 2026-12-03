@@ -14,6 +14,7 @@ from tools.adapters.crawl import url_file
 @register
 class DalfoxAdapter(ToolAdapter):
     name = "dalfox"
+    min_profile = "deep"     # specialized deep XSS fuzzer on top of ZAP active XSS + Nuclei XSS templates
     ok_codes = (0, 1)        # exit 1 = vulnerabilities found
 
     @property

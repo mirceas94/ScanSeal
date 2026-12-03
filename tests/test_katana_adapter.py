@@ -42,7 +42,7 @@ assert ADAPTERS["katana"] is KatanaAdapter and BY_NAME["katana"].active and BY_N
 assert DOWNLOADS["katana"].member == "katana.exe" and DOWNLOADS["katana"].url.endswith(".zip")
 cmd = KatanaAdapter(ScanConfig()).build_cmd("katana", T, "")
 assert cmd[cmd.index("-fs") + 1] == "fqdn" and "-ct" in cmd and "-d" in cmd and "-rl" in cmd and "-jsonl" in cmd, cmd
-order = [a.name for a in adapters_for("dast", ScanConfig())]
+order = [a.name for a in adapters_for("dast", ScanConfig(profile="deep"))]
 assert order.index("katana") < order.index("dalfox"), "katana runs before the tools that use its URLs"
 
 # --- off-host, wrong scheme, duplicates and fragments are dropped; the scope list can allow a second host

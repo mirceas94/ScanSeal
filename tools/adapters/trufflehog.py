@@ -19,6 +19,7 @@ def mask(secret: str) -> str:
 @register
 class TrufflehogAdapter(ToolAdapter):
     name = "trufflehog"
+    min_profile = "standard"  # second secret engine complementing fast Gitleaks in Quick
     timeout = 900
 
     def build_cmd(self, exe, target, workdir):

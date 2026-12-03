@@ -59,6 +59,7 @@ class ToolAdapter:
     cwd: Optional[str] = None            # working dir for the process (set in build_cmd if the tool needs it)
     env: Optional[dict] = None           # extra environment variables for the process (on top of child_env())
     default_on: bool = True              # False = only runs when switched on in ScanConfig.tools
+    min_profile: str = "quick"           # lowest profile where this adapter runs by default ("quick" | "standard" | "deep")
 
     def __init__(self, config=None, ctx=None):
         self.config = config             # ScanConfig: profile/scope drive tool settings (templates, wordlists, levels)
@@ -88,7 +89,14 @@ class ToolAdapter:
     def enabled(self, config) -> bool:
         if not (config.phase_enabled(self.phase) and config.tool_enabled(self.name)):
             return False
-        return self.default_on or config.tools.get(self.name, False)
+        tools = getattr(config, "tools", None) or {}
+        if self.name in tools:
+            return bool(tools[self.name])
+        if not self.default_on:
+            return False
+        from scanners.scan_config import PROFILE_RANK
+        prof = getattr(config, "profile", "standard")
+        return PROFILE_RANK.get(prof, 1) >= PROFILE_RANK.get(self.min_profile, 0)
 
     # --- run ----------------------------------------------------------------
     async def run(self, target: str) -> List[Finding]:

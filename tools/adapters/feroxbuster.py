@@ -11,6 +11,7 @@ from tools.adapters.discovery import HIT_CODES, WORDLIST, DiscoveryAdapter
 @register
 class FeroxbusterAdapter(DiscoveryAdapter):
     name = "feroxbuster"
+    min_profile = "deep"     # recursive discovery on same wordlist as ffuf: Standard runs flat ffuf, Deep adds recursive feroxbuster
 
     def build_cmd(self, exe, target, workdir):
         self._out = os.path.join(workdir, "ferox.jsonl")

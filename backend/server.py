@@ -172,13 +172,12 @@ def _open_folder(path: Path) -> None:
 
 def _default_on(name: str, switchable: bool, profile: str, settings: dict) -> bool:
     """Does a tool run in this profile when the user changes nothing? Mirrors the orchestrator: ZAP always runs
-    (its depth follows the profile), Nmap follows the profile, adapters follow ScanConfig.tool_enabled + opt-in."""
-    from tools.adapters import ADAPTERS
+    (its depth follows the profile), Nmap follows the profile, adapters follow ScanConfig.tool_enabled (tier + opt-in)."""
     if not switchable or name == "zap":
         return True
     if name == "nmap":
         return bool(settings["nmap"])
-    return ScanConfig(profile=profile).tool_enabled(name) and ADAPTERS[name].default_on
+    return ScanConfig(profile=profile).tool_enabled(name)
 
 
 def create_app(token: str, history_db=None, output_dir: Optional[Path] = None,

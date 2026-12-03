@@ -25,7 +25,7 @@ Runs locally on Windows: 30 real open-source tools (ZAP, Nuclei, Semgrep, Trivy,
 
 ## Operating Context
 
-- Inputs: a web target URL (http/https) and/or a local source folder or public GitHub repository (each with per-type recent target history dropdowns); a profile (Quick = passive only, Standard, Deep — configurable default in Settings); optional toggles for installed scanners and default Trivy license notes; optional OpenAPI spec, GraphQL endpoint, and authenticated-scan settings (header token or login form).
+- Inputs: a web target URL (http/https) and/or a local source folder or public GitHub repository (each with per-type recent target history dropdowns); a tiered profile (Quick = 13 fast passive scanners, Standard = 21 balanced release-gate scanners, Deep = 23 exhaustive scanners including recursive discovery & deep XSS — configurable default in Settings); optional toggles for installed scanners and default Trivy license notes; optional OpenAPI spec, GraphQL endpoint, and authenticated-scan settings (header token or login form).
 - Active probing of a non-loopback host requires the user to confirm they own it or may test it; SQLMap is explicit opt-in only.
 - Scans take from about 1 minute (Quick) to an hour (Deep) and stream progress per phase and per tool; they can be cancelled.
 - Each tool reports a status: ok, missing, failed, timeout, skipped. A missing tool must never look like "0 findings".

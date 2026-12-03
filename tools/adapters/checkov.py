@@ -17,6 +17,7 @@ _MEDIUM = re.compile(r"public|encrypt|unrestricted|0\.0\.0\.0|privileged|root|se
 @register
 class CheckovAdapter(ToolAdapter):
     name = "checkov"
+    min_profile = "standard"  # heavy Python IaC startup: keep Quick snappy, run in Standard & Deep
     ok_codes = (0, 1)        # exit 1 = failed checks
     timeout = 600
 

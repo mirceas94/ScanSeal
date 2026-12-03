@@ -11,14 +11,15 @@ from typing import Dict, List
 
 PHASES = ("network", "sast", "dependency", "dast")
 
-# profile -> tool settings. Quick avoids active attacks and slow scans.
+# profile -> tool settings. Quick stays fast & passive; Standard is the balanced release gate; Deep adds exhaustive/recursive tools.
+PROFILE_RANK: Dict[str, int] = {"quick": 0, "standard": 1, "deep": 2}
 PROFILES: Dict[str, dict] = {
     "quick":    {"zap_depth": "shallow", "zap_timeout": 300,  "nmap": False, "zap_ajax_minutes": 0,
-                 "label": "Quick - headers, static analysis, dependencies, passive web scan (~1-3 min)"},
+                 "label": "Quick - fast passive check: headers, TLS, DNS, Semgrep, Gitleaks, Trivy & passive ZAP (~1-3 min)"},
     "standard": {"zap_depth": "medium",  "zap_timeout": 900,  "nmap": True,  "zap_ajax_minutes": 3,
-                 "label": "Standard - adds port scan, ZAP AJAX spider and active scan (~5-20 min)"},
+                 "label": "Standard - release gate: adds Nmap, WAF check, Checkov, TruffleHog, Grype, ZAP active, Katana, Nuclei & ffuf (~5-15 min)"},
     "deep":     {"zap_depth": "deep",    "zap_timeout": 3600, "nmap": True,  "zap_ajax_minutes": 10,
-                 "label": "Deep - longer AJAX spider and active scan, up to 1 hour"},
+                 "label": "Deep - exhaustive audit: adds recursive feroxbuster, deep Dalfox XSS fuzzing & extended ZAP/Nuclei (~20-60 min)"},
 }
 
 
@@ -89,11 +90,20 @@ class ScanConfig:
             raise ValueError(f"Tool(s) cannot be switched on/off yet: {', '.join(sorted(fixed))}")
 
     def tool_enabled(self, name: str) -> bool:
-        """Explicit toggle wins; otherwise active (attack) tools are off in the passive Quick profile."""
+        """Explicit toggle wins; otherwise check profile tier (active tools off in Quick; adapter default_on & min_profile honoured)."""
+        from tools.adapters import ADAPTERS
         from tools.registry import BY_NAME
         if name in self.tools:
             return self.tools[name]
-        return not (BY_NAME[name].active and self.profile == "quick")
+        if BY_NAME[name].active and self.profile == "quick":
+            return False
+        ad = ADAPTERS.get(name)
+        if ad is not None:
+            if not ad.default_on:
+                return False
+            if PROFILE_RANK[self.profile] < PROFILE_RANK.get(ad.min_profile, 0):
+                return False
+        return True
 
     @property
     def settings(self) -> dict:

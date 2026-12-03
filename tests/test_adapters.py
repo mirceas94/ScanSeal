@@ -135,6 +135,16 @@ def test_config_and_gate():
     assert ScanConfig(profile="standard").tool_enabled("nuclei")
     assert ScanConfig(profile="quick").tool_enabled("bandit")
     assert not ScanConfig(tools={"bandit": False}).tool_enabled("bandit")
+    # Tiered profile defaults: heavy/second-engine passive tools start at Standard; recursive/deep XSS start at Deep
+    for n in ("checkov", "trufflehog", "grype"):
+        assert not ScanConfig(profile="quick").tool_enabled(n)
+        assert ScanConfig(profile="standard").tool_enabled(n)
+        assert ScanConfig(profile="quick", tools={n: True}).tool_enabled(n)
+    for n in ("feroxbuster", "dalfox"):
+        assert not ScanConfig(profile="quick").tool_enabled(n)
+        assert not ScanConfig(profile="standard").tool_enabled(n)
+        assert ScanConfig(profile="deep").tool_enabled(n)
+        assert ScanConfig(profile="standard", tools={n: True}).tool_enabled(n)
     try:  # attack tool switched on in Quick against a remote host needs consent
         check_scan_allowed(ScanConfig(target_url="http://example.com", profile="quick", tools={"nuclei": True}))
         raise AssertionError("gate bypassed")

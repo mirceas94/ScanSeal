@@ -32,7 +32,7 @@ body:
       label: App diagnostics
       description: Open **Settings → About & updates → Copy diagnostics** and paste the output below (no tokens or scan data are included).
       placeholder: |
-        ScanSeal v0.3.2
+        ScanSeal v0.3.3
         Runtime: Packaged desktop
         OS: Windows 11
         Python: 3.11.9

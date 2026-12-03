@@ -242,14 +242,18 @@ assert c.get(f"/api/history/{a}", headers=AUTH).status_code == 404
 # --- tools ------------------------------------------------------------------------------------------------
 import tools.registry as reg
 reg.health_check = lambda tier=None: [{"name": n, "wired": w, "installed": False, "tier": tier or "any"}
-                                       for n, w in (("trivy", True), ("sqlmap", True), ("nuclei", True), ("zap", True), ("syft", False))]
+                                       for n, w in (("trivy", True), ("sqlmap", True), ("nuclei", True), ("zap", True),
+                                                    ("grype", True), ("dalfox", True), ("feroxbuster", True), ("syft", False))]
 rows = {r["name"]: r for r in c.get("/api/tools?tier=core", headers=AUTH).json()}
 assert rows["trivy"]["tier"] == "core" and rows["trivy"]["in_scan"] and not rows["trivy"]["switchable"]   # built in: always on
 assert rows["sqlmap"]["switchable"] and rows["sqlmap"]["opt_in"]                                         # explicit opt-in
 assert rows["nuclei"]["switchable"] and not rows["nuclei"]["opt_in"] and rows["zap"]["switchable"]
 assert not rows["syft"]["in_scan"] and not rows["syft"]["switchable"]
 assert rows["zap"]["defaults"] == {"quick": True, "standard": True, "deep": True}                         # ZAP runs everywhere
-assert rows["nuclei"]["defaults"] == {"quick": False, "standard": True, "deep": True}                    # active tools: not in Quick
+assert rows["nuclei"]["defaults"] == {"quick": False, "standard": True, "deep": True}                    # active tools: Standard+
+assert rows["grype"]["defaults"] == {"quick": False, "standard": True, "deep": True}                     # second-engine passive: Standard+
+assert rows["dalfox"]["defaults"] == {"quick": False, "standard": False, "deep": True}                   # deep-only XSS fuzzer
+assert rows["feroxbuster"]["defaults"] == {"quick": False, "standard": False, "deep": True}              # deep-only recursive discovery
 assert rows["sqlmap"]["defaults"] == {"quick": False, "standard": False, "deep": False}                  # opt-in
 assert rows["trivy"]["defaults"]["quick"] is True
 

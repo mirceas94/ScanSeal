@@ -18,6 +18,7 @@ def _cvss(vuln, related):
 @register
 class GrypeAdapter(ToolAdapter):
     name = "grype"
+    min_profile = "standard"  # second CVE engine complementing fast Trivy + pip-audit + npm audit in Quick
     timeout = 900            # first run downloads the vulnerability database
 
     def build_cmd(self, exe, target, workdir):

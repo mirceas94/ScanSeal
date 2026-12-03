@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
-    <img src="https://img.shields.io/badge/Version-v0.3.2-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.2">
+    <img src="https://img.shields.io/badge/Version-v0.3.3-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.3">
   </a>
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
     <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0f172a?style=flat-square&logo=windows&logoColor=38bdf8&labelColor=0b1220" alt="Windows 10 / 11">
@@ -77,11 +77,13 @@ flowchart LR
 
 ### Scan Profiles
 
-| Profile | Network Port Scan | Web Active Probing | Consent Gate | Typical Runtime |
-|---|---|---|---|---|
-| **Quick** | Off | Passive only (spider + passive checks; all active tools off) | Not required | 1 – 3 min |
-| **Standard** | On | Spider, AJAX spider (3 min), passive + active scan | Required | 5 – 20 min |
-| **Deep** | On | Extended AJAX spider (10 min) + thorough active scan | Required | Up to 1 hour |
+| Profile | Default Tools Included | Consent Gate | Typical Runtime |
+|---|---|---|---|
+| **Quick** | **13 fast passive scanners:** headers, `httpx`, `sslyze`, `checkdmarc`, `Semgrep`, `Gitleaks`, `Bandit`, `Hadolint`, `ShellCheck`, `zizmor`, `Trivy`, `pip-audit`, `npm audit`, passive `ZAP` + built-in GraphQL audit | Not required | 1 – 3 min |
+| **Standard** | **21 balanced release-gate scanners:** everything in Quick **+** `Nmap`, `WAFW00F`, `Checkov`, `TruffleHog`, `Grype`, `ZAP` active + 3 min AJAX spider, `Katana`, `Nuclei`, and `ffuf` | Required | 5 – 15 min |
+| **Deep** | **23 exhaustive scanners:** everything in Standard **+** recursive `feroxbuster`, deep `Dalfox` XSS fuzzing, and extended `ZAP` (10 min AJAX) / `Nuclei` / `Katana` depth | Required | 20 – 60 min |
+
+*Explicit opt-in only (off in all profiles until checked): `SQLMap`, `Schemathesis`, `OSV-Scanner`, `GuardDog`, `SkillSpector`, and `MCP Scanner`. Every default can be overridden per run on **New scan**.*
 
 ---
 
