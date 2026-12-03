@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-03
+
 ### Fixed
 - The window forgot its theme, default scan profile and recent targets on every launch: it used a new local port each time and the browser storage belongs to the port. It now reuses the last port when it is free.
 - `packaging/build.bat` no longer deletes the tools installed into `dist\ScanSeal` (`bin`, `pytools`, `installed-tools.txt`): it sets them aside while PyInstaller rebuilds the folder and puts them back at the end. The installer still ships without them.
@@ -144,7 +146,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial Windows desktop release (originally named Security Agent, now ScanSeal): local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React + Vite UI inside `pywebview`, four-phase scan orchestrator, explicit active-scan consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/CycloneDX SBOM exports, and Inno Setup 6 Windows installer.
 
-[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.5...HEAD
+[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.6...HEAD
+[0.3.6]: https://github.com/mirceas94/ScanSeal/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/mirceas94/ScanSeal/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/mirceas94/ScanSeal/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/mirceas94/ScanSeal/compare/v0.3.2...v0.3.3
