@@ -23,8 +23,10 @@ htmlcov/
 .tox/
 .nox/
 
-# Node
+# Node / UI build caches
 node_modules/
+ui/.vite/
+*.tsbuildinfo
 
 # Build output (the installer and the exe are published as release assets, not committed)
 *.exe
@@ -44,6 +46,9 @@ packaging/components_code.pas
 !.env.example
 *.pem
 *.key
+*.pfx
+*.p12
+*.crt
 
 # Local data, logs and temporary files
 .security-agent/
@@ -61,7 +66,11 @@ output/
 scan-results/
 quick-scan/
 report_*.html
+security-report-*
 zap_test_results_*.json
+*.sarif
+*.cdx.json
+sarif-results/
 
 # Editors and OS
 .vscode/
@@ -76,5 +85,7 @@ nul
 
 # AI assistant and design-tool working files (not part of the project)
 .claude/
+.cursor/
+.windsurf/
 .impeccable/
 graphify-out/
