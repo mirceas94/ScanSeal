@@ -107,7 +107,7 @@ It runs entirely on your Windows PC. There is no account, no cloud service, and 
 4. Pick a **profile**. Start with **Quick**: it is fast and only looks, it never attacks. ([Compare profiles](#choose-a-scan-profile))
 5. Click **Start scan**.
 
-The **Live scan** screen shows each stage and each tool with its own progress bar. You can keep working in other windows. When the scan ends, ScanSeal shows a Windows notification and flashes its taskbar button.
+The **Live scan** screen shows each stage and each tool with its own progress bar. You can keep working in other windows. When the scan ends, ScanSeal shows a Windows notification and flashes its taskbar button. You can turn this off in **Settings → Scan defaults**.
 
 ### 3. Read the result
 
@@ -233,7 +233,7 @@ You can give a URL **and** a folder in the same scan, for example your local dev
 | **Live scan** | Watch a running scan: overall progress, each stage and tool with its own progress bar, findings as they arrive, and the engine log. Cancel at any time. |
 | **Scans** | All past scans. Open one to see the verdict, the fix list, and the details of each finding. **Export** a report, or switch to **Compare** to see what changed since an earlier scan. You can also import SARIF files from other tools, such as GitHub CodeQL. |
 | **Tools** | See which scanners are installed; install, update or remove them; refresh the vulnerability databases (Trivy, Grype, EPSS, CISA KEV). |
-| **Settings** | Theme (dark, light, or system), default scan profile, storage and clean-up of old scans, update check, optional AI help, keyboard shortcuts. |
+| **Settings** | Theme (dark, light, or system), default scan profile, scan-finished notification on or off, storage and clean-up of old scans, update check, optional AI help, keyboard shortcuts. |
 
 The first time you start ScanSeal, **Set up** checks which scanners are missing and installs the ones you choose.
 
@@ -413,6 +413,8 @@ Open the scan, click **Inspect** next to **Scanner coverage**, and read the reas
 
 Antivirus software sometimes blocks security tools, because they contain attack test data. If an install fails with `Errno 22`, or a tool vanishes after installing, open **Windows Security → Protection history**, allow the item, and install again.
 
+If the installer ends with "these tools could not be installed", each tool is listed with a command to install it by hand. You can also install it later from the **Tools** screen. The setup log (`%TEMP%\Setup Log *.txt`) shows the error for each failed tool.
+
 ### The window is blank or does not open
 
 ScanSeal needs the **Microsoft Edge WebView2 Runtime**. The installer adds it, and the app tells you if it is missing. You can also install it from [Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
@@ -423,7 +425,7 @@ ZAP needs **Java 17 or newer**. The installer adds Java when it is missing. If y
 
 ### No notification when a scan finishes
 
-Notifications appear only in the installed app, and only when the ScanSeal window is not in front. Check that **Notify me when a scan finishes** is ticked in ScanSeal's **Settings → Scan defaults**, and that notifications for ScanSeal are on in **Windows Settings → System → Notifications**. The taskbar button flashes either way.
+Notifications appear only in the installed app, and only when the ScanSeal window is not in front. Check that **Notify me when a scan finishes** is ticked in ScanSeal's **Settings → Scan defaults**, and that notifications for ScanSeal are on in **Windows Settings → System → Notifications**. With the setting on, the taskbar button flashes even when Windows notifications are off.
 
 ### Still stuck?
 
