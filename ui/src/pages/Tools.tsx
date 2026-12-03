@@ -383,8 +383,8 @@ export default function Tools() {
     )
 
   const missing = tools.filter((t) => t.in_scan && !t.installed).length
-  const installedCount = tools.filter((t) => t.in_scan && t.installed).length
-  const scanTotal = tools.filter((t) => t.in_scan).length
+  const installedCount = tools.filter((t) => t.installed).length
+  const totalTools = tools.length
   const installable = tools.filter((t) => !t.installed && target(t) !== "")
   const chosen = installable.filter((t) => picked.has(target(t)))
   const nameOf = (x: string) => tools.find((t) => target(t) === x || t.name === x)?.title || x
@@ -436,9 +436,9 @@ export default function Tools() {
               )}
             >
               <Wrench className="size-3.5" aria-hidden="true" />
-              Scanners
+              Scanners &amp; tools
               <span className="font-mono text-[11px] tabular-nums opacity-85">
-                {installedCount}/{scanTotal}
+                {installedCount}/{totalTools}
               </span>
             </button>
             <button
