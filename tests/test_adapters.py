@@ -67,6 +67,15 @@ def test_ok_and_progress():
     assert prog[0].pct == 50 and prog[-1].pct == 100 and prog[-1].tool_pct == 100 and prog[-1].tool == "bandit"
 
 
+def test_progress_rises_while_running():
+    ev = []
+    a = Fake(); a.script = "import time; time.sleep(3)"
+    with isolated():
+        run(a, events=ev)
+    mid = [e.tool_pct for e in ev if e.type == "progress" and e.tool_pct and 0 < e.tool_pct < 100]
+    assert mid and max(mid) < 90
+
+
 def test_missing_failed_badparse_timeout():
     with isolated():
         _missing_failed_badparse_timeout()
@@ -215,7 +224,7 @@ def test_orchestrator_runs_adapter():
 if __name__ == "__main__":
     real = base.resolve
     try:
-        for t in (test_ok_and_progress, test_missing_failed_badparse_timeout, test_cancel_propagates,
+        for t in (test_ok_and_progress, test_progress_rises_while_running, test_missing_failed_badparse_timeout, test_cancel_propagates,
                   test_cmd_wrapper_injection_refused, test_dependency_finding_merges_with_trivy,
                   test_config_and_gate, test_builtin_toggles_reach_scanners, test_adapter_gets_config,
                   test_orchestrator_runs_adapter):

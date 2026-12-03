@@ -6,6 +6,7 @@ export type DefaultProfile = "quick" | "standard" | "deep"
 export const RAIL_KEY = "sa.rail.collapsed"
 export const PROFILE_KEY = "sa.default.profile"
 export const LICENSES_KEY = "sa.default.licenses"
+export const NOTIFY_KEY = "sa.notify.done"
 const PREFS_EVENT = "sa-prefs"
 
 interface StorageLike {
@@ -75,6 +76,24 @@ export function getDefaultLicenses(storage?: StorageLike): boolean {
 export function setDefaultLicenses(enabled: boolean, storage?: StorageLike): void {
   try {
     getStore(storage)?.setItem(LICENSES_KEY, enabled ? "1" : "0")
+  } catch {
+    /* blocked storage */
+  }
+  notify()
+}
+
+/** On unless turned off: a toast, taskbar flash, and sound when a scan ends while the window is in the background. */
+export function getNotifyDone(storage?: StorageLike): boolean {
+  try {
+    return getStore(storage)?.getItem(NOTIFY_KEY) !== "0"
+  } catch {
+    return true
+  }
+}
+
+export function setNotifyDone(enabled: boolean, storage?: StorageLike): void {
+  try {
+    getStore(storage)?.setItem(NOTIFY_KEY, enabled ? "1" : "0")
   } catch {
     /* blocked storage */
   }

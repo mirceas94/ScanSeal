@@ -5,7 +5,7 @@ declare global {
   interface Window {
     __SA_TOKEN__?: string
     /** Present only inside the desktop window (backend/desktop.py): native dialogs a browser tab does not have. */
-    pywebview?: { api?: { pick_folder?: () => Promise<string | null>; save_file?: (name: string, dataB64: string) => Promise<boolean> } }
+    pywebview?: { api?: { pick_folder?: () => Promise<string | null>; save_file?: (name: string, dataB64: string) => Promise<boolean>; notify_done?: (title?: string, body?: string) => Promise<void> } }
   }
 }
 

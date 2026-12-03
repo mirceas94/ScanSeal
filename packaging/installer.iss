@@ -14,7 +14,7 @@
 ; Silent install: ScanSeal-Setup.exe /VERYSILENT /COMPONENTS="app,grp_dependency,grp_dependency\tool_trivy" (a tool needs its group listed too)
 
 #ifndef AppVersion
-  #define AppVersion "0.3.6"
+  #define AppVersion "0.3.7"
 #endif
 
 [Setup]
@@ -59,8 +59,8 @@ Source: "..\LICENSE"; DestDir: "{app}"; Components: app; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Components: app; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\ScanSeal"; Filename: "{app}\ScanSeal.exe"
-Name: "{autodesktop}\ScanSeal"; Filename: "{app}\ScanSeal.exe"; Tasks: desktopicon
+Name: "{autoprograms}\ScanSeal"; Filename: "{app}\ScanSeal.exe"; AppUserModelID: "ScanSeal.App"
+Name: "{autodesktop}\ScanSeal"; Filename: "{app}\ScanSeal.exe"; Tasks: desktopicon; AppUserModelID: "ScanSeal.App"
 
 [Run]
 Filename: "{app}\ScanSeal.exe"; Description: "Start ScanSeal"; Flags: nowait postinstall skipifsilent
@@ -580,18 +580,31 @@ end;
 
 // Each pip tool gets its own venv in {app}\pytools\<id> (plan 10.7): its dependencies cannot clash with another tool's
 // or the user's packages, and uninstalling deletes the folder with all of them. A half-made venv is removed.
+// pip walks every PATH folder; under Setup a user-made junction on PATH (e.g. %USERPROFILE%\.lmstudioin) fails with
+// WinError 448 "untrusted mount point" and the whole install with it. pip needs no PATH, so it gets only Windows' own.
+const
+  PIP_PATH = 'set "PATH=%SystemRoot%\System32;%SystemRoot%"&& ';
+
 function InstallPipTool(const Py, Pkg: String): Integer;
 var
-  Venv: String;
+  Venv, OutLog: String;
+  Said: AnsiString;
 begin
   Venv := ExpandConstant('{app}\pytools\') + Pkg;
-  Result := ExecRc(Py, '-m venv --clear "' + Venv + '"');   // --clear: a venv whose Python was uninstalled is made anew
+  OutLog := ExpandConstant('{tmp}\pip-') + Pkg + '.log';   // the error text goes in the setup log: an exit code alone says nothing
+  Result := RunCmd('"' + Py + '" -m venv --clear --without-pip "' + Venv + '" > "' + OutLog + '" 2>&1');   // --clear: a venv whose Python was uninstalled is made anew
+  if Result = 0 then   // pip separately: inside venv a failing ensurepip shows only its exit code, here its own error
+    Result := RunCmd(PIP_PATH + '"' + Venv + '\Scripts\python.exe" -m ensurepip --default-pip > "' + OutLog + '" 2>&1');
   if Result = 0 then
     // no cache: it stayed in %LOCALAPPDATA%\pip after uninstall. The variable too, because VM run 5 still wrote a cache file
     // during sslyze's install despite the flag (a build step that runs its own pip does not get the flag, but gets the variable).
-    Result := RunCmd('set PIP_NO_CACHE_DIR=1&& "' + Venv + '\Scripts\python.exe" -m pip install --disable-pip-version-check --no-cache-dir ' + Pkg);
+    Result := RunCmd(PIP_PATH + 'set PIP_NO_CACHE_DIR=1&& "' + Venv + '\Scripts\python.exe" -m pip install --disable-pip-version-check --no-cache-dir ' + Pkg + ' > "' + OutLog + '" 2>&1');
   if Result <> 0 then
+  begin
+    if LoadStringFromFile(OutLog, Said) then
+      Log(Pkg + ' output: ' + Copy(String(Said), 1, 2000));
     DelTree(Venv, True, True, True);
+  end;
 end;
 
 // Finds the missing machine-wide packages first and installs them all in one elevated run, so Windows asks once, at the
@@ -704,8 +717,8 @@ end;
 procedure CurPageChanged(CurPageID: Integer);
 begin
   if (CurPageID = wpFinished) and (Failed <> '') then
-    MsgBox('ScanSeal is installed, but these tools could not be installed:' + #13#10#13#10 + Failed,
-           mbInformation, MB_OK);
+    SuppressibleMsgBox('ScanSeal is installed, but these tools could not be installed:' + #13#10#13#10 + Failed,
+                       mbInformation, MB_OK, IDOK);   // suppressible: /SUPPRESSMSGBOXES installs stay unattended
 end;
 
 // ---- Uninstall (plan 8.4) ------------------------------------------------------------------------------------

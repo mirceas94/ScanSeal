@@ -1,18 +1,18 @@
 <p align="center">
-  <img src="docs/assets/poster.svg" alt="ScanSeal — Midnight Blueprint local Windows security workbench. 30 open-source scanners, one prioritized fix list, nothing leaves your machine." width="100%">
+  <img src="docs/assets/poster.svg" alt="ScanSeal: a local Windows security workbench. 30 open-source scanners, one prioritized fix list, nothing leaves your machine." width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
-    <img src="https://img.shields.io/badge/Version-v0.3.6-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.6">
+    <img src="https://img.shields.io/badge/Version-v0.3.7-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.7">
   </a>
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
     <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0f172a?style=flat-square&logo=windows&logoColor=38bdf8&labelColor=0b1220" alt="Windows 10 / 11">
   </a>
-  <img src="https://img.shields.io/badge/Scanners-30%20Open--Source-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="30 Open-Source Scanners">
-  <img src="https://img.shields.io/badge/Runtime-100%25%20Local%20(127.0.0.1)-0f172a?style=flat-square&color=34d399&labelColor=0b1220" alt="100% Local">
+  <img src="https://img.shields.io/badge/Scanners-30%20Open--Source-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="30 open-source scanners">
+  <img src="https://img.shields.io/badge/Runtime-100%25%20Local%20(127.0.0.1)-0f172a?style=flat-square&color=34d399&labelColor=0b1220" alt="100% local">
   <a href="https://github.com/mirceas94/ScanSeal/actions/workflows/ci.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/mirceas94/ScanSeal/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0b1220" alt="CI Status">
+    <img src="https://img.shields.io/github/actions/workflow/status/mirceas94/ScanSeal/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0b1220" alt="CI status">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-0f172a?style=flat-square&color=60a5fa&labelColor=0b1220" alt="MIT License">
@@ -20,338 +20,593 @@
 </p>
 
 <h3 align="center">
-  Run 30 real open-source security scanners from one local Windows desktop workbench.<br>
-  Deduplicated findings, honest coverage, and a prioritized fix list — with zero cloud, zero accounts, and zero telemetry.
+  Check your website and code for security problems before you release them.<br>
+  30 trusted open-source scanners, one clear fix list, and nothing ever leaves your computer.
 </h3>
 
 <p align="center">
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#workbench-screens">Screens</a> ·
-  <a href="#scan-engine--phases">4-Phase Engine</a> ·
-  <a href="#scanner-inventory-30-tools">30 Tools</a> ·
-  <a href="#safety-consent--privacy">Safety &amp; Privacy</a> ·
-  <a href="#architecture--development">Development</a>
+  <a href="#get-started-in-5-minutes">Get started</a> ·
+  <a href="#understand-your-results">Read results</a> ·
+  <a href="#choose-a-scan-profile">Profiles</a> ·
+  <a href="#all-30-scanners">Scanners</a> ·
+  <a href="#safety-and-privacy">Safety &amp; privacy</a> ·
+  <a href="#troubleshooting">Troubleshooting</a> ·
+  <a href="#for-developers">Developers</a>
 </p>
 
 ---
 
 > [!CAUTION]
-> **Authorized targets only.** Use ScanSeal strictly on applications, repositories, and networks you own or have written permission to test. Port scans and active web scans send attack traffic and can be illegal against systems you do not control. See [Safety, Consent & Privacy](#safety-consent--privacy).
+> **Scan only what you own or have written permission to test.** Some scans send attack-like traffic. Running them against someone else's website or server can be illegal. ScanSeal asks you to confirm this before any such scan. See [Safety and privacy](#safety-and-privacy).
 
 ---
 
-## Why ScanSeal
+## Contents
 
-Developers and small teams shouldn't need to stitch together 30 CLI flags, JSON schemas, and SARIF parsers just to answer **"is this release safe to ship, and what do I fix first?"**
+| | Section | You will learn |
+|---|---|---|
+| **Start here** | [What ScanSeal does](#what-scanseal-does) | What you get from a scan |
+| | [Get started in 5 minutes](#get-started-in-5-minutes) | Install, run your first scan, read the result |
+| **Use ScanSeal** | [Understand your results](#understand-your-results) | Verdicts, severity, fix order, suppressing a finding |
+| | [Choose a scan profile](#choose-a-scan-profile) | Quick, Standard or Deep, and which tools each runs |
+| | [What gets checked](#what-gets-checked) | The four scan stages and what each looks for |
+| | [The screens](#the-screens) | Every screen, keyboard shortcuts, optional AI help |
+| **Scanners and trust** | [All 30 scanners](#all-30-scanners) | Every tool, what it checks, how it is installed |
+| | [Safety and privacy](#safety-and-privacy) | The safety rules, and everything that leaves your PC |
+| **Automate and get help** | [Command line and CI](#run-scans-from-the-command-line-or-ci) | Scans in scripts and pipelines, exit codes |
+| | [Troubleshooting](#troubleshooting) | Fixes for the most common problems |
+| | [Update, uninstall, your data](#update-uninstall-and-where-your-data-lives) | Updating, removing, and where files are kept |
+| **Reference** | [For developers](#for-developers) | Run from source, test, build, project layout |
+| | [Glossary](#glossary) | Security terms in plain language |
+| | [License](#license) | ScanSeal's license and the scanners' licenses |
 
-| Capability | How ScanSeal handles it |
+**More:** [Changelog](CHANGELOG.md) · [Security policy](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+---
+
+<a id="what-scanseal-does"></a>
+
+## What ScanSeal does
+
+ScanSeal answers one question: **"Is this release safe to ship, and what should I fix first?"**
+
+You point it at a **website**, a **folder of code**, or a **public GitHub repository**. It runs the right open-source security scanners for you, merges what they find, and gives you:
+
+- **One verdict:** `READY`, `NOT READY`, or `INCOMPLETE`. If a scanner was missing or broke, you are told so. A broken tool never looks like a clean result.
+- **One fix list, sorted by risk.** The same problem reported by three tools shows up once, with all three named. Problems that attackers are known to exploit right now come first.
+- **Plain fix advice** for each finding. You can also copy a ready-made prompt for your AI coding assistant.
+- **Reports** you can share: HTML, PDF, JSON, SARIF (for GitHub code scanning), and a CycloneDX SBOM.
+- **Before/after comparison** of two scans of the same target: what is new, what is fixed, what changed.
+
+It runs entirely on your Windows PC. There is no account, no cloud service, and no telemetry.
+
+---
+
+<a id="get-started-in-5-minutes"></a>
+
+## Get started in 5 minutes
+
+### 1. Install
+
+1. Download **`ScanSeal-Setup.exe`** from the [latest release](https://github.com/mirceas94/ScanSeal/releases/latest).
+2. Run it. If Windows shows *"Windows protected your PC"*, click **More info → Run anyway**. The installer is not code-signed yet ([how to check the file is genuine](#windows-says-the-installer-is-unrecognized)).
+3. On the **Components** page, keep **App and all scanners** unless you know you only need some of them. You can add or remove scanners later from the **Tools** screen.
+4. Windows asks for administrator permission **once**, for the system-wide parts (WebView2, Java, Git, Node.js, Nmap, ZAP), and only if they are missing. ScanSeal itself installs just for your user account.
+
+> [!NOTE]
+> ScanSeal does not ship the scanners inside its installer. It downloads each one from its official publisher. Standalone downloads are checked against a fixed SHA-256 checksum before use.
+
+### 2. Run your first scan
+
+1. Open **ScanSeal** from the Start menu.
+2. Go to **New scan**.
+3. Enter what to scan:
+   - **Web URL**, for example `http://localhost:3000` for an app running on your PC, or
+   - **Local folder** with your source code, or
+   - **GitHub repo**, a public repository URL. It is copied to a temporary folder and deleted after the scan.
+4. Pick a **profile**. Start with **Quick**: it is fast and only looks, it never attacks. ([Compare profiles](#choose-a-scan-profile))
+5. Click **Start scan**.
+
+The **Live scan** screen shows each stage and each tool with its own progress bar. You can keep working in other windows. When the scan ends, ScanSeal shows a Windows notification and flashes its taskbar button.
+
+### 3. Read the result
+
+Open the scan from **Scans**. At the top is the **verdict** (see [the table below](#the-verdict)). Under it is the fix list, highest risk first. Click a finding to see where it is, why it matters, and **How to fix** it.
+
+That's it. Fix the top items, scan again, and use **Compare** to confirm they are gone.
+
+---
+
+<a id="understand-your-results"></a>
+
+## Understand your results
+
+<a id="the-verdict"></a>
+
+### The verdict
+
+| Verdict | What it means | What to do |
+|---|---|---|
+| **READY** | No open Critical or High finding, and every scanner that should have run did run. | Ship it, and keep scanning each release. Tools only find what they look for. |
+| **NOT READY** | At least one open Critical or High finding, **or** a scanner failed or timed out. | Fix the Critical and High items first, or fix the failed tool, then scan again. |
+| **INCOMPLETE** | A scanner was not installed, or you cancelled the scan. ScanSeal will not call this `READY`. | Install the missing tool on the **Tools** screen, or run the scan to the end. |
+| **IN PROGRESS** | The scan is still running. | Wait: the list may still change. |
+| **NO RESULT** | The scan stopped with an error and kept no findings. | Check the **Engine log** on **Live scan**, then try again. |
+
+A tool that was **skipped** on purpose (for example, a TLS check on an `http://` address, or a tool switched off for this scan) does not count against the verdict.
+
+### Severity
+
+| Severity | Meaning |
 |---|---|
-| **One deduplicated fix queue** | Overlapping alerts from ZAP, Semgrep, Trivy, Grype, Nuclei, Gitleaks, and more collapse into a single finding showing every agreeing scanner. |
-| **Release-gate verdict** | Every scan resolves to **`READY`**, **`NOT READY`**, or **`INCOMPLETE`** — a missing, failed, or timed-out scanner never masquerades as "0 findings". |
-| **Exploit-aware triage** | Maps findings to **CWE**, **CVE**, **OWASP Top 10 2021**, and **CVSS**, enriched with **CISA KEV** (known exploited) and **EPSS** 30-day exploitation probability. |
-| **AI-ready fix workflow** | One-click **Copy AI fix prompt** builds a local prompt for your coding assistant (evidence excluded unless you opt in), plus optional plain-language **Explain with AI**. |
-| **Regression diffs & exports** | Compare any two scans of the same target (**New**, **Fixed / Gone**, **Severity Changed**, **Unchanged**) and export **HTML**, **PDF**, **JSON**, **SARIF**, or **CycloneDX SBOM**. |
-| **Strict local boundary** | FastAPI backend binds exclusively to `127.0.0.1` with a per-run bearer token. No account, no SaaS sync, no telemetry. |
+| **Critical** | Likely exploitable now, with serious impact. Fix before release. |
+| **High** | Serious weakness. Fix before release. |
+| **Medium** | Real weakness that needs certain conditions. Plan a fix. |
+| **Low** | Minor hardening issue. |
+| **Info** | Not a problem by itself. Useful context about the target. |
+
+### How the fix list is ordered
+
+1. Severity, Critical first.
+2. Known to be exploited in the wild (on the **CISA KEV** list).
+3. Higher chance of being exploited in the next 30 days (**EPSS** score).
+4. Found by more scanners.
+5. Then location, CVSS score, and title.
+
+Each finding also shows its **CWE**, **CVE**, and **OWASP Top 10 (2021)** category where they apply. The [Glossary](#glossary) explains these terms.
+
+### When a finding is not a real problem
+
+Open the finding and click **Suppress**. Give a reason: false positive, or accepted risk. Suppressed findings are hidden from the default view and from exports, but they are still counted, so nothing disappears silently.
+
+### Scanner coverage
+
+Next to the severity counts, **Scanner coverage** shows one pill per tool:
+
+- **✓ tool**: it ran fine.
+- **! tool**: it did not run (missing, failed, or timed out). Click **Inspect** for the reason and the install command.
 
 ---
 
-## Scan Engine & Phases
+<a id="choose-a-scan-profile"></a>
 
-Every scan orchestrates up to **four phases**, running only the scanners that are installed and enabled for your profile:
+## Choose a scan profile
+
+| Profile | Time | Sends attack traffic? | Use it for |
+|---|---|---|---|
+| **Quick** | 1–3 min | No, it only looks | A first look, everyday checks, scanning code |
+| **Standard** | 5–15 min | Yes, after you confirm | Checking a release before you ship it |
+| **Deep** | 20–60 min | Yes, after you confirm | A thorough audit when you have time |
+
+<details>
+<summary><strong>Exactly which tools each profile runs</strong></summary>
+
+<br>
+
+| Profile | Tools on by default |
+|---|---|
+| **Quick** (13) | Semgrep, Gitleaks, Bandit, Hadolint, ShellCheck, zizmor, Trivy, pip-audit, npm audit, httpx, sslyze, checkdmarc, passive ZAP |
+| **Standard** (21) | Everything in Quick, plus Nmap, WAFW00F, Checkov, TruffleHog, Grype, active ZAP with a 3-minute AJAX spider, Katana, Nuclei, ffuf |
+| **Deep** (23) | Everything in Standard, plus recursive feroxbuster, Dalfox XSS testing, and longer ZAP (10-minute AJAX spider), Nuclei and Katana runs |
+
+Every profile also runs the three built-in checks: HTTP security headers, secret patterns in code, and a GraphQL audit when you give a GraphQL URL.
+
+**Off unless you switch them on:** SQLMap, Schemathesis, OSV-Scanner, GuardDog, SkillSpector, MCP Scanner. You can switch any tool on or off for one scan on the **New scan** screen. Only installed tools appear there.
+
+</details>
+
+---
+
+<a id="what-gets-checked"></a>
+
+## What gets checked
+
+A scan runs up to four stages, depending on what you give it:
 
 ```mermaid
 flowchart LR
-  T["Target<br/>Web URL · Local Folder · GitHub Repo"] --> P1["1. Network<br/>Nmap · sslyze · httpx · WAFW00F · checkdmarc · Headers"]
-  P1 --> P2["2. Source Code (SAST)<br/>Semgrep · Gitleaks · TruffleHog · Bandit · Checkov · Hadolint · ShellCheck · zizmor · MCP/Skills"]
-  P2 --> P3["3. Dependencies<br/>Trivy · Grype · pip-audit · npm audit · OSV-Scanner · GuardDog"]
-  P3 --> P4["4. Web App (DAST)<br/>OWASP ZAP · GraphQL Audit · Nuclei · Katana · Dalfox · ffuf · feroxbuster · SQLMap"]
-  P4 --> R["Deduplicated Fix Queue<br/>Verdict · Coverage Pills · Exports · Diff"]
+  T["Your target<br/>Web URL · Local folder · GitHub repo"] --> P1["1. Network<br/>open ports, TLS, headers, DNS"]
+  P1 --> P2["2. Source code<br/>code flaws, secrets, config"]
+  P2 --> P3["3. Dependencies<br/>vulnerable or malicious packages"]
+  P3 --> P4["4. Web app<br/>live testing of the running site"]
+  P4 --> R["One fix list<br/>verdict · coverage · reports · compare"]
 ```
 
-| Phase | Target | What it detects |
+| Stage | Needs | Looks for |
 |---|---|---|
-| **Network** | Web URL | Missing security headers, open ports & services, weak TLS/certificates, WAF fingerprinting, SPF/DMARC/MTA-STS/DNSSEC posture, technology stack fingerprinting |
-| **Source Code (SAST)** | Local folder or public GitHub repo | Insecure code patterns, hardcoded & git-history secrets, IaC misconfigurations, Dockerfile & shell script issues, risky GitHub Actions, suspicious AI agent skills & MCP definitions |
-| **Dependencies** | Local folder or public GitHub repo | Known package CVEs, malicious packages, dependency license compliance notes, CycloneDX SBOM generation |
-| **Web App (DAST)** | Running web URL | Spider & passive audit, active vulnerability probing, GraphQL endpoint audit, template CVEs, hidden endpoints, XSS, SQL injection, OpenAPI fuzzing |
+| **1. Network** | Web URL | Missing security headers, open ports and services, weak TLS or certificates, a web application firewall, email-domain protection (SPF, DMARC, MTA-STS, DNSSEC), the technology stack |
+| **2. Source code** | Folder or GitHub repo | Insecure code patterns, passwords and keys in code or git history, infrastructure-as-code mistakes, Dockerfile and shell script issues, risky GitHub Actions, suspicious AI agent skills and MCP server files |
+| **3. Dependencies** | Folder or GitHub repo | Packages with known vulnerabilities (CVEs), malicious packages, license notes |
+| **4. Web app** | Web URL of a running site | Crawling and passive checks, active vulnerability tests, XSS, SQL injection, hidden pages, known CVE templates, GraphQL and OpenAPI testing |
 
-### Scan Profiles
-
-| Profile | Default Tools Included | Consent Gate | Typical Runtime |
-|---|---|---|---|
-| **Quick** | **13 fast passive scanners:** headers, `httpx`, `sslyze`, `checkdmarc`, `Semgrep`, `Gitleaks`, `Bandit`, `Hadolint`, `ShellCheck`, `zizmor`, `Trivy`, `pip-audit`, `npm audit`, passive `ZAP` + built-in GraphQL audit | Not required | 1 – 3 min |
-| **Standard** | **21 balanced release-gate scanners:** everything in Quick **+** `Nmap`, `WAFW00F`, `Checkov`, `TruffleHog`, `Grype`, `ZAP` active + 3 min AJAX spider, `Katana`, `Nuclei`, and `ffuf` | Required | 5 – 15 min |
-| **Deep** | **23 exhaustive scanners:** everything in Standard **+** recursive `feroxbuster`, deep `Dalfox` XSS fuzzing, and extended `ZAP` (10 min AJAX) / `Nuclei` / `Katana` depth | Required | 20 – 60 min |
-
-*Explicit opt-in only (off in all profiles until checked): `SQLMap`, `Schemathesis`, `OSV-Scanner`, `GuardDog`, `SkillSpector`, and `MCP Scanner`. Every default can be overridden per run on **New scan**.*
+You can give a URL **and** a folder in the same scan, for example your local dev server and its source code.
 
 ---
 
-## Workbench Screens
+<a id="the-screens"></a>
 
-ScanSeal uses the **Midnight Blueprint** design system — a dark-first indigo-slate engineering workbench with a paired **Alabaster Blueprint** light mode ([DESIGN.md](DESIGN.md), [PRODUCT.md](PRODUCT.md)) and a **collapsible desktop navigation rail** (`Expanded` / `Collapsed`, saved locally with live scan progress indicator and app version footer).
+## The screens
 
-| Screen | What it delivers |
+| Screen | What you do there |
 |---|---|
-| **New Scan** | Balanced two-column setup: Web URL + `Local folder` / `GitHub repo` code switch with per-target-type **recent history dropdowns** (live filtering & dismiss), interactive Profile cards, live active/passive summary, **installed-only** scanner toggles (with a compact footer for uninstalled tools), and optional OpenAPI / GraphQL / authenticated-scan settings. |
-| **Live Scan** | Single-viewport live monitor with pinned overall progress bar, real-time proportional severity strip, scrollable **Stages** timeline on the left, and tabbed **Findings** / **Engine log** on the right. Cancel cleanly at any point. |
-| **Scans** | Unified **archive + triage + compare workbench** (`/scans` and `/scans/:id`): searchable scan archive with clickable rows, inline severity bars, and SARIF import (e.g., from CodeQL). Opening any scan displays the pinned scalloped **Inspection Seal** (`READY` / `NOT READY` / `INCOMPLETE`), a **`#id target ▾` Scan Switcher**, `Export ▾` menu, and a segmented **`Findings \| Compare`** toggle. **Findings** pairs the Dual Telemetry Strip (clickable severity filters + Scanner Coverage pills) with a numbered Priority Spine (`01`, `02`…) supporting `↑`/`↓` and `J`/`K` stepping and a docked **Finding Inspector** (`How to fix`, `Copy AI fix prompt`, `Explain with AI`, raw evidence reveal, suppression). **Compare** adds an inline Baseline Picker, coverage-loss indicator, interactive 5-tab Delta Filter Strip (`All`, `+ New`, `Changed`, `− Fixed / − Gone`, `Same`), search & severity filters, clickable severity-changed rows, and a docked inspector with a diff-context banner. |
-| **Tools** | Tabbed **Scanners** and **Databases & feeds** inventory with balanced category columns, one-click install/update/remove (in the packaged desktop app), version update checks, and Trivy/Grype/EPSS/CISA KEV data management. |
-| **Set Up** | Guided first-run onboarding that detects missing tools and installs selected scanners sequentially with SHA-256 verification and isolated Python virtual environments. |
-| **Settings** | **Theme** (**Dark** default, **Light**, **System**), **About & Updates** (app version, runtime/OS/Python/scanner summary, manual GitHub Releases update check, one-click diagnostics copy), **Scan Defaults** (default profile, default sidebar layout, default Trivy license notes), **Storage & Data** (data folder path & open, SQLite stats, re-run guided setup, age-based scan pruning with confirmation), **Keyboard Shortcuts**, local API privacy details, and optional OpenRouter / custom OpenAI-compatible **AI help** (API keys stored in Windows Credential Manager). |
+| **New scan** | Enter the target, pick a profile, switch individual tools on or off, and add optional settings: an OpenAPI or GraphQL URL, or a login for scanning pages behind sign-in. Recent targets are remembered. |
+| **Live scan** | Watch a running scan: overall progress, each stage and tool with its own progress bar, findings as they arrive, and the engine log. Cancel at any time. |
+| **Scans** | All past scans. Open one to see the verdict, the fix list, and the details of each finding. **Export** a report, or switch to **Compare** to see what changed since an earlier scan. You can also import SARIF files from other tools, such as GitHub CodeQL. |
+| **Tools** | See which scanners are installed; install, update or remove them; refresh the vulnerability databases (Trivy, Grype, EPSS, CISA KEV). |
+| **Settings** | Theme (dark, light, or system), default scan profile, storage and clean-up of old scans, update check, optional AI help, keyboard shortcuts. |
 
-### Reading the Release Gate Verdict
+The first time you start ScanSeal, **Set up** checks which scanners are missing and installs the ones you choose.
 
-| Verdict | Rule |
-|---|---|
-| **READY** | Zero open Critical or High findings **and** every scheduled scanner completed without errors. |
-| **NOT READY** | One or more open Critical or High findings, **or** any scanner failed/timed out. |
-| **INCOMPLETE** | One or more scheduled scanners were missing, or the scan was cancelled. Never displays `READY`. |
+**Keyboard shortcuts:** `↓` or `J` next finding · `↑` or `K` previous finding · `Esc` closes a drawer, menu or dialog.
+
+### AI help (optional, off by default)
+
+- **Copy AI fix prompt** builds a prompt for your own coding assistant. It runs locally and sends nothing. Raw evidence is left out unless you include it.
+- **Explain with AI** sends one finding's title, location, CWE and fix advice (never raw evidence) to an OpenRouter or OpenAI-compatible service you set up in **Settings**. The first time, you see exactly what will be sent. Your API key is stored in Windows Credential Manager.
 
 ---
 
-## Quick Start
+<a id="all-30-scanners"></a>
 
-### Option 1 — Windows Installer (Recommended)
+## All 30 scanners
 
-Download **`ScanSeal-Setup.exe`** from the [latest release](https://github.com/mirceas94/ScanSeal/releases/latest) (Windows 10 / 11).
+Tools marked **Active** send attack-like traffic. They never run without your confirmation and are off in the **Quick** profile. Tools marked **Opt-in** stay off until you switch them on.
 
-- **Per-user install** — no administrator rights required for ScanSeal itself.
-- **Modular scanner selection** — choose *App and all scanners*, *App only*, or pick individual tools.
-- **Prerequisite management** — installs missing runtimes only when needed (ZAP bundles Temurin 17; Python 3.13 installs strictly per-user with zero admin prompt; Git, Node.js, and WebView2 checked cleanly with a single elevation prompt for machine-wide packages).
-- **Zero Python conflicts** — every pip-based scanner runs in its own isolated virtual environment under `<app>\pytools\<tool>`.
-- **Clean uninstaller** — tracks and removes only what ScanSeal installed; pre-existing tools on your machine are never touched. Removing a tool (Tools screen or uninstaller) also offers to delete the data it wrote in your profile (caches, templates, settings); deleted scans are overwritten in `history.db`.
+### Core scanners
 
-Silent unattended install:
+| Tool | What it checks | Stage | Active | Installed with |
+|---|---|---|:---:|---|
+| [Semgrep](https://semgrep.dev) | Insecure code patterns (ScanSeal's built-in rules; [add more](#use-more-semgrep-rules)) | Source code | — | Own Python environment |
+| [Gitleaks](https://github.com/gitleaks/gitleaks) | Passwords and keys in git history (needs Git) | Source code | — | winget |
+| [Trivy](https://github.com/aquasecurity/trivy) | Vulnerable dependencies, secrets, license notes | Dependencies | — | winget |
+| [pip-audit](https://github.com/pypa/pip-audit) | Vulnerable Python packages | Dependencies | — | Own Python environment |
+| npm audit | Vulnerable Node.js packages (comes with Node.js) | Dependencies | — | winget |
+| [Nmap](https://nmap.org) | Open ports and services | Network | **Yes** | winget |
+| [OWASP ZAP](https://www.zaproxy.org) | Crawls the site; passive and active web testing (needs Java 17+) | Web app | **Yes** | winget |
+
+<details>
+<summary><strong>Show the other 23 scanners</strong></summary>
+
+<br>
+
+#### Extended scanners
+
+| Tool | What it checks | Stage | Active | Installed with |
+|---|---|---|:---:|---|
+| [Nuclei](https://github.com/projectdiscovery/nuclei) | Known CVEs and misconfigurations from templates (uses Katana's URLs) | Web app | **Yes** | Checked download |
+| [Bandit](https://bandit.readthedocs.io) | Python security issues | Source code | — | Own Python environment |
+| [Grype](https://github.com/anchore/grype) | Vulnerable dependencies | Dependencies | — | winget |
+| [Syft](https://github.com/anchore/syft) | Builds the SBOM export (not a scanner) | Dependencies | — | winget |
+| [sslyze](https://github.com/nabla-c0d3/sslyze) | TLS setup and certificates | Network | — | Own Python environment |
+| [ffuf](https://github.com/ffuf/ffuf) | Hidden pages and files | Web app | **Yes** | winget |
+| [feroxbuster](https://github.com/epi052/feroxbuster) | Hidden pages and files, recursively | Web app | **Yes** | winget |
+| [httpx](https://github.com/projectdiscovery/httpx) | Web server and technology fingerprint | Network | — | Checked download |
+| [WAFW00F](https://github.com/EnableSecurity/wafw00f) | Detects a web application firewall, which can hide problems from active tests | Network | **Yes** | Own Python environment |
+| [checkdmarc](https://github.com/domainaware/checkdmarc) | Email-domain protection: SPF, DMARC, MTA-STS, DNSSEC (skipped for localhost and IP addresses) | Network | — | Own Python environment |
+
+#### Specialist and opt-in tools
+
+| Tool | What it checks | Stage | Active | Installed with |
+|---|---|---|:---:|---|
+| [Checkov](https://github.com/bridgecrewio/checkov) | Infrastructure-as-code (Terraform, Kubernetes, Docker, …) | Source code | — | Own Python environment |
+| [Hadolint](https://github.com/hadolint/hadolint) | Dockerfiles | Source code | — | winget |
+| [ShellCheck](https://www.shellcheck.net/) | Shell scripts (`.sh`, `.bash`, `.ksh`, `.dash`) | Source code | — | winget |
+| [zizmor](https://github.com/zizmorcore/zizmor) | GitHub Actions workflows | Source code | — | Own Python environment |
+| [TruffleHog](https://github.com/trufflesecurity/trufflehog) | Secrets, checked against the real service | Source code | — | Checked download |
+| [Katana](https://github.com/projectdiscovery/katana) | Crawls pages and parameters for Dalfox, SQLMap and Nuclei | Web app | **Yes** | Checked download |
+| [Dalfox](https://github.com/hahwul/dalfox) | Cross-site scripting (XSS) | Web app | **Yes** | Checked download |
+| [SQLMap](https://sqlmap.org) | SQL injection, at its lowest risk level (**Opt-in**) | Web app | **Yes** | Own Python environment |
+| [OSV-Scanner](https://github.com/google/osv-scanner) | Vulnerable and malicious packages from lockfiles (**Opt-in**; sends package names and versions to `osv.dev`) | Dependencies | — | Checked download |
+| [GuardDog](https://github.com/DataDog/guarddog) | Malicious npm and PyPI packages (**Opt-in**; downloads the listed packages to inspect them) | Dependencies | — | Own Python environment |
+| [Schemathesis](https://github.com/schemathesis/schemathesis) | Fuzzes your API from its OpenAPI file (**Opt-in**; only read-only `GET`, `HEAD` and `OPTIONS` requests, except in Deep) | Web app | **Yes** | Own Python environment |
+| [SkillSpector](https://github.com/NVIDIA/SkillSpector) | AI agent skills (`SKILL.md`) and MCP servers (**Opt-in**; needs Python 3.12+) | Source code | — | Own Python environment |
+| [MCP Scanner](https://github.com/cisco-ai-defense/mcp-scanner) | MCP tool, prompt, resource and config files, offline (**Opt-in**; needs Python 3.12+) | Source code | — | Own Python environment |
+
+</details>
+
+**Built in, nothing to install:** HTTP security headers, secret patterns in code, and a GraphQL audit (introspection, GraphiQL or Playground left open, field suggestions, verbose errors, GET queries, batching, CSRF through form posts, alias and directive limits).
+
+### How tools are installed safely
+
+- **winget** installs use exact package IDs.
+- **Python tools** each get their own environment in `<app>\pytools\<tool>`, so they never conflict with each other or with your own Python.
+- **Checked downloads** (Nuclei, httpx, TruffleHog, Dalfox, Katana, OSV-Scanner) come from a fixed release URL and must match a SHA-256 checksum built into ScanSeal. A file that does not match is deleted.
+- You see the exact install command before it runs. Nothing installs during a scan. **Remove** only appears for copies ScanSeal installed itself.
+
+---
+
+<a id="safety-and-privacy"></a>
+
+## Safety and privacy
+
+### Safety rules ScanSeal enforces
+
+- **Only web addresses** (`http://` and `https://`) are accepted as web targets. Addresses with a password in them (`user:pass@host`) are refused.
+- **Quick only looks.** It never sends attack traffic.
+- **You confirm first.** Standard, Deep, or any active tool opens a dialog listing every active scanner. For anything other than your own PC, you must tick *"I own this host or have written permission to test it."*
+- **Same host only.** OpenAPI and GraphQL URLs must be on the same host as the target.
+- **Logins stay private.** Login details for authenticated scans go only to the target. They are masked in findings, and never saved or logged.
+- **Scanned content is treated as hostile.** Text that comes from a target (titles, URLs, evidence) is escaped everywhere it is shown or exported. Raw evidence is left out of SARIF files.
+- **Nothing is left running.** Cancelling a scan or closing the app stops every scanner process.
+
+<a id="what-leaves-your-computer-and-when"></a>
+
+### What leaves your computer, and when
+
+ScanSeal has **no telemetry**. Network traffic happens only when you do one of these things:
+
+| When you… | It contacts | It sends |
+|---|---|---|
+| Scan a target | **Your target** | The scan's requests |
+| Scan a public GitHub repo | `github.com` | The repository URL (the copy is deleted after the scan) |
+| Install or update a tool | winget sources, PyPI, GitHub Releases | The package name |
+| Check for tool updates | `api.github.com`, `pypi.org` | Public tool names |
+| Click **Check for app updates** | `api.github.com` | Nothing about you (a public release lookup) |
+| Refresh vulnerability databases | Trivy, Grype and Nuclei publishers | Nothing (a download) |
+| Download EPSS and CISA KEV data | `epss.empiricalsecurity.com`, `www.cisa.gov` | Nothing (a download) |
+| Use **Explain with AI** *(off by default)* | The AI service you set up | One finding's title, location, CWE and fix advice, never raw evidence |
+| Switch on OSV-Scanner or GuardDog *(opt-in)* | `osv.dev`, `pypi.org`, `npmjs.org` | Dependency names and versions |
+| Add Semgrep registry rules *(optional)* | Semgrep registry | A rule download |
+
+---
+
+<a id="run-scans-from-the-command-line-or-ci"></a>
+
+## Run scans from the command line or CI
+
+The same scan engine and the same safety checks work without the window, for scripts and CI pipelines. This needs a source checkout (see [For developers](#for-developers)).
+
+```powershell
+# Scan source code; fail the build on any High or Critical finding
+python -m backend scan --source . --fail-on high --sarif results.sarif
+
+# Scan a web app you own (active profiles need --authorized for anything other than localhost)
+python -m backend scan --target https://staging.example.com --profile standard --authorized --scope staging.example.com
+```
+
+| Option | Meaning |
+|---|---|
+| `--target URL` | Web target (`http` or `https`) |
+| `--source DIR` | Source folder |
+| `--profile` | `quick` (default), `standard`, or `deep` |
+| `--fail-on` | Exit with `1` at or above this severity: `critical`, `high` (default), `medium`, `low`, `info`, or `none` |
+| `--sarif FILE` | Also write the findings as SARIF, for example for GitHub code scanning |
+| `--authorized` | You own the target or have written permission to test it |
+| `--scope HOST` | An allowed host, such as `example.com` or `*.example.com`. Repeat for more. |
+| `--allow-missing` | A missing or failed tool does not cause exit code `2` |
+
+**Exit codes:** `0` nothing at or above `--fail-on` · `1` a finding at or above `--fail-on` · `2` the scan failed, was refused or cancelled, or a tool was missing or failed.
+
+<a id="use-more-semgrep-rules"></a>
+
+### Use more Semgrep rules
+
+By default Semgrep uses ScanSeal's built-in rule file, `configs/semgrep.yml`. It covers common injection and unsafe-code patterns in Python and JavaScript/TypeScript. To add Semgrep registry rules or your own, set the `SEMGREP_RULES` environment variable before starting ScanSeal:
+
+```powershell
+$env:SEMGREP_RULES = "p/owasp-top-ten"
+```
+
+Registry rules are downloaded from Semgrep and come with [Semgrep's own license terms](#license).
+
+---
+
+<a id="troubleshooting"></a>
+
+## Troubleshooting
+
+<a id="windows-says-the-installer-is-unrecognized"></a>
+
+### Windows says the installer is unrecognized
+
+The installer is not code-signed yet, so SmartScreen shows *"Windows protected your PC"*. Click **More info → Run anyway**. To confirm you have the genuine file, compare its checksum with `SHA256SUMS.txt` on the release page:
+
+```powershell
+Get-FileHash .\ScanSeal-Setup.exe -Algorithm SHA256
+```
+
+### A tool shows "! missing" or "failed"
+
+Open the scan, click **Inspect** next to **Scanner coverage**, and read the reason. For a missing tool, install it from the **Tools** screen. A failed tool's error is also in the **Engine log** on **Live scan**.
+
+### A tool install fails or the tool disappears
+
+Antivirus software sometimes blocks security tools, because they contain attack test data. If an install fails with `Errno 22`, or a tool vanishes after installing, open **Windows Security → Protection history**, allow the item, and install again.
+
+### The window is blank or does not open
+
+ScanSeal needs the **Microsoft Edge WebView2 Runtime**. The installer adds it, and the app tells you if it is missing. You can also install it from [Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
+
+### ZAP does not start
+
+ZAP needs **Java 17 or newer**. The installer adds Java when it is missing. If you removed Java, reinstall ZAP from the **Tools** screen.
+
+### No notification when a scan finishes
+
+Notifications appear only in the installed app, and only when the ScanSeal window is not in front. Check that **Notify me when a scan finishes** is ticked in ScanSeal's **Settings → Scan defaults**, and that notifications for ScanSeal are on in **Windows Settings → System → Notifications**. The taskbar button flashes either way.
+
+### Still stuck?
+
+Copy your system details from **Settings → About & Updates → Copy diagnostics**, then open a [bug report](https://github.com/mirceas94/ScanSeal/issues/new/choose). The diagnostics never include tokens, keys, paths or scan targets. For a security problem in ScanSeal itself, follow [SECURITY.md](SECURITY.md) instead.
+
+---
+
+<a id="update-uninstall-and-where-your-data-lives"></a>
+
+## Update, uninstall, and where your data lives
+
+**Update:** click **Settings → Check for app updates**, or download the newest installer from [Releases](https://github.com/mirceas94/ScanSeal/releases/latest) and run it over your current install. Your scans and settings are kept. ScanSeal never updates itself in the background.
+
+**Uninstall:** go to **Windows Settings → Apps → ScanSeal → Uninstall**. It removes only what ScanSeal installed; tools you had before are never touched. When you remove a tool, ScanSeal also offers to delete the data that tool wrote (caches, templates, settings).
+
+<details>
+<summary><strong>Where files are stored</strong></summary>
+
+<br>
+
+| What | Where |
+|---|---|
+| Scan history | `%USERPROFILE%\.scanseal\history.db` (deleted scans are overwritten, not just unlinked) |
+| Saved reports | `%USERPROFILE%\.scanseal\output` |
+| EPSS and CISA KEV data | `%USERPROFILE%\.scanseal\enrich.db` |
+| AI help settings (no keys) | `%USERPROFILE%\.scanseal\ai.json` |
+| Window settings (theme, recent targets) | `%USERPROFILE%\.scanseal\webview` |
+| Temporary GitHub copies | `%USERPROFILE%\.scanseal\repos` (deleted after each scan, and swept at startup) |
+| The app | The folder you chose during install (per-user) |
+| Python-based tools | `<app>\pytools\<tool>` |
+| Downloaded tools | `<app>\bin\<tool>` |
+| Third-party license notices | `<app>\THIRD_PARTY_NOTICES.md` |
+| AI API keys | Windows Credential Manager |
+
+</details>
+
+<details>
+<summary><strong>Unattended install for IT admins</strong></summary>
+
+<br>
 
 ```powershell
 ScanSeal-Setup.exe /VERYSILENT /COMPONENTS="app,grp_dependency,grp_dependency\tool_trivy"
 ```
 
-> Scanners are **never bundled** inside the repository or installer due to differing open-source licenses — they are fetched directly from their official publishers with pinned SHA-256 verification for standalone binaries.
+Add `/LOG=C:\scanseal-setup.log` to write an install log.
 
-### Option 2 — Run from Source
+</details>
 
-Requires **Python 3.11+** and **Node.js 20+**.
+### Known limits
+
+- Windows 10 and 11 only.
+- The installer is not code-signed yet.
+- Scanners find known kinds of problems. A `READY` verdict is a strong signal, not a guarantee that the software is secure.
+
+---
+
+<a id="for-developers"></a>
+
+## For developers
+
+### Run from source
+
+Requires **Python 3.11+** and **Node.js 20.19+** (22 or newer recommended).
 
 ```powershell
-# 1. Install backend & UI dependencies and build the frontend
+# 1. Install dependencies and build the interface
 python -m pip install -r requirements.txt
 npm --prefix ui install
 npm --prefix ui run build
 
-# 2. Launch the desktop window (starts the local API automatically)
+# 2. Open the desktop window (starts the local API too)
 python -m backend.desktop
 ```
 
-For hot-reloading UI development, run the API and Vite dev server separately:
+For live-reloading interface work, run the API and the Vite dev server separately:
 
 ```powershell
-# Terminal 1 — Local API on 127.0.0.1 (prints a one-time bearer token; override with SA_API_TOKEN)
+# Terminal 1: local API on 127.0.0.1 (prints a one-time token; set SA_API_TOKEN to choose it)
 python -m backend --port 8731
 
-# Terminal 2 — Vite dev server
+# Terminal 2: Vite dev server (forwards /api to port 8731)
 npm --prefix ui run dev
 ```
 
-Open `http://127.0.0.1:5173`, paste the printed token, and start scanning.
+Open `http://127.0.0.1:5173` and paste the printed token. To list the scanners found on your machine, run `python -m tools.registry`.
 
-To inspect detected local scanners from the CLI:
+> [!NOTE]
+> The in-app **Install** and **Remove** buttons for Python and downloaded tools work only in the packaged `ScanSeal.exe`, which owns `<app>\pytools` and `<app>\bin`. Build it with `packaging\build.bat`.
 
-```powershell
-python -m tools.registry
-```
-
-> **Note on running from source:** One-click in-app **Install** and **Remove** buttons for pip and downloaded scanners are enabled in the packaged desktop executable (`ScanSeal.exe`), which owns `<app>\pytools\` and `<app>\bin\`. Build it locally with `packaging\build.bat`.
-
----
-
-## Scanner Inventory (30 Tools)
-
-Built-in with zero installation: **HTTP security header checks**, **built-in secret detection patterns**, and **GraphQL endpoint security audit** (introspection, GraphiQL/Playground exposure, field suggestions, tracing/verbose errors, GET queries, batching, form-encoded CSRF, and alias/directive limits whenever a GraphQL URL is provided).
-Tools marked **Active** send attack payloads and require the consent gate (disabled automatically under the **Quick** profile). Tools marked **Opt-in** stay off unless explicitly enabled.
-
-### Core Scanners
-
-| Tool | Purpose | Phase | Active | Install Method |
-|---|---|---|:---:|---|
-| [Semgrep](https://semgrep.dev) | Multi-language static analysis (SAST) | Source Code | — | Isolated pip venv |
-| [Gitleaks](https://github.com/gitleaks/gitleaks) | Secret detection across git history (needs Git) | Source Code | — | winget |
-| [Trivy](https://github.com/aquasecurity/trivy) | Dependency CVEs, secrets, and license compliance notes | Dependencies | — | winget |
-| [pip-audit](https://github.com/pypa/pip-audit) | Python package vulnerability audit | Dependencies | — | Isolated pip venv |
-| npm audit | Node.js dependency audit (included with Node.js) | Dependencies | — | winget |
-| [Nmap](https://nmap.org) | Port and service discovery | Network | **Yes** | winget |
-| [OWASP ZAP](https://www.zaproxy.org) | Web spider, AJAX spider, passive & active DAST (Java 17+) | Web App | **Yes** | winget |
-
-<details>
-<summary><strong>View all 23 extended &amp; specialist scanners</strong> (Nuclei, Bandit, Grype, Syft, sslyze, ffuf, feroxbuster, httpx, WAFW00F, checkdmarc, Checkov, Hadolint, ShellCheck, zizmor, TruffleHog, Katana, Dalfox, SQLMap, OSV-Scanner, GuardDog, Schemathesis, SkillSpector, MCP Scanner)</summary>
-
-<br>
-
-#### Extended Scanners
-
-| Tool | Purpose | Phase | Active | Install Method |
-|---|---|---|:---:|---|
-| [Nuclei](https://github.com/projectdiscovery/nuclei) | Template-based CVE & misconfiguration scanner (consumes Katana URLs) | Web App | **Yes** | Pinned SHA-256 download |
-| [Bandit](https://bandit.readthedocs.io) | Python static security analysis | Source Code | — | Isolated pip venv |
-| [Grype](https://github.com/anchore/grype) | Vulnerability matching against SBOMs | Dependencies | — | winget |
-| [Syft](https://github.com/anchore/syft) | CycloneDX SBOM generator for exports | Dependencies | — | winget |
-| [sslyze](https://github.com/nabla-c0d3/sslyze) | TLS configuration & certificate auditing | Network | — | Isolated pip venv |
-| [ffuf](https://github.com/ffuf/ffuf) | Fast content & hidden-path discovery | Web App | **Yes** | winget |
-| [feroxbuster](https://github.com/epi052/feroxbuster) | Recursive content discovery | Web App | **Yes** | winget |
-| [httpx](https://github.com/projectdiscovery/httpx) | Web technology & HTTP fingerprinting | Network | — | Pinned SHA-256 download |
-| [WAFW00F](https://github.com/EnableSecurity/wafw00f) | Web Application Firewall fingerprinting (warns when a WAF may suppress active DAST probes) | Network | **Yes** | Isolated pip venv |
-| [checkdmarc](https://github.com/domainaware/checkdmarc) | Passive DNS audit of SPF, DMARC, MTA-STS, and DNSSEC records (skips localhost/IPs) | Network | — | Isolated pip venv |
-
-#### Specialist & Opt-In Tools
-
-| Tool | Purpose | Phase | Active | Install Method |
-|---|---|---|:---:|---|
-| [Checkov](https://github.com/bridgecrewio/checkov) | Infrastructure-as-code checks (Terraform, Kubernetes, Docker, …) | Source Code | — | Isolated pip venv |
-| [Hadolint](https://github.com/hadolint/hadolint) | Dockerfile linting | Source Code | — | winget |
-| [ShellCheck](https://www.shellcheck.net/) | Static analysis for shell scripts (`.sh`, `.bash`, `.ksh`, `.dash`) | Source Code | — | winget |
-| [zizmor](https://github.com/zizmorcore/zizmor) | GitHub Actions workflow security audit | Source Code | — | Isolated pip venv |
-| [TruffleHog](https://github.com/trufflesecurity/trufflehog) | Secret scanning with verification | Source Code | — | Pinned SHA-256 download |
-| [Katana](https://github.com/projectdiscovery/katana) | Endpoint & parameter crawler feeding Dalfox, SQLMap, and Nuclei | Web App | **Yes** | Pinned SHA-256 download |
-| [Dalfox](https://github.com/hahwul/dalfox) | Automated XSS scanner | Web App | **Yes** | Pinned SHA-256 download |
-| [SQLMap](https://sqlmap.org) | SQL injection detection (**Opt-in only**, risk level 1) | Web App | **Yes** | Isolated pip venv |
-| [OSV-Scanner](https://github.com/google/osv-scanner) | Lockfile CVEs & malicious packages via `osv.dev` (**Opt-in**; sends package names/versions only) | Dependencies | — | Pinned SHA-256 download |
-| [GuardDog](https://github.com/DataDog/guarddog) | Malicious npm/PyPI package heuristics (**Opt-in**; fetches listed packages from PyPI/npm) | Dependencies | — | Isolated pip venv (pinned) |
-| [Schemathesis](https://github.com/schemathesis/schemathesis) | OpenAPI schema fuzzing (**Opt-in**; read-only unless Deep profile) | Web App | **Yes** | Isolated pip venv |
-| [SkillSpector](https://github.com/NVIDIA/SkillSpector) | Static audit for AI agent skills (`SKILL.md`) & MCP servers (**Opt-in**; Python 3.12+) | Source Code | — | Isolated pip venv (hash-checked) |
-| [MCP Scanner](https://github.com/cisco-ai-defense/mcp-scanner) | Static offline YARA & schema audit for MCP tool/prompt/resource/config JSON files (**Opt-in**; Python 3.12+) | Source Code | — | Isolated pip venv |
-
-</details>
-
-### Safe Tool Installation Guarantees
-
-- **winget** installs use exact package IDs with pre-accepted agreements.
-- **pip** tools install into per-tool virtual environments (`<app>\pytools\<tool>`) so they can be cleanly updated or removed.
-- **Pinned downloads** (Nuclei, httpx, TruffleHog, Dalfox, Katana, OSV-Scanner) fetch a fixed release URL verified against a hardcoded **SHA-256** digest and size cap. Any mismatch is deleted immediately.
-- Every install previews the exact command before running, never runs during a scan, and **Remove** only appears for copies installed by ScanSeal.
-
----
-
-## Safety, Consent & Privacy
-
-### Hard-Enforced Safety Controls
-
-- **Target validation:** Only `http://` and `https://` targets are accepted; URLs with embedded credentials (`user:pass@host`) are rejected.
-- **Passive by default:** The **Quick** profile disables all active probing tools.
-- **Explicit consent gate:** Standard/Deep profiles and any enabled active tool trigger a confirmation dialog listing every active scanner; non-loopback hosts require ticking *"I own this host or have written permission to test it."*
-- **Same-host enforcement:** OpenAPI and GraphQL endpoints must match the target host.
-- **Authenticated scanning:** Header tokens and login-form credentials are sent exclusively to the target, masked in findings, never persisted or logged, and verified via a required logged-in marker (logout URLs are skipped).
-- **XSS-safe rendering:** All attacker-influenced scanner text (titles, URLs, evidence) is escaped in the UI and in every export format; raw evidence is omitted from SARIF exports.
-- **Clean process teardown:** Cancelling a scan or closing the app terminates every child scanner process via Windows Job Objects.
-
-### Network & Privacy Ledger
-
-ScanSeal collects **zero telemetry**. External network traffic occurs strictly on user-initiated actions:
-
-| Action | Destination | Data Sent |
-|---|---|---|
-| Install / update a tool | winget sources, PyPI, GitHub Releases | Package name |
-| Check for app updates | `api.github.com` | Public repository latest-release lookup only (strictly on click in Settings) |
-| Check for tool updates | `api.github.com`, `pypi.org` | Public tool names only |
-| Refresh vulnerability databases | Scanner publishers (Trivy, Grype, Nuclei) | None |
-| Download EPSS & CISA KEV | `epss.empiricalsecurity.com`, `www.cisa.gov` | None (bulk file download) |
-| Explain with AI *(off by default)* | Your configured OpenRouter or custom OpenAI-compatible host | One finding's title, location, CWE, and fix advice — **never raw evidence**. Previewed once per provider; API key stored in Windows Credential Manager. |
-| Scan a public GitHub repo | `github.com`, `api.github.com` | Repository URL (cloned locally, scanned, then deleted) |
-| OSV-Scanner / GuardDog *(opt-in)* | `osv.dev` / `pypi.org`, `npmjs.org` | Dependency names & versions only |
-| Semgrep `--config auto` | Semgrep registry | Rule pack download |
-| Active / passive scan | **Your target** | Scan requests |
-
----
-
-## Architecture & Development
-
-### Project Structure
-
-| Path | Responsibility |
-|---|---|
-| `backend/` | Local FastAPI server (`127.0.0.1`), WebSocket live stream, history & diff API, report exports, tool installer/remover, `pywebview` desktop shell |
-| `scanners/` | Orchestrator, phase runners, profiles, consent gate, deduplication & normalization, SQLite history store, HTML/PDF/JSON/SARIF/SBOM exporters |
-| `tools/` | 30-tool registry (`tools/registry.py`), binary & venv resolution (`tools/binpath.py`), and individual adapters in `tools/adapters/` |
-| `ui/` | React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + Radix UI frontend (**Midnight Blueprint** workbench) |
-| `packaging/` | PyInstaller spec, Inno Setup 6 installer script, `build.bat`, version parity check (`check_version.py`), icon & third-party notices generators |
-| `.github/workflows/` | Automated CI (`pytest`, Ruff, UI tests/build, `npm audit`, `pip-audit`, Gitleaks, `zizmor`), CodeQL SAST, and tag-driven Windows installer releases |
-| `tests/` | Python test suite (`pytest`) |
-| `docs/` | Brand guidelines ([docs/brand/GUIDELINES.md](docs/brand/GUIDELINES.md)), README poster, and app icons |
-
-### Build & Test
+### Test
 
 ```powershell
-# Python lint, security rules, version parity, and tests (requirements-dev.txt)
+# Python: lint, version check, tests (pip install -r requirements-dev.txt)
 python -m ruff check backend scanners tools packaging tests
 python packaging/check_version.py
-python -m pytest tests
+python -m pytest tests -q
 
-# UI unit tests, typecheck, production bundle, and dependency audit
+# Interface: tests, typecheck, production build, dependency audit
 npm --prefix ui test
 npm --prefix ui run typecheck
 npm --prefix ui run build
 npm --prefix ui audit --omit=dev --audit-level=high
 ```
 
-**Automated CI & Releases:**
-- **CI** ([ci.yml](.github/workflows/ci.yml)) runs Ruff + `pytest`, UI checks + `npm audit`, `gitleaks` secret scanning across commit history, `pip-audit`, and `zizmor` workflow auditing on every push, PR, and weekly schedule.
-- **CodeQL** ([codeql.yml](.github/workflows/codeql.yml)) runs `security-extended` SAST for Python and JavaScript/TypeScript.
-- **Windows Release** ([release.yml](.github/workflows/release.yml)) triggers on `v*` tags (or manual dispatch) to verify version parity, compile `ScanSeal-Setup.exe` + `SHA256SUMS.txt`, and publish them to GitHub Releases.
-
-**Build the packaged Windows executable & installer** (requires Python 3.11+, Node.js 20+, and optional [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
+### Build the app and installer
 
 ```powershell
 packaging\build.bat
 ```
 
-Outputs `dist\ScanSeal\ScanSeal.exe` and (when Inno Setup 6 is present) `dist\ScanSeal-Setup.exe`.
+This creates `dist\ScanSeal\ScanSeal.exe`, plus `dist\ScanSeal-Setup.exe` when [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed. Tools you installed into `dist\ScanSeal` are kept across rebuilds.
 
-<details>
-<summary><strong>Where files are stored on Windows</strong></summary>
+### Project layout
 
-| Artifact | Location |
+| Path | What it holds |
 |---|---|
-| Scan history database & reports | `%USERPROFILE%\.scanseal` (`history.db`; deleted scans are overwritten, not left in free pages) |
-| Temporary GitHub clones | `%USERPROFILE%\.scanseal\repos` (deleted after scan & swept on startup) |
-| Installed application | User-selected install directory (per-user) |
-| Isolated pip tools | `<app>\pytools\<tool>` |
-| SHA-256 downloaded binaries | `<app>\bin\<tool>` |
-| Third-party license notices | `<app>\THIRD_PARTY_NOTICES.md` |
+| `backend/` | Local FastAPI server on `127.0.0.1`, live scan stream, history and compare API, report exports, tool installer and remover, the `pywebview` desktop window, the command-line scan |
+| `scanners/` | Scan orchestrator, stages, profiles, consent gate, de-duplication, SQLite history, HTML/PDF/JSON/SARIF/SBOM exporters |
+| `tools/` | Registry of the 30 tools (`tools/registry.py`), binary lookup (`tools/binpath.py`), one adapter per tool in `tools/adapters/` |
+| `ui/` | React 19, TypeScript, Vite 8, Tailwind CSS 4, Radix UI |
+| `packaging/` | PyInstaller spec, Inno Setup script, `build.bat`, version check, icon and license-notice generators |
+| `configs/` | Built-in Semgrep rules |
+| `tests/` | Python tests (`pytest`) |
+| `docs/` | Brand guidelines ([docs/brand/GUIDELINES.md](docs/brand/GUIDELINES.md)), README poster, icons |
 
-</details>
+### CI and releases
+
+- **[CI](.github/workflows/ci.yml)** runs on every push, pull request, and weekly: Ruff, `pytest`, UI tests and build, `npm audit`, `pip-audit`, Gitleaks over the commit history, and `zizmor` on the workflows.
+- **[CodeQL](.github/workflows/codeql.yml)** runs `security-extended` analysis of Python and TypeScript.
+- **[Release](.github/workflows/release.yml)**: pushing a `v*` tag checks that all version numbers match, builds `ScanSeal-Setup.exe` and `SHA256SUMS.txt`, and publishes them to GitHub Releases.
 
 <details>
-<summary><strong>Updating app icons &amp; brand assets</strong></summary>
+<summary><strong>Update the app icons</strong></summary>
 
-Edit `packaging/icon.svg` (full Scope Seal mark) and `packaging/icon-small.svg` (16–32 px small cut), then regenerate `packaging/icon.ico` and `docs/assets/icon.png`:
+<br>
+
+Edit `packaging/icon.svg` (full mark) and `packaging/icon-small.svg` (16–32 px), then regenerate `packaging/icon.ico` and `docs/assets/icon.png`:
 
 ```powershell
 python packaging/make_icon.py
 ```
 
-Keep `ui/public/favicon.svg` synced with `packaging/icon-small.svg`. Full color tokens and geometry rules live in [docs/brand/GUIDELINES.md](docs/brand/GUIDELINES.md) and [DESIGN.md](DESIGN.md).
+Keep `ui/public/favicon.svg` in sync with `packaging/icon-small.svg`. Colours and geometry rules are in [docs/brand/GUIDELINES.md](docs/brand/GUIDELINES.md).
 
 </details>
 
----
-
-## Known Limits
-
-- **Windows only** for now (Windows 10 / 11).
-- The standalone installer is not code-signed, so Windows SmartScreen may show a warning on first run.
-- Antivirus can flag a scanner's download (security tools carry attack samples). If a tool's install fails with `Errno 22` or disappears, check **Windows Security → Protection history**, allow it, and install again.
-- No automatic background self-updater — use **Settings → Check for app updates** (or visit [Releases](https://github.com/mirceas94/ScanSeal/releases/latest)) to download newer installers.
-- Automated security scanners surface known classes of issues; a `READY` verdict is not a formal guarantee of security.
+The [CHANGELOG](CHANGELOG.md) lists what changed in each release.
 
 ---
+
+<a id="glossary"></a>
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| **SAST** | Static testing: reading source code for flaws without running it. |
+| **DAST** | Dynamic testing: probing a running website from the outside, the way an attacker would. |
+| **Active scan** | A scan that sends attack-like requests. Needs your permission and the target owner's. |
+| **Passive scan** | A scan that only looks at normal responses. |
+| **CVE** | A public ID for one known vulnerability, such as `CVE-2024-3094`. |
+| **CWE** | A category of weakness, such as `CWE-79` (cross-site scripting). |
+| **CVSS** | A 0–10 score for how severe a vulnerability is. |
+| **EPSS** | The estimated chance that a vulnerability is exploited in the next 30 days. |
+| **CISA KEV** | The US government's list of vulnerabilities known to be exploited right now. |
+| **OWASP Top 10** | The ten most critical web application risk categories (2021 edition). |
+| **SBOM** | Software bill of materials: a list of every package your software uses. |
+| **SARIF** | A standard file format for scan results, read by GitHub code scanning and many editors. |
+| **XSS** | Cross-site scripting: an attacker's script running in your users' browsers. |
+| **SQL injection** | An attacker's input changing your database queries. |
+
+---
+
+<a id="license"></a>
 
 ## License
 
-Released under the [MIT License](LICENSE). External scanners are downloaded directly from their publishers and governed by their own licenses (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)):
+ScanSeal is released under the [MIT License](LICENSE). The scanners it installs are downloaded from their publishers and keep their own licenses (details in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)):
 
-- **Nmap** — Nmap Public Source License (free to use; do not redistribute inside proprietary products).
-- **Semgrep Registry** — internal business use only when using `--config auto` (do not host as a public scanning service).
-- **sslyze**, **TruffleHog** (AGPL), **SQLMap**, **Hadolint**, **Git** (GPL) — invoked unmodified as separate external executables.
-- **WebView2 Runtime** — Microsoft software under Microsoft terms.
+- **Nmap**: Nmap Public Source License. Free to use; do not redistribute it inside a proprietary product.
+- **Semgrep registry rules** (only if you add them with `SEMGREP_RULES`): internal use only; do not offer them as a public scanning service.
+- **sslyze**, **TruffleHog** (AGPL), **SQLMap**, **Hadolint**, **Git** (GPL): run unmodified as separate programs.
+- **WebView2 Runtime**: Microsoft software under Microsoft's terms.
 
-*Provided "as is", without warranty of any kind. You are solely responsible for ensuring authorization before scanning any target.*
+*Provided "as is", without warranty of any kind. You are responsible for having permission before you scan any target.*

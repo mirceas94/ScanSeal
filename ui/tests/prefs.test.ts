@@ -5,9 +5,11 @@ import {
   formatBytes,
   getDefaultLicenses,
   getDefaultProfile,
+  getNotifyDone,
   getRailCollapsed,
   setDefaultLicenses,
   setDefaultProfile,
+  setNotifyDone,
   setRailCollapsed,
 } from "../src/lib/prefs.ts"
 
@@ -37,6 +39,15 @@ test("scan defaults and sidebar preference persist and fall back cleanly", () =>
 
   s.setItem("sa.default.profile", "unknown-profile")
   assert.equal(getDefaultProfile(s), "standard")
+})
+
+test("scan-finished notification is on until turned off", () => {
+  const s = memStorage()
+  assert.equal(getNotifyDone(s), true)
+  setNotifyDone(false, s)
+  assert.equal(getNotifyDone(s), false)
+  setNotifyDone(true, s)
+  assert.equal(getNotifyDone(s), true)
 })
 
 test("formatBytes produces readable units", () => {

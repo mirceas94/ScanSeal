@@ -17,7 +17,7 @@ from typing import List
 
 from scanners.data_types import Finding, Severity
 from tools.binpath import which
-from scanners.events import arun_cmd, tool_status
+from scanners.events import arun_cmd, ticking, tool_status
 
 # Try to import tool modules for better integration
 try:
@@ -128,7 +128,8 @@ class DependencyScanner:
                'low': Severity.LOW, 'info': Severity.INFO}
         findings = []
         try:
-            result = await self._run_command([npm, 'audit', '--json'])  # exit 1 when vulns found
+            async with ticking(getattr(self, 'ctx', None), 'npm', 300):
+                result = await self._run_command([npm, 'audit', '--json'])  # exit 1 when vulns found
             if result.returncode not in (0, 1):
                 tool_status(ctx, "npm", "failed", 0, (result.stderr or f"exit code {result.returncode}").strip())
                 return []
@@ -173,7 +174,8 @@ class DependencyScanner:
             # --cache-dir: by default pip-audit fills pip's own cache (%LOCALAPPDATA%\pip\cache), which stayed behind after
             # uninstall (VM run 7); here it lives in the app's data folder, which "remove my data" deletes.
             cache = os.path.join(os.path.expanduser("~"), ".scanseal", "pip-audit-cache")
-            result = await self._run_command([pip_audit, '-r', req, '--no-deps', '--disable-pip', '--cache-dir', cache, '-f', 'json'])  # exit 1 when vulns found
+            async with ticking(getattr(self, 'ctx', None), 'pip-audit', 300):
+                result = await self._run_command([pip_audit, '-r', req, '--no-deps', '--disable-pip', '--cache-dir', cache, '-f', 'json'])  # exit 1 when vulns found
             if result.returncode not in (0, 1):
                 tool_status(ctx, "pip-audit", "failed", 0, (result.stderr or f"exit code {result.returncode}").strip())
                 return []

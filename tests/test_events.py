@@ -165,5 +165,22 @@ with tempfile.TemporaryDirectory() as d:
     assert o.cancelled and ev[-1].type == "cancelled" and "complete" not in [e.type for e in ev]
     assert ScanHistory(db).get_scan(o.scan_id)["status"] == "cancelled"
 
+# a built-in tool (no adapter) gets a rising bar while its command runs; a cancel mid-run stops the ticker quietly
+from scanners.events import ticking
+tick_ev, tick_ctx = [], None
+tick_ctx = ScanContext(on_event=tick_ev.append)
+tick_ctx.plan([("network", 1)])
+tick_ctx.start_phase("network")
+
+
+async def _two_ticks():
+    async with ticking(tick_ctx, "nmap", 300):
+        await asyncio.sleep(4.5)
+asyncio.run(_two_ticks())
+pcts = [e.tool_pct for e in tick_ev if e.type == "progress" and e.tool == "nmap"]
+assert len(pcts) >= 2 and pcts == sorted(pcts) and 0 < pcts[-1] < 90, pcts
+tick_ctx.cancel.cancel()
+asyncio.run(_two_ticks())     # ticker hits the cancel checkpoint: must not raise out of the block
+
 assert ScopedContext  # exported for the scanners
 print("events: ok")

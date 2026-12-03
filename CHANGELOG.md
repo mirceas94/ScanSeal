@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-03
+
+### Added
+- **Scan-finished notification** — when a scan ends while the ScanSeal window is in the background, Windows shows a notification ("Scan complete: 12 findings", or "Scan failed" / "Scan stopped"), the taskbar button flashes and the system sound plays. It works from every screen. The notification needs the installed app; a run from source only flashes. Turn it off in **Settings → Scan defaults → Notify me when a scan finishes**.
+
+### Changed
+- The window, the Start menu shortcut and the desktop shortcut now share one Windows app id (`ScanSeal.App`), so a pinned ScanSeal and the open window are one taskbar button and notifications are labelled ScanSeal.
+
+### Fixed
+- **Tools sat at 0% until they finished** — every scanner now shows a rising progress estimate while it runs, including the built-in Nmap, Semgrep, Gitleaks, Trivy, npm audit and pip-audit runs. The estimate is time-based and stops at 90%; a finished tool shows 100%.
+- The severity and scanner coverage cards on the scan results screen are now the same width, and the findings list and finding details below them split the screen at the same point.
+- **The installer could not install zizmor, WAFW00F and checkdmarc** ("code 1") when a folder on the user's PATH was a link Windows does not trust inside Setup (for example `%USERPROFILE%\.lmstudio\bin`). pip now runs with only Windows' own folders on PATH, and the setup log keeps pip's error text when an install fails.
+- The "these tools could not be installed" message no longer interrupts a silent install (`/SUPPRESSMSGBOXES`).
+
+### Documentation
+- **README rewritten for first-time users** — grouped contents, a 5-minute start, how to read the verdict and the fix list, a profile comparison, troubleshooting, update and uninstall steps, where data is stored, and a glossary.
+- The command-line scan for scripts and CI (`python -m backend scan`, with `--fail-on`, `--sarif` and exit codes) is now documented.
+- Corrected: Semgrep uses ScanSeal's built-in rules by default, not the Semgrep registry (`--config auto`). Registry rules are added with the `SEMGREP_RULES` environment variable.
+- `SECURITY.md` now lists supported versions and what happens after a report. Release notes link to the getting-started guide and say that updating keeps your scans.
+- `DESIGN.md` and `PRODUCT.md` (internal design notes) are no longer published.
+
 ## [0.3.6] - 2026-12-03
 
 ### Fixed
@@ -146,7 +167,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial Windows desktop release (originally named Security Agent, now ScanSeal): local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React + Vite UI inside `pywebview`, four-phase scan orchestrator, explicit active-scan consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/CycloneDX SBOM exports, and Inno Setup 6 Windows installer.
 
-[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.6...HEAD
+[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.7...HEAD
+[0.3.7]: https://github.com/mirceas94/ScanSeal/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/mirceas94/ScanSeal/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/mirceas94/ScanSeal/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/mirceas94/ScanSeal/compare/v0.3.3...v0.3.4
