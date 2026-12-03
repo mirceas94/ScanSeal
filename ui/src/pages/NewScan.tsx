@@ -197,7 +197,7 @@ export default function NewScan() {
       const err = e as ApiError
       setConsentOpen(false)
       setProblem({
-        title: err.status === 409 ? "A scan is already running" : "The scan was not started",
+        title: err.status === 409 ? "ScanSeal is busy" : "The scan was not started",     // the line below says with what
         lines: err.errors?.length ? err.errors.map((x) => `${x.field}: ${x.message}`) : [err.message || "The local API did not answer."],
       })
     } finally {

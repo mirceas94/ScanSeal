@@ -34,6 +34,19 @@ def test_store_and_diff():
         assert h.get_scan(a) is None and h.get_scan(b)["total"] == 3  # cascade only removes scan a's rows
 
 
+def test_deleted_scan_leaves_no_evidence_in_the_file():
+    # findings can quote a leaked secret: deleting the scan must overwrite it, not leave it in SQLite's free pages
+    with tempfile.TemporaryDirectory() as d:
+        db = Path(d) / "h.db"
+        h = ScanHistory(db)
+        keep, gone = h.start_scan("http://x", "", "quick"), h.start_scan("http://x", "", "quick")
+        h.finish_scan(keep, [F("1")])
+        h.finish_scan(gone, [{**F("2"), "evidence": "AKIA" + "Z7SECRETLEAKCANARY" * 40}])
+        assert b"Z7SECRETLEAKCANARY" in db.read_bytes()
+        h.delete_scan(gone)
+        assert b"Z7SECRETLEAKCANARY" not in db.read_bytes() and h.get_scan(keep)["total"] == 1
+
+
 def _scan(src, db, out):
     o = SecurityAgentOrchestrator(config=ScanConfig(source_path=str(src), profile="quick",
                                                     phases={"dependency": False}),
@@ -63,5 +76,6 @@ def test_orchestrator_records_and_diffs():
 
 if __name__ == "__main__":
     test_store_and_diff()
+    test_deleted_scan_leaves_no_evidence_in_the_file()
     test_orchestrator_records_and_diffs()
     print("all ok")

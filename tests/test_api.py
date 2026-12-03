@@ -257,4 +257,27 @@ assert rows["feroxbuster"]["defaults"] == {"quick": False, "standard": False, "d
 assert rows["sqlmap"]["defaults"] == {"quick": False, "standard": False, "deep": False}                  # opt-in
 assert rows["trivy"]["defaults"]["quick"] is True
 
+# --- no scan starts while a tool is installed, removed, or its database refreshed: it would run a half-written tool
+from backend.databases import Refresher
+from backend.installer import Installer
+from backend.uninstall import Remover
+for what, busy in (("installed", "installer"), ("removed", "remover"), ("databases", "refresher")):
+    inst, rem, ref = Installer(runner=lambda cmd: None), Remover(), Refresher()
+    {"installer": inst, "remover": rem, "refresher": ref}[busy]._state = {"state": "running", "tool": "trivy"}
+    cb = TestClient(create_app(TOKEN, history_db=db, installer=inst, remover=rem, refresher=ref), base_url="http://127.0.0.1")
+    r = cb.post("/api/scans", headers=AUTH, json={"source_path": src})
+    assert r.status_code == 409 and what in r.json()["detail"], (busy, r.status_code, r.text)
+
+# --- an app scan leaves no scan_results.json copy behind: it would outlive the scan when that is deleted from history
+from pathlib import Path as _P
+class _Orch:
+    def __init__(self, out):
+        self.output_dir, self.scan_id = out, 7
+    async def run_full_scan(self, ctx):
+        (self.output_dir / "scan_results.json").write_text("[{\"evidence\": \"secret\"}]")
+_out = _P(tempfile.mkdtemp())
+_job = jobs.Job("x")
+jobs.JobManager._run(_job, _Orch(_out), None)
+assert _job.state == "complete" and _job.history_id == 7 and not (_out / "scan_results.json").exists()
+
 print("all ok")

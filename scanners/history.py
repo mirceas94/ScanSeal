@@ -56,6 +56,7 @@ class ScanHistory:
         c = sqlite3.connect(self.path, timeout=10)
         c.row_factory = sqlite3.Row
         c.execute("PRAGMA foreign_keys = ON")
+        c.execute("PRAGMA secure_delete = ON")     # a deleted scan's findings (secret evidence too) are overwritten, not left in free pages
         return c
 
     def _run(self, sql: str, args=(), many: bool = False, fetch: str = ""):

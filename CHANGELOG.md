@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-03
+
+### Fixed
+- **SkillSpector install blocked by Windows Defender** — the pinned GitHub source archive is flagged (`Trojan:MacOS/Multiverze!rfn`, a false positive on bundled sample payloads) and removed while pip unpacks it, which surfaced as `Errno 22 ... pip-unpack`. SkillSpector now installs from its PyPI wheel (2.13.8, SHA-256 pinned) instead.
+- A pip install that fails with that antivirus signature now says Windows Security probably removed the download and how to allow it, instead of a bare `Errno 22`.
+- **Leftovers after removing a tool or uninstalling ScanSeal** — SQLMap's history (`%LOCALAPPDATA%\sqlmap`), Syft's cache (`%LOCALAPPDATA%\cache\syft`) and ZAP's home (`~\.scanseal\zap`) stayed behind. Removing the tool from the Tools screen (with *Also delete this tool's data*) and the uninstaller now delete them, and the Tools screen also offers ZAP's GraalVM and Selenium caches, which only the uninstaller removed before.
+- A scan could start while a tool was still being installed, removed, or its database updated, and then fail in confusing ways. It now waits with a clear message (*ScanSeal is busy*).
+- When a tool's data folder cannot be deleted (a file in use), the Tools screen names the folder instead of showing a server error, and the tool shows as removed.
+- **Deleted scans left their findings on disk** — SQLite kept deleted rows (secret evidence included) in free pages of `history.db`; they are now overwritten (`secure_delete`). Each scan also left a full JSON copy of its findings in `~\.scanseal\output\scan_results.json`, which nothing reads and which outlived the scan in history; it is now deleted when the scan ends.
+- Scans list: a double-clicked **Delete** no longer shows a false *Not deleted* error, and the count says *of the newest 200* when the list is capped.
+- Finding details: the suppress form now starts from its defaults for each finding instead of keeping the previous finding's status and days.
+
 ## [0.3.3] - 2026-12-03
 
 ### Changed
@@ -109,7 +121,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial Windows desktop release (originally named Security Agent, now ScanSeal): local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React + Vite UI inside `pywebview`, four-phase scan orchestrator, explicit active-scan consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/CycloneDX SBOM exports, and Inno Setup 6 Windows installer.
 
-[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/mirceas94/ScanSeal/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/mirceas94/ScanSeal/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/mirceas94/ScanSeal/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/mirceas94/ScanSeal/compare/v0.3.0...v0.3.1

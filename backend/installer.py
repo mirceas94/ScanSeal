@@ -435,6 +435,8 @@ class Installer:
             out = _CTRL.sub("", f"{r.stdout or ''}\n{r.stderr or ''}")
             lines = [ln.strip() for ln in out.splitlines() if ln.strip() and not set(ln.strip()) <= set("-\\|/ ") and not _BAR.search(ln.strip())]
             end = {"state": "done" if r.returncode == 0 else "failed", "returncode": r.returncode, "output": "\n".join(lines[-8:])[-800:]}
+            if r.returncode != 0 and re.search(r"Errno 22.*pip-unpack", out):     # an antivirus removed the download while pip unpacked it
+                end["output"] += "\nWindows Security probably removed the download. Open Protection history, allow it, then install again."
             # Windows can hand the code back signed or unsigned (2316632107); winget's own words are the fallback
             no_update = r.returncode in (WINGET_NO_UPDATE, WINGET_NO_UPDATE & 0xFFFFFFFF) or bool(
                 re.search(r"No available upgrade found|No newer package versions", out))

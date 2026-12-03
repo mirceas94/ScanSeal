@@ -14,7 +14,7 @@
 ; Silent install: ScanSeal-Setup.exe /VERYSILENT /COMPONENTS="app,grp_dependency,grp_dependency\tool_trivy" (a tool needs its group listed too)
 
 #ifndef AppVersion
-  #define AppVersion "0.3.3"
+  #define AppVersion "0.3.4"
 #endif
 
 [Setup]
@@ -829,7 +829,15 @@ begin
     DelTree(Local + '\org.graalvm.polyglot', True, True, True);
     DelTree(Home + '\.cache\selenium', True, True, True);
     RemoveDir(Home + '\.cache');
+    DelTree(Home + '\.scanseal\zap', True, True, True);   // ZAP's home (zap_tool.py): its settings and session database
   end
+  else if Title = 'Syft' then
+  begin
+    DelTree(Local + '\cache\syft', True, True, True);
+    RemoveDir(Local + '\cache');
+  end
+  else if Title = 'SQLMap' then
+    DelTree(Local + '\sqlmap', True, True, True)
   else if Title = 'ffuf' then
     DelTree(Local + '\ffuf', True, True, True)
   else if Title = 'Checkov' then
@@ -838,6 +846,7 @@ begin
   begin
     DelTree(Home + '\.semgrep', True, True, True);
     DeleteFile(Home + '\.cache\semgrep_version');
+    RemoveDir(Home + '\.cache');
   end;
 end;
 
@@ -1354,6 +1363,8 @@ begin
       RemoveToolCache('Semgrep');
     if DirExists(ExpandConstant('{app}\pytools\checkov')) then
       RemoveToolCache('Checkov');
+    if DirExists(ExpandConstant('{app}\pytools\sqlmap')) then
+      RemoveToolCache('SQLMap');
     RemoveDownloadedToolConfig;
     RemoveInstalledTools;
     RemoveAiKeys;

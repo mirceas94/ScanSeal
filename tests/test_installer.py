@@ -263,4 +263,10 @@ try:
         assert "winget|Python.Launcher|Python Launcher (came with Python)" in man_py.read_text(), man_py.read_text()
 finally:
     binpath.APP_DIR = None
+# an antivirus that removes the download mid-install is named, instead of a bare Errno 22; any other failure gets no such hint
+av_err = "ERROR: Could not install packages due to an OSError: [Errno 22] Invalid argument: 'C:\\Temp\\pip-unpack-x\\A.zip'\n"
+av = Installer(runner=lambda cmd: subprocess.CompletedProcess(cmd, 1, "", av_err), winget_path=lambda n: None)._run_install(["py", "-m", "pip", "install", "x"])
+assert av["state"] == "failed" and "Windows Security probably removed the download" in av["output"], av
+plain = Installer(runner=lambda cmd: subprocess.CompletedProcess(cmd, 1, "", "ERROR: No matching distribution found" + chr(10)), winget_path=lambda n: None)._run_install(["py", "-m", "pip", "install", "x"])
+assert plain["state"] == "failed" and "Windows Security" not in plain["output"], plain
 print("ok pip-install")

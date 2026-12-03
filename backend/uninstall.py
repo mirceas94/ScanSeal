@@ -55,6 +55,10 @@ def _data_paths(name: str) -> List[str]:
         "trivy": [_under(local, "trivy")],
         "grype": [_under(local, "cache", "grype")],
         "ffuf": [_under(local, "ffuf")],
+        # seen on this PC and a clean VM: sqlmap keeps its history, syft its catalog cache, ZAP its caches and the home ScanSeal gives it
+        "sqlmap": [_under(local, "sqlmap")],
+        "syft": [_under(local, "cache", "syft")],
+        "zap": [_under(local, "org.graalvm.polyglot"), _under(home, ".cache", "selenium"), _under(home, ".scanseal", "zap")],
     }
     return [p for p in table.get(name, []) if p and os.path.lexists(p)]
 
@@ -223,19 +227,24 @@ class Remover:
             remove_tree(p["folder"])
             if os.path.lexists(p["folder"]):
                 raise RemoveError(500, f"Could not delete {p['folder']}: a file in it may be in use. Close any program using it and try again.")
+            clear_cache()       # the tool is gone even if its data below cannot be deleted
             data = self._delete_data(p) if delete_data else []
-        clear_cache()
         return {"state": "done", "tool": name, "removed": removed, "data": data}
 
     @staticmethod
     def _delete_data(p: dict) -> List[str]:
-        out = []
+        out, stuck = [], []
         for d in p["data"]:
-            if os.path.isdir(d):
-                remove_tree(d)
-            else:
-                os.remove(d)
-            out.append(d)
+            try:
+                if os.path.isdir(d):
+                    remove_tree(d)
+                else:
+                    os.remove(d)
+            except OSError:
+                pass
+            (stuck if os.path.lexists(d) else out).append(d)
+        if stuck:       # the tool itself is gone by now: say which data stayed instead of a bare server error
+            raise RemoveError(500, "The tool was removed, but this data could not be deleted (a file may be in use): " + ", ".join(stuck))
         return out
 
     def _uninstall(self, ids: List[str]) -> Dict[str, int]:

@@ -27,7 +27,9 @@ function SuppressPanel({ f, scanId, onChanged }: { f: FindingFull; scanId: numbe
 
   useEffect(() => {
     setForm(false)
+    setStatus("false_positive")     // the next finding starts from the defaults, not the last one's choice
     setReason("")
+    setDays("")
     setError("")
   }, [f.id])
 

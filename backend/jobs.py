@@ -132,6 +132,12 @@ class JobManager:
                     ScanHistory(orch.history_db).finish_scan(sid, [], "failed", tools=orch._tool_statuses(ctx))
                 except Exception:
                     pass
+        out = getattr(orch, "output_dir", None)
+        if out is not None:     # the history database is the record: this JSON copy (evidence too) would outlive a deleted scan
+            try:
+                (Path(out) / "scan_results.json").unlink(missing_ok=True)
+            except OSError:
+                pass
         job.history_id = getattr(orch, "scan_id", None)
         job.orch = None                 # keep only what the status needs
         job.state = final
