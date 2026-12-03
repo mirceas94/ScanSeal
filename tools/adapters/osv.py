@@ -1,6 +1,7 @@
 """OSV-Scanner: lockfile vulnerabilities from the OSV database, a second opinion next to Trivy, Grype and pip-audit.
 It also reports known-malicious packages (OSV ids `MAL-...`), which CVE scanners miss.
-Runs `osv-scanner scan source -r --format json <dir>`. This tool asks osv.dev for the packages it finds (names and versions only,
+Runs `osv-scanner scan source -r --no-resolve --format json <dir>`: without --no-resolve it guesses the versions of packages a
+requirements.txt does not pin (it reported bottle 0.9.8 and h11 0.9.0 as Critical for an app that ships newer ones). This tool asks osv.dev for the packages it finds (names and versions only,
 never source code), so it is opt-in; the Tools screen says so. Findings carry the CVE aliases, so the normalizer merges them with
 Trivy's and Grype's for the same package."""
 
@@ -44,7 +45,7 @@ class OsvAdapter(ToolAdapter):
 
     def build_cmd(self, exe, target, workdir):
         self._root = target
-        return [exe, "scan", "source", "-r", "--format", "json", target]
+        return [exe, "scan", "source", "-r", "--no-resolve", "--format", "json", target]
 
     def parse(self, result, workdir):
         if not (result.stdout or "").strip():

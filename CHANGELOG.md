@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Built-in secret check reported names as secrets** — any `password =` / `api_key:` line was a High finding, so a scan of ScanSeal's own source reported 38, all false (field names, types, `api_key = api_key.strip()`, empty defaults). In code a value now counts only as a quoted literal of 6+ characters; `.env`, YAML, INI and similar files still match unquoted values.
 - Finding IDs are hashed with `sha1(..., usedforsecurity=False)`: they are identifiers, and Bandit no longer reports them as weak crypto (B324).
 - **The SBOM export disappeared from the Export menu** for scans of a GitHub address, with no hint why (ScanSeal deletes the clone when the scan ends, and Syft needs the source folder). The *CycloneDX SBOM* item now always shows and, for such a scan, is greyed out with "Needs a scan of a local folder, not a GitHub address".
+- **OSV-Scanner reported invented Critical findings** — for a `requirements.txt` it resolved the dependencies itself and guessed old versions (`bottle 0.9.8`, `h11 0.9.0`, `anyio 4.9.0`, `certifi 2026.7.22`) that the app does not use. It now checks only the versions the manifest states (`--no-resolve`).
 - The Settings screen no longer stops at about 1000 px when the window is maximized: it fills the width like the other screens.
 - The live scan's findings list shows the newest 200; it now says so when a scan has more, instead of looking complete.
 

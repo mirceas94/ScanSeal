@@ -44,6 +44,7 @@ assert 1 in OsvAdapter.ok_codes and 128 in OsvAdapter.ok_codes, "1 = found, 128 
 # --- command
 cmd = OsvAdapter().build_cmd("osv-scanner", ROOT, "")
 assert cmd[:4] == ["osv-scanner", "scan", "source", "-r"] and cmd[-1] == ROOT and "json" in cmd
+assert "--no-resolve" in cmd, "a guessed transitive version is a false Critical"
 
 # --- parse
 out = parse(SAMPLE)
