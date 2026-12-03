@@ -1,0 +1,53 @@
+name: Request a scanner / tool
+description: Suggest an open-source security scanner to integrate into Security Agent
+title: "[Scanner]: "
+labels: ["enhancement", "scanner"]
+body:
+  - type: input
+    id: tool-name
+    attributes:
+      label: Tool name & project URL
+      placeholder: "e.g. Gitleaks — https://github.com/gitleaks/gitleaks"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Scan phase
+      options:
+        - Network (ports, TLS, DNS, headers, WAF)
+        - Source Code / SAST / Secrets / IaC
+        - Dependencies / SBOM / Supply Chain
+        - Web App / DAST / API
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: Windows install method
+      description: Security Agent never bundles external scanners — tools must be installable cleanly on Windows.
+      options:
+        - winget package
+        - Python / pip (isolated venv)
+        - Official GitHub Release binary (Windows x64)
+        - Other / unsure
+    validations:
+      required: true
+
+  - type: input
+    id: license
+    attributes:
+      label: Open-source license
+      placeholder: "e.g. MIT, Apache-2.0, GPL-3.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: What does it catch that current scanners miss?
+      description: Explain what value this tool adds and whether it sends active traffic or runs offline/passively.
+    validations:
+      required: true

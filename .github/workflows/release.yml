@@ -65,12 +65,15 @@ jobs:
           & $iscc packaging/installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Generate SHA-256 checksums
+      - name: Generate SHA-256 checksums & release notes
         shell: pwsh
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
           $hash = (Get-FileHash "dist/SecurityAgent-Setup.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  SecurityAgent-Setup.exe" | Out-File -FilePath "dist/SHA256SUMS.txt" -Encoding ascii
           Get-Content "dist/SHA256SUMS.txt"
+          python packaging/extract_release_notes.py "dist/RELEASE_NOTES.md"
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -79,6 +82,7 @@ jobs:
           path: |
             dist/SecurityAgent-Setup.exe
             dist/SHA256SUMS.txt
+            dist/RELEASE_NOTES.md
           retention-days: 14
 
   publish-release:
@@ -100,9 +104,18 @@ jobs:
           TAG_NAME: ${{ github.ref_name }}
           REPO: ${{ github.repository }}
         run: |
-          gh release create "$TAG_NAME" \
-            --repo "$REPO" \
-            release-assets/SecurityAgent-Setup.exe \
-            release-assets/SHA256SUMS.txt \
-            --title "Security Agent $TAG_NAME" \
-            --generate-notes
+          if [ -s release-assets/RELEASE_NOTES.md ]; then
+            gh release create "$TAG_NAME" \
+              --repo "$REPO" \
+              release-assets/SecurityAgent-Setup.exe \
+              release-assets/SHA256SUMS.txt \
+              --title "Security Agent $TAG_NAME" \
+              --notes-file release-assets/RELEASE_NOTES.md
+          else
+            gh release create "$TAG_NAME" \
+              --repo "$REPO" \
+              release-assets/SecurityAgent-Setup.exe \
+              release-assets/SHA256SUMS.txt \
+              --title "Security Agent $TAG_NAME" \
+              --generate-notes
+          fi

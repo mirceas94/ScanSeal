@@ -1,49 +1,78 @@
 # Changelog
 
-All notable changes to Security Agent are documented in this file.
+All notable changes to **Security Agent** will be documented in this file.
 
-## [0.3.0] — 2026-12-03
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.3.0] - 2026-12-03
 
 ### Added
-- **Midnight Blueprint UI & Alabaster Blueprint light mode** — full workbench redesign with a split-pane Results triage view, numbered Priority Spine (`01`, `02`…) with `↑`/`↓` and `J`/`K` keyboard stepping, docked Finding Inspector, Release Gate header, and Dual Telemetry Strip.
-- **Collapsible navigation rail** — toggle between expanded (`220px`) and collapsed (`64px`) on desktop (`lg+`), persisted locally and synced with Settings, with a pulsing live-scan indicator dot when collapsed and stacked app version footer.
+- **Midnight Blueprint UI & Alabaster Blueprint light mode** — dark-first indigo-slate workbench with a split-pane Results triage view, pinned Release Gate header (`READY` / `NOT READY` / `INCOMPLETE`), clickable Dual Telemetry Strip (severity counters + scanner coverage pills), numbered Priority Spine (`01`, `02`…) with `↑`/`↓` and `J`/`K` keyboard stepping, and a docked Finding Inspector.
+- **Collapsible navigation rail** — smoothly switches between expanded (`220px`) and collapsed (`64px`) on desktop (`lg+`), persisted locally and synced with Settings, with a pulsing live-scan indicator dot when collapsed and a stacked app version footer.
 - **Expanded Settings screen**:
-  - **About & Updates** — app version badge (`v0.3.0`), runtime/OS/Python/scanner summary, on-click GitHub Releases update check (`POST /api/app/latest`), and one-click **Copy diagnostics** (zero tokens or scan data).
+  - **About & Updates** — displays app version (`v0.3.0`), runtime mode, OS/Python/scanner summary, an on-click **Check for app updates** button (`POST /api/app/latest`), and **Copy diagnostics** (zero tokens or scan data).
   - **Scan Defaults** — persisted default scan profile (`Quick` / `Standard` / `Deep`), default sidebar layout, and default Trivy license notes toggle.
   - **Storage & Data** — local data directory path with **Open data folder** (`POST /api/system/open-data-dir`) and **Copy path**, SQLite scan count & size (`GET /api/system`), **Re-run guided setup**, and age-based **Prune old scans** (`POST /api/history/prune`) with dry-run count confirmation.
-  - **Keyboard Shortcuts** — built-in triage shortcut reference card.
+  - **Keyboard Shortcuts** — reference card for built-in triage shortcuts (`↓`/`J`, `↑`/`K`, `Esc`).
 - **4 new scanners + built-in GraphQL audit** (30 total tools):
-  - **WAFW00F** (Web Application Firewall fingerprinting)
-  - **checkdmarc** (passive SPF, DMARC, MTA-STS, and DNSSEC audit)
-  - **ShellCheck** (static analysis for shell scripts)
-  - **Cisco MCP Scanner** (static offline YARA & schema audit for MCP configs)
-  - **Built-in GraphQL endpoint audit** (introspection, GraphiQL/Playground exposure, field suggestions, tracing, GET queries, batching, CSRF, alias/directive checks)
-- **CI, security & automated release pipelines**:
-  - Ruff bug & security lint (`ruff.toml`), Gitleaks secret scanning (`.gitleaks.toml`), `pip-audit`, `npm audit`, `zizmor` workflow auditing, CodeQL (`security-extended`), and automated `v*` tag Windows installer builds (`release.yml` + `packaging/check_version.py`).
+  - **WAFW00F** — Web Application Firewall fingerprinting (warns when a WAF may suppress active DAST probes).
+  - **checkdmarc** — passive DNS audit of SPF, DMARC, MTA-STS, and DNSSEC records.
+  - **ShellCheck** — static analysis for `.sh`, `.bash`, `.ksh`, and `.dash` shell scripts.
+  - **Cisco MCP Scanner** — static offline YARA & schema audit for MCP tool/prompt/resource/config JSON files.
+  - **Built-in GraphQL Endpoint Audit** — zero-install checks for introspection, GraphiQL/Playground exposure, field suggestions, tracing/verbose errors, GET queries, batching, form-encoded CSRF, and alias/directive limits.
+- **CI, security & automated release pipelines** — Ruff bug/security linting (`ruff.toml`), Gitleaks secret scanning (`.gitleaks.toml`), `pip-audit`, `npm audit`, `zizmor` workflow auditing (SHA-pinned actions), CodeQL (`security-extended`), YAML GitHub Issue Forms, and tag-driven Windows installer releases (`release.yml` + `SHA256SUMS.txt` + `packaging/check_version.py`).
 
 ### Changed
-- Regenerated brand assets, Scope Seal icons, installer wizard bitmaps, README hero poster, and `THIRD_PARTY_NOTICES.md`.
+- Regenerated Scope Seal brand assets, app icons, installer wizard bitmaps, README hero poster, and `THIRD_PARTY_NOTICES.md`.
 - Updated `README.md`, `DESIGN.md`, and `PRODUCT.md` for `v0.3.0`.
+- Bumped bundled dependencies (`uvicorn` 0.55.0, `lucide-react` 1.83.0, `react-router-dom` 7.18.7, `vite` 8.4.0).
 
-## [0.2.3] — 2026-11-27
+### Security
+- Enforced strict SHA-pinned GitHub Actions, read-only default workflow permissions, Ruff Bandit security rules, and zero-secret diagnostics export.
 
-- Logged cloned repository cleanup after scans, polished README hero poster and documentation, updated issue templates, and bumped UI/dev dependencies.
+## [0.2.3] - 2026-11-27
 
-## [0.2.2] — 2026-11-19
+### Changed
+- Logged cleanup of temporary cloned repositories after GitHub repo scans.
+- Polished the README hero poster, documentation, and issue templates.
+- Updated UI and Python development dependencies (`lucide-react`, `tailwind-merge`, `react-router-dom`, `ruff`).
 
-- Introduced the Scope Seal logo across the app, Windows installer, README poster, and brand kit.
-- Tidied the Tools screen layout.
+## [0.2.2] - 2026-11-19
 
-## [0.2.1] — 2026-11-18
+### Added
+- Introduced the Scope Seal logo across the desktop app, Windows installer, README poster, and brand kit.
 
-- Added wide-screen two-column layout and zoom polish for 1440p/4K displays.
+### Changed
+- Tidied the Tools screen layout and visual grouping.
 
-## [0.2.0] — 2026-11-18
+## [0.2.1] - 2026-11-18
 
-- Added optional **AI help** settings (OpenRouter or custom OpenAI-compatible provider, API key stored in Windows Credential Manager and cleaned up on uninstall) and **Explain with AI** in the finding drawer with one-time per-provider preview and no raw evidence sent.
-- Single elevated Windows permission prompt and responsive installer/uninstaller window; Tools screen collapses categories and folds completed installs.
-- Fixed Nuclei template messaging, `sslyze` unreachable host handling, and EPSS/KEV refresh error reporting.
+### Added
+- Wide-screen two-column layout and scaling polish for 1440p and 4K displays.
 
-## [0.1.0] — 2026-11-18
+## [0.2.0] - 2026-11-18
 
-- Initial Windows desktop release of Security Agent: local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React/Vite UI in `pywebview`, four-phase scan orchestrator, consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/SBOM exports, and Inno Setup 6 Windows installer.
+### Added
+- Optional **AI help** settings (OpenRouter or custom OpenAI-compatible provider) storing API keys in Windows Credential Manager and clearing them on uninstall.
+- **Explain with AI** in the finding drawer with one-time per-provider consent preview and zero raw evidence transmission.
+- Single elevated Windows permission prompt and responsive installer/uninstaller window; collapsible categories and folded finished installs on Tools.
+
+### Fixed
+- Clearer error messages for missing Nuclei templates, unreachable `sslyze` hosts, and EPSS/CISA KEV refresh failures.
+- **Include opt-in tools** now selects every opt-in tool consistently; downloads trust `certifi` roots and `pip-audit` keeps its cache inside the app folder.
+
+## [0.1.0] - 2026-11-18
+
+### Added
+- Initial Windows desktop release of Security Agent: local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React + Vite UI inside `pywebview`, four-phase scan orchestrator, explicit active-scan consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/CycloneDX SBOM exports, and Inno Setup 6 Windows installer.
+
+[Unreleased]: https://github.com/mirceas94/Security-Agent/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/mirceas94/Security-Agent/compare/v0.2.3...v0.3.0
+[0.2.3]: https://github.com/mirceas94/Security-Agent/compare/v0.2.2...v0.2.3
+[0.2.2]: https://github.com/mirceas94/Security-Agent/compare/v0.2.1...v0.2.2
+[0.2.1]: https://github.com/mirceas94/Security-Agent/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/mirceas94/Security-Agent/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/mirceas94/Security-Agent/releases/tag/v0.1.0

@@ -1,0 +1,71 @@
+name: Bug report
+description: Report a bug or unexpected behavior in Security Agent
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! For security vulnerabilities, please use **Security → Report a vulnerability** instead of a public issue.
+        **Never paste API keys, auth headers, passwords, or private scan targets here.**
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of Security Agent is affected?
+      options:
+        - New Scan / Profiles / Consent Gate
+        - Live Scan / Progress Stream
+        - Results / Triage / Exports
+        - History & Compare / SARIF Import
+        - Tools / Install / Update / Remove
+        - Settings / AI Help
+        - Windows Installer / Uninstaller
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: App diagnostics
+      description: Open **Settings → About & updates → Copy diagnostics** and paste the output below (no tokens or scan data are included).
+      placeholder: |
+        Security Agent v0.3.0
+        Runtime: Packaged desktop
+        OS: Windows 11
+        Python: 3.11.9
+        Scanners: 18 of 30 installed
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly, including what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps to trigger the issue.
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See error ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output or screenshots (optional)
+      description: Paste any sanitized error message or drag and drop screenshots here.
+      render: text
+    validations:
+      required: false
