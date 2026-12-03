@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **`packaging/build.bat` failed on Python 3.12+ when `.venv-build` already existed** — an old venv kept setuptools 65.5.0, whose `pkgutil.ImpImporter` call crashes PyInstaller's setuptools hook. The build venv is now recreated on every run (`python -m venv --clear`). A failed step now prints *BUILD FAILED* and, when the script was double-clicked, keeps the window open.
+- A tool check that was still running when an install finished could store its old "missing" answer after the install cleared the tool cache, so a freshly installed tool kept showing *Missing* until ScanSeal was restarted. Such a check no longer caches its answer.
 - The live scan's findings list shows the newest 200; it now says so when a scan has more, instead of looking complete.
 
 ### Changed
