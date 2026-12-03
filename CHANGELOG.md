@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-03
+
 ### Added
 - **Unified Scans workbench (`/scans` & `/scans/:id`)** — consolidated the separate Results and History sidebar screens into one **Scans** archive with live search, clickable scan rows, a header **Scan Switcher** (`#id target ▾`), and a segmented **`Findings | Compare`** mode toggle (with automatic redirects from legacy `/results` and `/history` URLs).
 - **Rebuilt inline Compare workbench** — Baseline Picker with coverage-loss alerts, interactive 5-tab Delta Filter Strip (`All`, `+ New`, `Changed`, `− Fixed / − Gone`, `Same`), search and severity filter pills, `↑`/`↓` and `J`/`K` keyboard stepping, and clickable severity-changed findings paired with full details and a diff-context banner inside the docked Finding Inspector.
@@ -85,7 +87,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial Windows desktop release (originally named Security Agent, now ScanSeal): local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React + Vite UI inside `pywebview`, four-phase scan orchestrator, explicit active-scan consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/CycloneDX SBOM exports, and Inno Setup 6 Windows installer.
 
-[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/mirceas94/ScanSeal/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/mirceas94/ScanSeal/compare/v0.2.3...v0.3.0
 [0.2.3]: https://github.com/mirceas94/ScanSeal/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/mirceas94/ScanSeal/compare/v0.2.1...v0.2.2
