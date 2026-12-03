@@ -30,7 +30,14 @@ def main() -> int:
         "```powershell\n"
         "Get-FileHash .\\ScanSeal-Setup.exe -Algorithm SHA256\n"
         "Get-Content .\\SHA256SUMS.txt\n"
-        "```\n"
+        "```\n\n"
+        "## Good to know\n\n"
+        "- The installer is **not code-signed**. Windows SmartScreen may show \"Windows protected your PC\": choose **More info**, then **Run anyway**.\n"
+        "- The scanners are not bundled. The installer downloads the ones you choose directly from their publishers.\n"
+        "- Only scan systems you own or have written permission to test.\n"
+        "- Windows 10 / 11 only for now. No automatic background update check: use **Settings → Check for app updates** or download newer installers from this page.\n\n"
+        "Full details, tool list, and privacy ledger: see the [README](https://github.com/mirceas94/ScanSeal#readme). "
+        "Third-party licenses: [`THIRD_PARTY_NOTICES.md`](https://github.com/mirceas94/ScanSeal/blob/main/THIRD_PARTY_NOTICES.md).\n"
     )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(body + footer, encoding="utf-8")
