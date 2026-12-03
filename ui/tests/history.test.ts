@@ -1,7 +1,10 @@
 // History model (ui/src/lib/history.ts). Run: npm --prefix ui test
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { comparable, compareVerdict, coverageLost, labelOf, type Diff, type ScanRow } from "../src/lib/history.ts"
+import {
+  buildDiffItems, comparable, compareVerdict, coverageLost, diffCounts, filterDiffItems, filterScanRows,
+  groupScansForSwitcher, labelOf, type Diff, type ScanRow,
+} from "../src/lib/history.ts"
 import type { FindingFull } from "../src/lib/results.ts"
 
 const R = (id: number, started: number, o: Partial<ScanRow> = {}): ScanRow => ({
@@ -65,4 +68,73 @@ test("verdict: fixed is not trusted after a partial scan or a lost tool", () => 
   assert.equal(compareVerdict(fixed, { status: "complete" }, ["zap"]).level, "caution")
   assert.equal(compareVerdict(D(), { status: "complete" }, []).level, "info")
   assert.equal(compareVerdict(D(), { status: "failed" }, []).level, "caution")
+})
+
+test("buildDiffItems: pairs severity_changed with full findings, deduplicates unchanged, orders New -> Changed -> Fixed -> Unchanged", () => {
+  const fNew = { ...F("n1", "High"), title: "SQLi", endpoint: "/login" }
+  const fChgUp = { ...F("c1", "Critical"), title: "Auth bypass", location: "auth.py:12" }
+  const fChgDown = { ...F("c2", "Low"), title: "Header note", location: "app.py:4" }
+  const fFixed = { ...F("fx1", "Medium"), title: "Old XSS" }
+  const fSame = { ...F("s1", "Info"), title: "Banner" }
+  const diff = D({
+    new_findings: [fNew],
+    fixed: [fFixed],
+    unchanged: [fChgUp, fChgDown, fSame],
+    severity_changed: [
+      { id: "c2", from: "Medium", to: "Low", title: "Header note" },
+      { id: "c1", from: "High", to: "Critical", title: "Auth bypass" },
+      { id: "c3", from: "Low", to: "Medium", title: "Synthetic changed" },
+    ],
+  })
+
+  const items = buildDiffItems(diff, 20, 10)
+  assert.deepEqual(
+    items.map((i) => [i.kind, i.finding.id, i.scanId]),
+    [
+      ["new", "n1", 20],
+      ["changed", "c1", 20], // escalation sorted before de-escalation
+      ["changed", "c3", 20], // escalation (fallback finding)
+      ["changed", "c2", 20], // de-escalation
+      ["fixed", "fx1", 10],  // fixed points at baseline scanId
+      ["unchanged", "s1", 20],
+    ],
+  )
+  // Full finding payload preserved for matched severity_changed row
+  assert.equal(items[1].finding.location, "auth.py:12")
+  assert.equal(items[1].fromSeverity, "High")
+  assert.equal(items[1].toSeverity, "Critical")
+  assert.deepEqual(diffCounts(items), { all: 6, new: 1, changed: 3, fixed: 1, unchanged: 1 })
+})
+
+test("filterDiffItems: filters by delta kind, severity (including from/to on changed), and text query", () => {
+  const diff = D({
+    new_findings: [{ ...F("n1", "High"), title: "Reflected XSS", cwe_ids: ["CWE-79"] }],
+    fixed: [{ ...F("fx1", "Low"), title: "Cookie flag" }],
+    unchanged: [{ ...F("c1", "Critical"), title: "JWT secret", scanner_name: "gitleaks" }],
+    severity_changed: [{ id: "c1", from: "Medium", to: "Critical", title: "JWT secret" }],
+  })
+  const items = buildDiffItems(diff, 2, 1)
+
+  assert.deepEqual(filterDiffItems(items, "new", [], "").map((i) => i.finding.id), ["n1"])
+  assert.deepEqual(filterDiffItems(items, "fixed", [], "").map((i) => i.finding.id), ["fx1"])
+  // Filtering by Medium catches the changed item whose fromSeverity was Medium
+  assert.deepEqual(filterDiffItems(items, "all", ["Medium"], "").map((i) => i.finding.id), ["c1"])
+  // Query searches CWE and scanner name
+  assert.deepEqual(filterDiffItems(items, "all", [], "cwe-79").map((i) => i.finding.id), ["n1"])
+  assert.deepEqual(filterDiffItems(items, "all", [], "gitleaks").map((i) => i.finding.id), ["c1"])
+})
+
+test("filterScanRows and groupScansForSwitcher: search archive and group same target first", () => {
+  const rows = [
+    R(1, 10, { target_url: "https://a.example", profile: "quick" }),
+    R(2, 20, { target_url: "https://b.example", profile: "standard" }),
+    R(3, 30, { target_url: "https://a.example", profile: "deep" }),
+  ]
+  assert.deepEqual(filterScanRows(rows, "#2").map((r) => r.id), [2])
+  assert.deepEqual(filterScanRows(rows, "deep").map((r) => r.id), [3])
+  assert.deepEqual(filterScanRows(rows, "a.example").map((r) => r.id), [1, 3])
+
+  const grouped = groupScansForSwitcher(rows, rows[2])
+  assert.deepEqual(grouped.sameTarget.map((r) => r.id), [3, 1])
+  assert.deepEqual(grouped.other.map((r) => r.id), [2])
 })

@@ -15,44 +15,11 @@ import os
 import subprocess
 import logging
 from typing import List, Optional
-from dataclasses import dataclass
 
 from scanners.data_types import Finding, Severity
 from tools.binpath import which
 
 from scanners.events import arun_cmd, tool_status
-
-# Try to import tool modules for better integration
-try:
-    import nmap as nm  # noqa: F401
-    NMAP_TOOL_AVAILABLE = True
-except ImportError:
-    NMAP_TOOL_AVAILABLE = False
-
-
-@dataclass
-class NetworkFinding:
-    """Result from network scanning."""
-    severity: Severity
-    finding_type: str
-    target: str
-    description: str
-    service_info: str
-    
-    def to_finding(self) -> Finding:
-        return Finding(
-            id="",  # Set by orchestrator
-            type=self.finding_type,
-            severity=self.severity,
-            owasp_category="A02:2023 - Security Misconfiguration",
-            location=self.target,
-            description=self.description,
-            tool_source=["nmap"],
-            evidence=f"Discovered via network scan: {self.service_info}",
-            remediation=f"Review and secure the {self.finding_type} at {self.target}",
-            references=["https://owasp.org/www-project-web-security-testing-guide/"],
-            cve_ids=[]
-        )
 
 
 class NetworkScanner:

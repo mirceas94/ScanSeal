@@ -93,15 +93,3 @@ class Finding:
             "cvss_score": self.cvss_score
         }
 
-
-@dataclass 
-class ScanResult:
-    """Container for complete scan results."""
-    tool: str
-    findings: list
-    
-    def to_dict(self) -> dict:
-        return {
-            "tool": self.tool,
-            "findings": [f.to_dict() for f in self.findings]
-        }

@@ -56,8 +56,8 @@ def test_hadolint_finds_dockerfiles_and_skips_when_none():
 
 def test_checkov_parse_and_cwd():
     a = CheckovAdapter()
-    cmd = a.build_cmd("checkov", "F:\src", ".")
-    assert a.cwd == "F:\src" and "--skip-download" in cmd and cmd[cmd.index("-d") + 1] == "F:\src"
+    cmd = a.build_cmd("checkov", r"F:\src", ".")
+    assert a.cwd == r"F:\src" and "--skip-download" in cmd and cmd[cmd.index("-d") + 1] == r"F:\src"
     f1, f2 = parse(a, json.dumps(CHECKOV))
     assert f1.severity == Severity.MEDIUM and f2.severity == Severity.LOW
     assert f1.location == "/p/main.tf:1" and f1.title.endswith("(CKV_AWS_20)") and f1.references == ["https://docs.example/CKV_AWS_20"]

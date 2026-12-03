@@ -2,7 +2,7 @@
 // Pure (relative imports only, no `@/`), so `npm --prefix ui test` runs it with Node's type stripping.
 import type { Level } from "../components/SignalBand.tsx"
 import type { Severity } from "./live.ts"
-import { rank, type FindingFull, type StoredStatus, type ToolStatus } from "./results.ts"
+import { placeOf, rank, sortFindings, toolsOf, type FindingFull, type StoredStatus, type ToolStatus } from "./results.ts"
 import { SEV_LEVEL, SEV_WORD } from "./severity.ts"
 
 /** One row of GET /api/history (no findings). */
@@ -82,4 +82,157 @@ export function compareVerdict(diff: Diff, newer: Pick<ScanRow, "status">, lost:
     return { level: "caution", word: "Partial", text: `${lost.join(", ")} ran before and did not run now, so a finding that is gone may only be unscanned.` }
   if (diff.fixed.length) return { level: "safe", word: "Better", text: `Nothing new. ${diff.fixed.length} fixed.` }
   return { level: "info", word: "No change", text: "The same findings as before." }
+}
+
+export type DiffKind = "new" | "changed" | "fixed" | "unchanged"
+
+export interface DiffItem {
+  kind: DiffKind
+  finding: FindingFull
+  scanId: number
+  fromSeverity?: Severity
+  toSeverity?: Severity
+}
+
+export interface DiffCounts {
+  all: number
+  new: number
+  changed: number
+  fixed: number
+  unchanged: number
+}
+
+function fallbackFinding(c: Diff["severity_changed"][number]): FindingFull {
+  return {
+    id: c.id,
+    severity: c.to,
+    title: c.title,
+    description: null,
+    remediation: null,
+    evidence: null,
+    location: null,
+    file_path: null,
+    line_number: null,
+    endpoint: null,
+    method: null,
+    scanner_name: "",
+    rule_id: null,
+    owasp_category: null,
+    tool_source: null,
+    references: null,
+    cve_ids: null,
+    cwe_ids: null,
+    cvss_score: null,
+  }
+}
+
+/** Flatten a diff payload into a single inspectable list ordered New -> Severity changed -> Fixed -> Unchanged.
+ *  Severity-changed rows are paired with their full FindingFull from `unchanged` and removed from the Unchanged bucket. */
+export function buildDiffItems(diff: Diff, newId: number, oldId: number): DiffItem[] {
+  const unchangedById = new Map(diff.unchanged.map((f) => [f.id, f]))
+  const changedIds = new Set(diff.severity_changed.map((c) => c.id))
+
+  const fresh: DiffItem[] = sortFindings(diff.new_findings).map((finding) => ({
+    kind: "new",
+    finding,
+    scanId: newId,
+  }))
+
+  const changed: DiffItem[] = [...diff.severity_changed]
+    .map((c) => {
+      const full = unchangedById.get(c.id)
+      const finding = full ? { ...full, severity: c.to } : fallbackFinding(c)
+      return {
+        kind: "changed" as const,
+        finding,
+        scanId: newId,
+        fromSeverity: c.from,
+        toSeverity: c.to,
+      }
+    })
+    .sort((a, b) => {
+      const aWorse = rank(a.toSeverity!) < rank(a.fromSeverity!) ? 0 : 1
+      const bWorse = rank(b.toSeverity!) < rank(b.fromSeverity!) ? 0 : 1
+      return aWorse - bWorse || rank(a.finding.severity) - rank(b.finding.severity) || a.finding.title.localeCompare(b.finding.title)
+    })
+
+  const fixed: DiffItem[] = sortFindings(diff.fixed).map((finding) => ({
+    kind: "fixed",
+    finding,
+    scanId: oldId,
+  }))
+
+  const same: DiffItem[] = sortFindings(diff.unchanged.filter((f) => !changedIds.has(f.id))).map((finding) => ({
+    kind: "unchanged",
+    finding,
+    scanId: newId,
+  }))
+
+  return [...fresh, ...changed, ...fixed, ...same]
+}
+
+export function diffCounts(items: DiffItem[]): DiffCounts {
+  const counts: DiffCounts = { all: items.length, new: 0, changed: 0, fixed: 0, unchanged: 0 }
+  for (const item of items) counts[item.kind]++
+  return counts
+}
+
+export function filterDiffItems(items: DiffItem[], kind: "all" | DiffKind, severities: Severity[], query: string): DiffItem[] {
+  const q = query.trim().toLowerCase()
+  const sevSet = severities.length ? new Set(severities) : null
+  return items.filter((item) => {
+    if (kind !== "all" && item.kind !== kind) return false
+    if (sevSet) {
+      const matchSev =
+        sevSet.has(item.finding.severity) ||
+        (item.fromSeverity !== undefined && sevSet.has(item.fromSeverity)) ||
+        (item.toSeverity !== undefined && sevSet.has(item.toSeverity))
+      if (!matchSev) return false
+    }
+    if (q) {
+      const f = item.finding
+      const hay = [
+        f.id,
+        f.title,
+        f.description,
+        placeOf(f),
+        f.rule_id,
+        f.owasp_category,
+        ...toolsOf(f),
+        ...(f.cve_ids ?? []),
+        ...(f.cwe_ids ?? []),
+      ]
+        .filter(Boolean)
+        .join("\n")
+        .toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
+}
+
+export function filterScanRows(rows: ScanRow[], query: string): ScanRow[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return rows
+  return rows.filter((r) => {
+    const hay = [`#${r.id}`, String(r.id), labelOf(r), r.target_url, r.source_path, r.profile, r.status]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase()
+    return hay.includes(q)
+  })
+}
+
+export function groupScansForSwitcher(
+  rows: ScanRow[],
+  current: Pick<ScanRow, "id" | "target_url" | "source_path">,
+): { sameTarget: ScanRow[]; other: ScanRow[] } {
+  const sorted = [...rows].sort((a, b) => b.started - a.started || b.id - a.id)
+  const sameTarget: ScanRow[] = []
+  const other: ScanRow[] = []
+  for (const r of sorted) {
+    if (r.target_url === current.target_url && r.source_path === current.source_path) sameTarget.push(r)
+    else other.push(r)
+  }
+  return { sameTarget, other }
 }

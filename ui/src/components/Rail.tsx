@@ -1,4 +1,4 @@
-import { Activity, History, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldAlert, Sun, Wrench, type LucideIcon } from "lucide-react"
+import { Activity, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldAlert, Sun, Wrench, type LucideIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { NavLink } from "react-router-dom"
 import { useConnection, type Link } from "@/lib/connection"
@@ -9,8 +9,7 @@ import { APP_VERSION } from "@/lib/version"
 const NAV: { to: string; label: string; icon: LucideIcon }[] = [
   { to: "/new", label: "New scan", icon: Plus },
   { to: "/scan", label: "Live scan", icon: Activity },
-  { to: "/results", label: "Results", icon: ShieldAlert },
-  { to: "/history", label: "History", icon: History },
+  { to: "/scans", label: "Scans", icon: ShieldAlert },
   { to: "/tools", label: "Tools", icon: Wrench },
   { to: "/settings", label: "Settings", icon: Settings },
 ]

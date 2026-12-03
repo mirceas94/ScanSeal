@@ -5,7 +5,6 @@
 import argparse
 import json
 import os
-import subprocess
 import sys
 import time
 
@@ -35,7 +34,8 @@ try:
         _, st = e.call(port, "GET", f"/api/scans/{job['id']}")
     assert st["history_id"] is not None, f"scan {st['state']}: {st.get('error')}"
     _, scan = e.call(port, "GET", f"/api/history/{st['history_id']}")
-    json.dump(scan, open(a.out, "w"), indent=1)
+    with open(a.out, "w", encoding="utf-8") as f:
+        json.dump(scan, f, indent=1)
     e.call(port, "DELETE", f"/api/history/{st['history_id']}")   # the JSON file is the keepsake
     print(st["state"], len(scan["findings"]), "findings;", {t["tool"]: t["status"] for t in scan["tools"]})
 finally:

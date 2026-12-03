@@ -141,7 +141,16 @@ class ZAPClient:
     def _get(self, path: str, timeout: int = 30, **params) -> dict:
         if self.api_key:
             params["apikey"] = self.api_key
-        r = requests.get(f"{self.url}/JSON/{path}", params=params, timeout=timeout)
+        for attempt in range(3):
+            try:
+                r = requests.get(f"{self.url}/JSON/{path}", params=params, timeout=timeout)
+                break
+            except requests.exceptions.ConnectionError:
+                if attempt == 2:
+                    raise
+                if self.ctx:
+                    self.ctx.cancel.raise_if_cancelled()
+                time.sleep(1)
         if r.status_code >= 400:  # raise without the default message: its URL holds the api key
             raise RuntimeError(f"ZAP API {path} failed with HTTP {r.status_code}")
         return r.json()
@@ -203,6 +212,12 @@ class ZAPClient:
                # the Insights add-on otherwise shuts the whole daemon down on a "high" insight (e.g. many auth
                # failures), killing the scan mid-way; the scan reports problems itself
                "-config", "insights.exitAuto=false",
+               # stay strictly local: stop ZAP phoning home or hot-reloading its network add-on mid-scan
+               "-config", "start.checkForUpdates=false",
+               "-config", "start.checkAddonUpdates=false",
+               "-config", "start.installAddonUpdates=false",
+               "-config", "start.installScannerRules=false",
+               "-config", "callhome.enabled=false",
                "-config", f"api.key={key}",
                # ZAP saves -config values into its home dir; older versions of this app saved disablekey=true there
                "-config", "api.disablekey=false"]
@@ -447,14 +462,14 @@ class ZAPDASTScanner:
                                              f"ZAP {name}: {int(pct)}%", tool="zap")
 
     def _new_session(self, wait_seconds: float = None) -> None:
-        """On a first start ZAP answers its API while it still installs add-ons, and calls fail with HTTP 500 for a
-        while (seen on a clean VM). Retry until it is ready."""
+        """On a first start ZAP answers its API while it still initializes add-ons, and calls can fail with
+        HTTP 500 or a transient connection reset (RemoteDisconnected). Retry until it is ready."""
         end = time.time() + (NEW_SESSION_WAIT if wait_seconds is None else wait_seconds)
         while True:
             try:
                 self.client._get("core/action/newSession/", overwrite="true")
                 return
-            except RuntimeError:
+            except (RuntimeError, requests.RequestException):
                 if time.time() >= end:
                     raise
                 if self.ctx:
@@ -527,26 +542,3 @@ class ZAPDASTScanner:
         else:
             self._status("ok", len(findings), "; ".join(self.notes))
         return findings
-
-
-class ZAPMockScanner:
-    """Sample findings for demo/testing when ZAP is unavailable. NOT real results."""
-
-    def __init__(self, target_url: str):
-        self.target_url = target_url
-
-    async def scan(self) -> List[Finding]:
-        samples = [
-            ("Sql Injection", Severity.HIGH, "A03:2021 - Injection", "/search",
-             "SQL injection in search parameter", "Use parameterized queries"),
-            ("Cross-Site Scripting (XSS)", Severity.HIGH, "A03:2021 - Injection", "/comments",
-             "Reflected XSS in comment form", "Encode output and set a Content Security Policy"),
-            ("Cross-Site Request Forgery (CSRF)", Severity.MEDIUM, "A01:2021 - Broken Access Control", "/transfer",
-             "CSRF token missing on state-changing request", "Add anti-CSRF tokens"),
-        ]
-        return [Finding(
-            id=f"MOCK-{i:03d}", type=t, severity=sev, owasp_category=cat,
-            location=self.target_url + path, description="[MOCK] " + desc,
-            tool_source=["ZAP_MOCK"], evidence="Mock scan result - not a real detection",
-            remediation=fix, references=["https://owasp.org/Top10/"], cve_ids=[],
-        ) for i, (t, sev, cat, path, desc, fix) in enumerate(samples, 1)]

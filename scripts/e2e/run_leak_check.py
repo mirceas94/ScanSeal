@@ -141,7 +141,7 @@ def run_one(exe: str, kind: str, mode: str, wait: float, scratch: str, vuln_port
     finally:
         if app.poll() is None:
             app.kill()
-        for pid, name in alive(tracked):    # only what we recorded; reported above as a FAIL
+        for pid, _name in alive(tracked):    # only what we recorded; reported above as a FAIL
             subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True)
 
 

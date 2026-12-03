@@ -21,7 +21,7 @@ def _venv_ok(venv: str) -> bool:
 
 
 def venv_broken(name: str) -> bool:
-    """The installer made {app}\pytools\<name>, but the Python it was made from is gone (plan 10.8)."""
+    r"""The installer made {app}\pytools\<name>, but the Python it was made from is gone (plan 10.8)."""
     folder = os.path.join(APP_DIR or "", "pytools", name)
     return bool(APP_DIR) and os.path.isdir(folder) and not _venv_ok(folder)
 

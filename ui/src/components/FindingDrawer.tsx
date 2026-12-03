@@ -337,6 +337,7 @@ export function FindingDetail({
   finding,
   fixNumber,
   scanId,
+  banner,
   onChanged,
   onClose,
   inDialog = false,
@@ -344,6 +345,7 @@ export function FindingDetail({
   finding: FindingFull
   fixNumber?: number
   scanId: number
+  banner?: ReactNode
   onChanged: () => void
   onClose?: () => void
   inDialog?: boolean
@@ -380,6 +382,8 @@ export function FindingDetail({
           </Button>
         )}
       </div>
+
+      {banner}
 
       <div className="grid gap-5 p-5">
         <div className="grid gap-2.5">
@@ -544,12 +548,14 @@ export function FindingDrawer({
   finding,
   fixNumber,
   scanId,
+  banner,
   onChanged,
   onClose,
 }: {
   finding: FindingFull | null
   fixNumber?: number
   scanId: number
+  banner?: ReactNode
   onChanged: () => void
   onClose: () => void
 }) {
@@ -568,7 +574,7 @@ export function FindingDrawer({
         }}
         className="left-auto right-0 top-0 h-full w-[min(38rem,100vw)] max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none border-y-0 border-r-0"
       >
-        {finding && <FindingDetail finding={finding} fixNumber={fixNumber} scanId={scanId} onChanged={onChanged} onClose={onClose} inDialog />}
+        {finding && <FindingDetail finding={finding} fixNumber={fixNumber} scanId={scanId} banner={banner} onChanged={onChanged} onClose={onClose} inDialog />}
       </DialogContent>
     </Dialog>
   )

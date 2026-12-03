@@ -1,13 +1,15 @@
-import { AlertTriangle, Check, ChevronDown, Download, GitCompareArrows, Search, ShieldCheck, Wrench } from "lucide-react"
+import { AlertTriangle, ArrowLeft, Check, ChevronDown, Download, GitCompareArrows, Search, ShieldAlert, ShieldCheck, Wrench } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Link, useSearchParams } from "react-router-dom"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
+import { CompareView } from "@/components/CompareView"
 import { FindingDetail, FindingDrawer } from "@/components/FindingDrawer"
+import { ScanSwitcher } from "@/components/ScanSwitcher"
 import { Dotted, Stamp, Tag } from "@/components/Tag"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { api, ApiError, apiFile, saveBlob } from "@/lib/api"
-import { isRepo } from "@/lib/history"
+import { comparable, isRepo, type ScanRow } from "@/lib/history"
 import { duration, SEVERITIES, type Severity } from "@/lib/live"
 import {
   applyFilters, brokenTools, certificateOf, countBySeverity, facet, fileNameFrom, filtersActive, groupFindings, NO_FILTERS, placeOf,
@@ -27,9 +29,21 @@ type Loaded =
   | { kind: "missing" }
   | { kind: "error"; message: string }
 
-function useStoredScan(param: string | null): { state: Loaded; retry: () => void; refresh: () => void } {
+function useStoredScan(param: string | null): { state: Loaded; retry: () => void; refresh: () => void; rev: number } {
   const [state, setState] = useState<Loaded>({ kind: "loading" })
   const [n, setN] = useState(0)
+  const [rev, setRev] = useState(0)
+  const mounted = useRef(true)
+  const readyId = useRef<number | null>(null)
+  readyId.current = state.kind === "ready" ? state.scan.id : null
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
   useEffect(() => {
     let dead = false
     const set = (s: Loaded) => !dead && setState(s)
@@ -54,10 +68,35 @@ function useStoredScan(param: string | null): { state: Loaded; retry: () => void
       dead = true
     }
   }, [param, n])
-  const refresh = () => {
-    if (state.kind === "ready") api<StoredScan>(`/api/history/${state.scan.id}`).then((scan) => setState({ kind: "ready", scan }), () => {})
-  }
-  return { state, retry: () => setN((x) => x + 1), refresh }
+
+  const refresh = useCallback(() => {
+    const id = readyId.current
+    if (id === null) return
+    setRev((r) => r + 1)
+    api<StoredScan>(`/api/history/${id}`).then(
+      (scan) => {
+        if (mounted.current && readyId.current === id) setState({ kind: "ready", scan })
+      },
+      () => {},
+    )
+  }, [])
+
+  return { state, retry: () => setN((x) => x + 1), refresh, rev }
+}
+
+function useHistoryRows(scanId: number | undefined, rev: number): ScanRow[] {
+  const [rows, setRows] = useState<ScanRow[]>([])
+  useEffect(() => {
+    let dead = false
+    api<ScanRow[]>("/api/history?limit=200").then(
+      (r) => !dead && setRows(r),
+      () => {},
+    )
+    return () => {
+      dead = true
+    }
+  }, [scanId, rev])
+  return rows
 }
 
 const SELECT =
@@ -78,7 +117,7 @@ const EXPORTS: { fmt: string; label: string; desc: string; ext: string }[] = [
   { fmt: "sbom", label: "CycloneDX SBOM", desc: "Dependency bill of materials", ext: "cdx.json" },
 ]
 
-export function SevTag({ s }: { s: Severity }) {
+function SevTag({ s }: { s: Severity }) {
   return (
     <span className={cn("inline-block w-[4.5rem] rounded-sm px-1.5 py-0.5 text-center text-[10.5px] font-extrabold uppercase leading-tight tracking-[0.06em]", SEV_SOFT[s])}>
       {s}
@@ -93,8 +132,8 @@ function quickBadge(f: FindingFull): string {
   return toolsOf(f)[0] ?? ""
 }
 
-/** Priority spine finding row used across Results and History Compare. */
-export function Row({
+/** Priority spine finding row. */
+function Row({
   f,
   n,
   selected = false,
@@ -327,7 +366,7 @@ function CoveragePanel({ tools }: { tools: ToolStatus[] }) {
   )
 }
 
-/** Compact Export dropdown menu beside Compare so the header stays clean at every width. */
+/** Compact Export dropdown menu. */
 function ExportMenu({ scan }: { scan: StoredScan }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState("")
@@ -367,47 +406,39 @@ function ExportMenu({ scan }: { scan: StoredScan }) {
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="flex items-center gap-2">
-        <div ref={wrapRef} className="relative">
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-haspopup="menu"
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-            disabled={!!busy || scan.status === "running"}
-          >
-            <Download aria-hidden="true" />
-            {busy ? `Exporting ${busy.toUpperCase()}…` : "Export"}
-            <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden="true" />
-          </Button>
-          {open && (
-            <div
-              role="menu"
-              aria-label="Export report format"
-              className="absolute right-0 top-full z-30 mt-1.5 w-60 overflow-hidden rounded-lg border border-line-strong bg-panel p-1 shadow-[0_14px_36px_rgba(3,7,18,0.55)]"
-            >
-              {items.map((e) => (
-                <button
-                  key={e.fmt}
-                  type="button"
-                  role="menuitem"
-                  onClick={() => run(e)}
-                  className="flex w-full cursor-pointer flex-col rounded-md px-3 py-2 text-left transition-colors hover:bg-select"
-                >
-                  <span className="text-label font-semibold text-paper">{e.label}</span>
-                  <span className="text-[11px] text-mute">{e.desc}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <Button asChild size="sm">
-          <Link to={`/history?compare=${scan.id}`}>
-            <GitCompareArrows aria-hidden="true" />
-            Compare
-          </Link>
+      <div ref={wrapRef} className="relative">
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          disabled={!!busy || scan.status === "running"}
+        >
+          <Download aria-hidden="true" />
+          {busy ? `Exporting ${busy.toUpperCase()}…` : "Export"}
+          <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden="true" />
         </Button>
+        {open && (
+          <div
+            role="menu"
+            aria-label="Export report format"
+            className="absolute right-0 top-full z-30 mt-1.5 w-60 overflow-hidden rounded-lg border border-line-strong bg-panel p-1 shadow-[0_14px_36px_rgba(3,7,18,0.55)]"
+          >
+            {items.map((e) => (
+              <button
+                key={e.fmt}
+                type="button"
+                role="menuitem"
+                onClick={() => run(e)}
+                className="flex w-full cursor-pointer flex-col rounded-md px-3 py-2 text-left transition-colors hover:bg-select"
+              >
+                <span className="text-label font-semibold text-paper">{e.label}</span>
+                <span className="text-[11px] text-mute">{e.desc}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {problem && (
         <p role="alert" className="text-label font-medium text-danger-ink">
@@ -419,18 +450,27 @@ function ExportMenu({ scan }: { scan: StoredScan }) {
 }
 
 const PAGE = 100
+const parseNum = (raw: string | null) => (raw && /^\d{1,9}$/.test(raw) ? Number(raw) : null)
 
 export default function Results() {
-  const h1 = useScreenHeading("Results")
-  const [params] = useSearchParams()
-  const { state, retry, refresh } = useStoredScan(params.get("scan"))
+  const nav = useNavigate()
+  const { id: routeId } = useParams<{ id?: string }>()
+  const [params, setParams] = useSearchParams()
+  const scanParam = routeId ?? params.get("scan")
+  const tab: "findings" | "compare" = params.get("tab") === "compare" ? "compare" : "findings"
+  const againstParam = parseNum(params.get("against"))
+  const h1 = useScreenHeading(tab === "compare" ? "Compare" : "Scan")
+
+  const { state, retry, refresh, rev } = useStoredScan(scanParam)
+  const scan = state.kind === "ready" ? state.scan : null
+  const rows = useHistoryRows(scan?.id, rev)
+
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [by, setBy] = useState<GroupBy>("fix")
   const [limit, setLimit] = useState(PAGE)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
-  const scan = state.kind === "ready" ? state.scan : null
 
   useEffect(() => {
     setFilters(NO_FILTERS)
@@ -450,6 +490,7 @@ export default function Results() {
   const fixNo = useMemo(() => new Map(sortFindings(openFindings).map((f, i) => [f.id, i + 1])), [openFindings])
   const tools = useMemo(() => facet(openFindings, "tool"), [openFindings])
   const owasp = useMemo(() => facet(openFindings, "owasp"), [openFindings])
+  const baselineCount = useMemo(() => (scan ? comparable(rows, scan.id).length : 0), [rows, scan])
 
   const visibleFlat = useMemo(() => {
     const out: FindingFull[] = []
@@ -471,9 +512,9 @@ export default function Results() {
     return visibleFlat[0] ?? null
   }, [selectedId, all, visibleFlat])
 
-  // Global j/k and ArrowDown/ArrowUp stepping when not focused in a form field or modal dialog
+  // Global j/k and ArrowDown/ArrowUp stepping (only in Findings mode; CompareView handles its own)
   useEffect(() => {
-    if (!visibleFlat.length) return
+    if (tab !== "findings" || !visibleFlat.length) return
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (document.querySelector('[role="dialog"]')) return
@@ -493,9 +534,33 @@ export default function Results() {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [visibleFlat, activeFinding])
+  }, [tab, visibleFlat, activeFinding])
 
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
+
+  const setMode = useCallback(
+    (next: "findings" | "compare") => {
+      const p = new URLSearchParams(params)
+      if (next === "compare") {
+        p.set("tab", "compare")
+      } else {
+        p.delete("tab")
+        p.delete("against")
+      }
+      setParams(p, { replace: true })
+    },
+    [params, setParams],
+  )
+
+  const setAgainst = useCallback(
+    (againstId: number) => {
+      const p = new URLSearchParams(params)
+      p.set("tab", "compare")
+      p.set("against", String(againstId))
+      setParams(p, { replace: true })
+    },
+    [params, setParams],
+  )
 
   const openFinding = (f: FindingFull) => {
     setSelectedId(f.id)
@@ -504,17 +569,17 @@ export default function Results() {
     }
   }
 
-  const lead = "Release gate verdict, scanner coverage, and prioritized remediation workbench."
+  const lead = "Release gate verdict, scanner coverage, findings triage, and regression comparison."
   if (state.kind === "loading")
     return (
-      <Page title="Results" lead={lead}>
-        <Empty title="Loading results" kind="busy">Reading the scan from local history…</Empty>
+      <Page title="Scans" lead={lead}>
+        <Empty title="Loading scan" kind="busy">Reading the scan from local history…</Empty>
       </Page>
     )
   if (state.kind === "error")
     return (
-      <Page title="Results" lead={lead}>
-        <Empty title="The results could not be loaded" kind="problem">
+      <Page title="Scans" lead={lead}>
+        <Empty title="This scan could not be loaded" kind="problem">
           {state.message}{" "}
           <button type="button" onClick={retry} className="font-semibold text-primary-ink underline">
             Try again
@@ -524,11 +589,11 @@ export default function Results() {
     )
   if (state.kind === "missing")
     return (
-      <Page title="Results" lead={lead}>
-        <Empty title="That scan is not in the history">
+      <Page title="Scans" lead={lead}>
+        <Empty title="That scan is not in your archive">
           It may have been deleted. Pick another one in{" "}
-          <Link to="/history" className="font-semibold text-primary-ink underline">
-            History
+          <Link to="/scans" className="font-semibold text-primary-ink underline">
+            Scans
           </Link>
           .
         </Empty>
@@ -536,11 +601,15 @@ export default function Results() {
     )
   if (state.kind === "none" || !scan)
     return (
-      <Page title="Results" lead={lead}>
-        <Empty title="No results to show yet">
-          Finish a scan, or open one from{" "}
-          <Link to="/history" className="font-semibold text-primary-ink underline">
-            History
+      <Page title="Scans" lead={lead}>
+        <Empty title="No scans to show yet">
+          Start a scan from{" "}
+          <Link to="/new" className="font-semibold text-primary-ink underline">
+            New scan
+          </Link>
+          , or import a SARIF file in{" "}
+          <Link to="/scans" className="font-semibold text-primary-ink underline">
+            Scans
           </Link>
           .
         </Empty>
@@ -551,7 +620,6 @@ export default function Results() {
   const cert = certificateOf(scan.status, counts, scan.tools)
   const took = scan.finished ? duration(scan.finished - scan.started) : ""
   const active = filtersActive(filters)
-  const targetLabel = scan.target_url || scan.source_path || `Scan #${scan.id}`
   let budget = limit
   const patch = (p: Partial<Filters>) => setFilters((f) => ({ ...f, ...p }))
   const toggleSeverity = (s: Severity) =>
@@ -559,18 +627,81 @@ export default function Results() {
 
   return (
     <div className="flex min-h-full flex-col xl:h-full xl:overflow-hidden">
-      {/* Pinned Release Gate Header */}
-      <header className="shrink-0 border-b border-line bg-panel px-4 py-3.5 sm:px-6">
-        <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-3">
+      {/* Pinned Scan Detail Header */}
+      <header className="shrink-0 border-b border-line bg-panel px-4 py-3 sm:px-6">
+        <div className="mx-auto grid w-full max-w-[1680px] gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+              <Link
+                to="/scans"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label font-semibold text-mute transition-colors hover:bg-surface hover:text-paper"
+              >
+                <ArrowLeft className="size-3.5" aria-hidden="true" />
+                All scans
+              </Link>
+              <span className="h-4 w-px bg-line-strong" aria-hidden="true" />
               <Stamp tone={cert.tone}>{cert.stamp}</Stamp>
-              <h1 ref={h1} tabIndex={-1} className="truncate text-[18px] font-bold tracking-[-0.02em] text-paper focus:outline-none">
-                <span className="font-mono text-mute">#{scan.id}</span>{" "}
-                <span className="break-all">{targetLabel}</span>
+              <h1 ref={h1} tabIndex={-1} className="min-w-0 max-w-full focus:outline-none">
+                <ScanSwitcher
+                  scan={scan}
+                  rows={rows}
+                  onSelect={(row) => {
+                    if (row.status === "running") {
+                      nav("/scan")
+                    } else {
+                      nav(`/scans/${row.id}`)
+                    }
+                  }}
+                />
               </h1>
             </div>
-            <p className="mt-1 text-label text-mute">
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Segmented Findings | Compare Mode Toggle */}
+              <div
+                role="tablist"
+                aria-label="Scan view mode"
+                className="inline-flex items-center rounded-md border border-line-strong bg-well p-0.5"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === "findings"}
+                  onClick={() => setMode("findings")}
+                  className={cn(
+                    "inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 text-label font-semibold transition-colors",
+                    tab === "findings" ? "bg-select text-primary-ink shadow-xs" : "text-mute hover:text-paper",
+                  )}
+                >
+                  <ShieldAlert className="size-3.5" aria-hidden="true" />
+                  Findings
+                  <span className="font-mono text-[11px] tabular-nums opacity-85">{openFindings.length}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === "compare"}
+                  onClick={() => setMode("compare")}
+                  title={baselineCount > 0 ? `Compare against ${baselineCount} earlier ${baselineCount === 1 ? "run" : "runs"}` : "No earlier baseline scan for this target yet"}
+                  className={cn(
+                    "inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 text-label font-semibold transition-colors",
+                    tab === "compare" ? "bg-select text-primary-ink shadow-xs" : "text-mute hover:text-paper",
+                  )}
+                >
+                  <GitCompareArrows className="size-3.5" aria-hidden="true" />
+                  Compare
+                  {baselineCount > 0 && (
+                    <span className="font-mono text-[11px] tabular-nums opacity-85">{baselineCount}</span>
+                  )}
+                </button>
+              </div>
+
+              <ExportMenu scan={scan} />
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <p className="text-label text-mute">
               <Dotted
                 items={[
                   <span key="p" className="capitalize text-paper">{scan.profile} profile</span>,
@@ -587,197 +718,209 @@ export default function Results() {
               </p>
             )}
           </div>
-          <ExportMenu scan={scan} />
         </div>
       </header>
 
-      {/* Fixed-Height Dual Telemetry Strip */}
-      <div className="shrink-0 border-b border-line bg-ground px-4 py-3 sm:px-6">
-        <div className="mx-auto grid w-full max-w-[1680px] gap-3 lg:grid-cols-[1.3fr_1fr]">
-          <SeverityPanel counts={counts} active={filters.severities} onToggle={toggleSeverity} />
-          <CoveragePanel tools={scan.tools ?? []} />
-        </div>
-      </div>
-
-      {/* True Locked-Viewport Split-Pane Workbench */}
-      <div className="mx-auto flex min-h-0 w-full max-w-[1680px] flex-1 flex-col">
-        {all.length === 0 ? (
-          <div className="p-6">
-            <Empty title={scan.status === "failed" ? "Nothing was kept" : scan.status === "running" ? "Findings are stored when the scan ends" : "No findings in this scan"}>
-              {scan.status === "running" ? (
-                <>
-                  Watch them arrive on{" "}
-                  <Link to="/scan" className="font-semibold text-primary-ink underline">
-                    Live scan
-                  </Link>
-                  .
-                </>
-              ) : scan.status === "failed"
-                ? "A failed scan does not store findings."
-                : brokenTools(scan.tools).length
-                  ? "Nothing was reported by the tools that ran. Some tools did not run; check Scanner coverage above."
-                  : "Nothing was reported by the tools that ran."}
-            </Empty>
-          </div>
-        ) : (
-          <div className="grid min-h-0 flex-1 xl:grid-cols-[minmax(0,1.06fr)_minmax(27rem,0.94fr)]">
-            {/* Left Pane: Fixed Filter Toolbar + Independently Scrollable Priority Spine */}
-            <div className="flex min-h-0 min-w-0 flex-col border-line xl:border-r">
-              <div className="shrink-0 grid gap-2 border-b border-line bg-panel px-4 py-2.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative min-w-[12rem] flex-1">
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-mute" aria-hidden="true" />
-                    <Input
-                      id="q"
-                      type="search"
-                      aria-label="Filter findings"
-                      value={filters.query}
-                      onChange={(e) => patch({ query: e.target.value })}
-                      placeholder="Filter by title, CWE, file, endpoint…"
-                      className="pl-8"
-                    />
-                  </div>
-                  <select id="by" aria-label="Group by" className={SELECT} value={by} onChange={(e) => setBy(e.target.value as GroupBy)}>
-                    {GROUPS.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        Group: {g.label}
-                      </option>
-                    ))}
-                  </select>
-                  <select id="tool" aria-label="Tool filter" className={SELECT} value={filters.tool} onChange={(e) => patch({ tool: e.target.value })}>
-                    <option value="">All tools</option>
-                    {tools.map((t) => (
-                      <option key={t.value} value={t.value}>
-                        {t.value} ({t.count})
-                      </option>
-                    ))}
-                  </select>
-                  {owasp.length > 0 && (
-                    <select
-                      id="owasp"
-                      aria-label="OWASP category filter"
-                      className={cn(SELECT, "max-w-[12rem]")}
-                      value={filters.owasp}
-                      onChange={(e) => patch({ owasp: e.target.value })}
-                    >
-                      <option value="">All OWASP</option>
-                      {owasp.map((t) => (
-                        <option key={t.value} value={t.value}>
-                          {t.value} ({t.count})
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-mute tabular-nums" aria-live="polite">
-                  <span>
-                    Showing <strong className="text-paper">{shown.length}</strong> of {filters.showSuppressed ? all.length : openFindings.length}
-                  </span>
-                  {suppressedCount > 0 && (
-                    <button
-                      type="button"
-                      aria-pressed={filters.showSuppressed}
-                      onClick={() => patch({ showSuppressed: !filters.showSuppressed })}
-                      className="cursor-pointer font-semibold text-primary-ink hover:underline"
-                    >
-                      {filters.showSuppressed ? "Hide" : "Show"} {suppressedCount} suppressed
-                    </button>
-                  )}
-                  {exploitedCount > 0 && (
-                    <button
-                      type="button"
-                      aria-pressed={filters.exploited}
-                      onClick={() => patch({ exploited: !filters.exploited })}
-                      className="cursor-pointer font-semibold text-danger-ink hover:underline"
-                    >
-                      {filters.exploited ? "Show all" : `Only ${exploitedCount} CISA KEV`}
-                    </button>
-                  )}
-                  {active && (
-                    <button type="button" onClick={() => setFilters(NO_FILTERS)} className="cursor-pointer font-semibold text-paper underline">
-                      Clear filters
-                    </button>
-                  )}
-                  <span className="ml-auto hidden text-[11px] text-mute xl:inline">↑ / ↓ or J / K to step</span>
-                </div>
-              </div>
-
-              <div ref={listRef} className="min-h-0 flex-1 xl:overflow-y-auto">
-                {shown.length === 0 ? (
-                  <div className="p-5">
-                    {openFindings.length === 0 && !filters.showSuppressed ? (
-                      <Empty title="Every finding is suppressed">
-                        Suppressed is not fixed. Use “Show {suppressedCount} suppressed” above to review or undo them.
-                      </Empty>
-                    ) : (
-                      <Empty title="No finding matches these filters">Widen the search or clear the filters.</Empty>
-                    )}
-                  </div>
-                ) : (
-                  <>
-                    {groups.map((g) => {
-                      const items = g.items.slice(0, Math.max(0, budget))
-                      budget -= items.length
-                      if (!items.length) return null
-                      return (
-                        <section key={g.key} aria-label={g.title}>
-                          <div className="sticky top-0 z-[5] flex items-center justify-between border-b border-line bg-ground/95 px-4 py-1.5 backdrop-blur-xs">
-                            <h2 className="caps text-paper">{g.title}</h2>
-                            <span className="font-mono text-[11px] font-bold text-mute tabular-nums">{g.items.length}</span>
-                          </div>
-                          <ul>
-                            {items.map((f) => (
-                              <li key={f.id}>
-                                <Row
-                                  f={f}
-                                  n={fixNo.get(f.id)}
-                                  selected={activeFinding?.id === f.id}
-                                  showFixHint={by === "fix" && g.key === "fix"}
-                                  onOpen={() => openFinding(f)}
-                                />
-                              </li>
-                            ))}
-                          </ul>
-                        </section>
-                      )
-                    })}
-                    {groups.reduce((n, g) => n + g.items.length, 0) > limit && (
-                      <div className="p-4">
-                        <Button variant="secondary" onClick={() => setLimit((l) => l + PAGE)}>
-                          Show {PAGE} more
-                        </Button>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
+      {tab === "compare" ? (
+        <CompareView
+          scan={scan}
+          rows={rows}
+          againstId={againstParam}
+          onChangeAgainst={setAgainst}
+          onSwitchToFindings={() => setMode("findings")}
+          onScanMutated={refresh}
+        />
+      ) : (
+        <>
+          {/* Fixed-Height Dual Telemetry Strip */}
+          <div className="shrink-0 border-b border-line bg-ground px-4 py-3 sm:px-6">
+            <div className="mx-auto grid w-full max-w-[1680px] gap-3 lg:grid-cols-[1.3fr_1fr]">
+              <SeverityPanel counts={counts} active={filters.severities} onToggle={toggleSeverity} />
+              <CoveragePanel tools={scan.tools ?? []} />
             </div>
-
-            {/* Right Pane (xl+): Independently Scrollable Full-Height Docked Inspector */}
-            <aside aria-label="Finding inspector" className="hidden min-h-0 bg-panel xl:flex xl:flex-col xl:overflow-y-auto">
-              {activeFinding ? (
-                <FindingDetail finding={activeFinding} fixNumber={fixNo.get(activeFinding.id)} scanId={scan.id} onChanged={refresh} />
-              ) : (
-                <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-16 text-center text-mute">
-                  <ShieldCheck className="size-8 text-safe-ink" aria-hidden="true" />
-                  <p className="font-semibold text-paper">Select a finding to inspect</p>
-                  <p className="max-w-[32ch] text-label">Remediation advice, AI fix prompt, raw evidence, and suppression controls appear here.</p>
-                </div>
-              )}
-            </aside>
           </div>
-        )}
-      </div>
 
-      {/* Narrow-viewport Slide-over Drawer */}
-      <FindingDrawer
-        finding={drawerOpen ? activeFinding : null}
-        fixNumber={activeFinding ? fixNo.get(activeFinding.id) : undefined}
-        scanId={scan.id}
-        onChanged={refresh}
-        onClose={closeDrawer}
-      />
+          {/* True Locked-Viewport Split-Pane Workbench */}
+          <div className="mx-auto flex min-h-0 w-full max-w-[1680px] flex-1 flex-col">
+            {all.length === 0 ? (
+              <div className="p-6">
+                <Empty title={scan.status === "failed" ? "Nothing was kept" : scan.status === "running" ? "Findings are stored when the scan ends" : "No findings in this scan"}>
+                  {scan.status === "running" ? (
+                    <>
+                      Watch them arrive on{" "}
+                      <Link to="/scan" className="font-semibold text-primary-ink underline">
+                        Live scan
+                      </Link>
+                      .
+                    </>
+                  ) : scan.status === "failed"
+                    ? "A failed scan does not store findings."
+                    : brokenTools(scan.tools).length
+                      ? "Nothing was reported by the tools that ran. Some tools did not run; check Scanner coverage above."
+                      : "Nothing was reported by the tools that ran."}
+                </Empty>
+              </div>
+            ) : (
+              <div className="grid min-h-0 flex-1 xl:grid-cols-[minmax(0,1.06fr)_minmax(27rem,0.94fr)]">
+                {/* Left Pane: Fixed Filter Toolbar + Independently Scrollable Priority Spine */}
+                <div className="flex min-h-0 min-w-0 flex-col border-line xl:border-r">
+                  <div className="shrink-0 grid gap-2 border-b border-line bg-panel px-4 py-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="relative min-w-[12rem] flex-1">
+                        <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-mute" aria-hidden="true" />
+                        <Input
+                          id="q"
+                          type="search"
+                          aria-label="Filter findings"
+                          value={filters.query}
+                          onChange={(e) => patch({ query: e.target.value })}
+                          placeholder="Filter by title, CWE, file, endpoint…"
+                          className="pl-8"
+                        />
+                      </div>
+                      <select id="by" aria-label="Group by" className={SELECT} value={by} onChange={(e) => setBy(e.target.value as GroupBy)}>
+                        {GROUPS.map((g) => (
+                          <option key={g.id} value={g.id}>
+                            Group: {g.label}
+                          </option>
+                        ))}
+                      </select>
+                      <select id="tool" aria-label="Tool filter" className={SELECT} value={filters.tool} onChange={(e) => patch({ tool: e.target.value })}>
+                        <option value="">All tools</option>
+                        {tools.map((t) => (
+                          <option key={t.value} value={t.value}>
+                            {t.value} ({t.count})
+                          </option>
+                        ))}
+                      </select>
+                      {owasp.length > 0 && (
+                        <select
+                          id="owasp"
+                          aria-label="OWASP category filter"
+                          className={cn(SELECT, "max-w-[12rem]")}
+                          value={filters.owasp}
+                          onChange={(e) => patch({ owasp: e.target.value })}
+                        >
+                          <option value="">All OWASP</option>
+                          {owasp.map((t) => (
+                            <option key={t.value} value={t.value}>
+                              {t.value} ({t.count})
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-mute tabular-nums" aria-live="polite">
+                      <span>
+                        Showing <strong className="text-paper">{shown.length}</strong> of {filters.showSuppressed ? all.length : openFindings.length}
+                      </span>
+                      {suppressedCount > 0 && (
+                        <button
+                          type="button"
+                          aria-pressed={filters.showSuppressed}
+                          onClick={() => patch({ showSuppressed: !filters.showSuppressed })}
+                          className="cursor-pointer font-semibold text-primary-ink hover:underline"
+                        >
+                          {filters.showSuppressed ? "Hide" : "Show"} {suppressedCount} suppressed
+                        </button>
+                      )}
+                      {exploitedCount > 0 && (
+                        <button
+                          type="button"
+                          aria-pressed={filters.exploited}
+                          onClick={() => patch({ exploited: !filters.exploited })}
+                          className="cursor-pointer font-semibold text-danger-ink hover:underline"
+                        >
+                          {filters.exploited ? "Show all" : `Only ${exploitedCount} CISA KEV`}
+                        </button>
+                      )}
+                      {active && (
+                        <button type="button" onClick={() => setFilters(NO_FILTERS)} className="cursor-pointer font-semibold text-paper underline">
+                          Clear filters
+                        </button>
+                      )}
+                      <span className="ml-auto hidden text-[11px] text-mute xl:inline">↑ / ↓ or J / K to step</span>
+                    </div>
+                  </div>
+
+                  <div ref={listRef} className="min-h-0 flex-1 xl:overflow-y-auto">
+                    {shown.length === 0 ? (
+                      <div className="p-5">
+                        {openFindings.length === 0 && !filters.showSuppressed ? (
+                          <Empty title="Every finding is suppressed">
+                            Suppressed is not fixed. Use “Show {suppressedCount} suppressed” above to review or undo them.
+                          </Empty>
+                        ) : (
+                          <Empty title="No finding matches these filters">Widen the search or clear the filters.</Empty>
+                        )}
+                      </div>
+                    ) : (
+                      <>
+                        {groups.map((g) => {
+                          const items = g.items.slice(0, Math.max(0, budget))
+                          budget -= items.length
+                          if (!items.length) return null
+                          return (
+                            <section key={g.key} aria-label={g.title}>
+                              <div className="sticky top-0 z-[5] flex items-center justify-between border-b border-line bg-ground/95 px-4 py-1.5 backdrop-blur-xs">
+                                <h2 className="caps text-paper">{g.title}</h2>
+                                <span className="font-mono text-[11px] font-bold text-mute tabular-nums">{g.items.length}</span>
+                              </div>
+                              <ul>
+                                {items.map((f) => (
+                                  <li key={f.id}>
+                                    <Row
+                                      f={f}
+                                      n={fixNo.get(f.id)}
+                                      selected={activeFinding?.id === f.id}
+                                      showFixHint={by === "fix" && g.key === "fix"}
+                                      onOpen={() => openFinding(f)}
+                                    />
+                                  </li>
+                                ))}
+                              </ul>
+                            </section>
+                          )
+                        })}
+                        {groups.reduce((n, g) => n + g.items.length, 0) > limit && (
+                          <div className="p-4">
+                            <Button variant="secondary" onClick={() => setLimit((l) => l + PAGE)}>
+                              Show {PAGE} more
+                            </Button>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {/* Right Pane (xl+): Independently Scrollable Full-Height Docked Inspector */}
+                <aside aria-label="Finding inspector" className="hidden min-h-0 bg-panel xl:flex xl:flex-col xl:overflow-y-auto">
+                  {activeFinding ? (
+                    <FindingDetail finding={activeFinding} fixNumber={fixNo.get(activeFinding.id)} scanId={scan.id} onChanged={refresh} />
+                  ) : (
+                    <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-16 text-center text-mute">
+                      <ShieldCheck className="size-8 text-safe-ink" aria-hidden="true" />
+                      <p className="font-semibold text-paper">Select a finding to inspect</p>
+                      <p className="max-w-[32ch] text-label">Remediation advice, AI fix prompt, raw evidence, and suppression controls appear here.</p>
+                    </div>
+                  )}
+                </aside>
+              </div>
+            )}
+          </div>
+
+          {/* Narrow-viewport Slide-over Drawer */}
+          <FindingDrawer
+            finding={drawerOpen ? activeFinding : null}
+            fixNumber={activeFinding ? fixNo.get(activeFinding.id) : undefined}
+            scanId={scan.id}
+            onChanged={refresh}
+            onClose={closeDrawer}
+          />
+        </>
+      )}
     </div>
   )
 }

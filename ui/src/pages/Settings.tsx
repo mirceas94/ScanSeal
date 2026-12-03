@@ -94,8 +94,8 @@ const PRUNE_WINDOWS = [
 ] as const
 
 const SHORTCUTS: { keys: string[]; action: string; where: string }[] = [
-  { keys: ["↓", "J"], action: "Select next finding", where: "Results & Compare" },
-  { keys: ["↑", "K"], action: "Select previous finding", where: "Results & Compare" },
+  { keys: ["↓", "J"], action: "Select next finding", where: "Scans (Findings & Compare)" },
+  { keys: ["↑", "K"], action: "Select previous finding", where: "Scans (Findings & Compare)" },
   { keys: ["Esc"], action: "Close open drawer, menu, or dialog", where: "Anywhere" },
 ]
 

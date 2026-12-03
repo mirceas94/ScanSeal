@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom"
 import { ConsentDialog } from "@/components/ConsentDialog"
 import { ProfileCards } from "@/components/ProfileCards"
 import { Dotted, Tag } from "@/components/Tag"
+import { TargetInput } from "@/components/TargetInput"
 import { ToolToggles, toolSummary } from "@/components/ToolToggles"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -16,6 +17,17 @@ import { getDatabases } from "@/lib/databasesApi"
 import { useDesktopBridge } from "@/lib/desktop"
 import { rememberScan } from "@/lib/live"
 import { getDefaultLicenses, getDefaultProfile } from "@/lib/prefs"
+import {
+  dismissTarget,
+  extractHistoryTargets,
+  loadHiddenTargets,
+  loadRecentTargets,
+  mergeTargetLists,
+  rememberTarget,
+  type HistoryLikeRow,
+  type TargetBuckets,
+  type TargetKind,
+} from "@/lib/recentTargets"
 import {
   activeToolsOn, buildRequest, consentFor, emptyForm, hasUserinfo, hasWebTarget, repoError, targetError, timeEstimate, withProfile, withTool,
   type AuthMode, type AuthState, type ScanForm,
@@ -35,6 +47,8 @@ function load(): ScanForm {
     if (typeof s.target_url === "string") f.target_url = s.target_url
     if (typeof s.source_path === "string") f.source_path = s.source_path
     if (typeof s.repo_url === "string") f.repo_url = s.repo_url
+    // Source folder and GitHub repo are mutually exclusive; prevent stale localStorage from blocking submission
+    if (f.source_path.trim() && f.repo_url.trim()) f.repo_url = ""
   } catch {
     /* first run or blocked storage */
   }
@@ -91,9 +105,40 @@ export default function NewScan() {
   const [problem, setProblem] = useState<{ title: string; lines: string[] } | null>(null)
 
   const [staleNote, setStaleNote] = useState("")
+  const [recentTargets, setRecentTargets] = useState<TargetBuckets>(loadRecentTargets)
+  const [hiddenTargets, setHiddenTargets] = useState<TargetBuckets>(loadHiddenTargets)
+  const [historyTargets, setHistoryTargets] = useState<TargetBuckets>({ web: [], folder: [], repo: [] })
+
   useEffect(() => {
-    getDatabases().then((rows) => setStaleNote(staleWarning(rows)), () => undefined)
+    let dead = false
+    getDatabases().then((rows) => !dead && setStaleNote(staleWarning(rows)), () => undefined)
+    api<HistoryLikeRow[]>("/api/history?limit=200").then(
+      (rows) => !dead && setHistoryTargets(extractHistoryTargets(rows)),
+      () => undefined,
+    )
+    return () => {
+      dead = true
+    }
   }, [])
+
+  const webSuggestions = useMemo(
+    () => mergeTargetLists("web", recentTargets.web, historyTargets.web, hiddenTargets.web),
+    [recentTargets.web, historyTargets.web, hiddenTargets.web],
+  )
+  const folderSuggestions = useMemo(
+    () => mergeTargetLists("folder", recentTargets.folder, historyTargets.folder, hiddenTargets.folder),
+    [recentTargets.folder, historyTargets.folder, hiddenTargets.folder],
+  )
+  const repoSuggestions = useMemo(
+    () => mergeTargetLists("repo", recentTargets.repo, historyTargets.repo, hiddenTargets.repo),
+    [recentTargets.repo, historyTargets.repo, hiddenTargets.repo],
+  )
+
+  function handleDismiss(kind: TargetKind, value: string) {
+    const next = dismissTarget(kind, value)
+    setRecentTargets(next.recent)
+    setHiddenTargets(next.hidden)
+  }
 
   useEffect(() => {
     if (profiles?.length && !profiles.some((p) => p.id === form.profile)) {
@@ -141,6 +186,11 @@ export default function NewScan() {
     setProblem(null)
     try {
       const job = await api<{ id: string }>("/api/scans", { method: "POST", body: JSON.stringify(buildRequest(form, authorized)) })
+      let next = recentTargets
+      if (form.target_url.trim()) next = rememberTarget("web", form.target_url)
+      if (form.source_path.trim()) next = rememberTarget("folder", form.source_path)
+      if (form.repo_url.trim()) next = rememberTarget("repo", form.repo_url)
+      setRecentTargets(next)
       rememberScan(job.id)
       nav("/scan")
     } catch (e) {
@@ -185,21 +235,19 @@ export default function NewScan() {
                 error={urlError}
                 hint="Optional if scanning code only. Example: http://127.0.0.1:8000"
               >
-                <div className="relative">
-                  <Globe className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" aria-hidden="true" />
-                  <Input
-                    id="target"
-                    value={form.target_url}
-                    onChange={(e) => set({ target_url: e.target.value })}
-                    placeholder="https:// or http://127.0.0.1:8000"
-                    inputMode="url"
-                    autoComplete="off"
-                    spellCheck={false}
-                    aria-invalid={!!urlError}
-                    aria-describedby="target-msg"
-                    className="pl-9"
-                  />
-                </div>
+                <TargetInput
+                  id="target"
+                  kind="web"
+                  icon={Globe}
+                  value={form.target_url}
+                  onChange={(v) => set({ target_url: v })}
+                  suggestions={webSuggestions}
+                  onDismiss={(v) => handleDismiss("web", v)}
+                  placeholder="https:// or http://127.0.0.1:8000"
+                  inputMode="url"
+                  invalid={!!urlError}
+                  describedBy="target-msg"
+                />
               </Field>
 
               <div className="border-t border-line pt-4">
@@ -238,14 +286,15 @@ export default function NewScan() {
                 {codeMode === "folder" ? (
                   <Field label="Source folder" htmlFor="folder" hint="Scans code, dependencies, and secrets locally on this machine.">
                     <div className="flex gap-2">
-                      <Input
+                      <TargetInput
                         id="folder"
+                        kind="folder"
                         value={form.source_path}
-                        onChange={(e) => set({ source_path: e.target.value })}
+                        onChange={(v) => set({ source_path: v })}
+                        suggestions={folderSuggestions}
+                        onDismiss={(v) => handleDismiss("folder", v)}
                         placeholder="C:\projects\my-app"
-                        autoComplete="off"
-                        spellCheck={false}
-                        aria-describedby="folder-msg"
+                        describedBy="folder-msg"
                       />
                       {desktop?.pick_folder && (
                         <Button
@@ -270,16 +319,18 @@ export default function NewScan() {
                       error={repoMsg}
                       hint="Public repositories only. Cloned locally, scanned, then deleted immediately. Requires Git."
                     >
-                      <Input
+                      <TargetInput
                         id="repo"
+                        kind="repo"
+                        icon={GitBranch}
                         value={form.repo_url}
-                        onChange={(e) => set({ repo_url: e.target.value })}
+                        onChange={(v) => set({ repo_url: v })}
+                        suggestions={repoSuggestions}
+                        onDismiss={(v) => handleDismiss("repo", v)}
                         placeholder="https://github.com/owner/repository"
                         inputMode="url"
-                        autoComplete="off"
-                        spellCheck={false}
-                        aria-invalid={!!repoMsg}
-                        aria-describedby="repo-msg"
+                        invalid={!!repoMsg}
+                        describedBy="repo-msg"
                       />
                     </Field>
                     {form.repo_url.trim() && (
@@ -417,10 +468,10 @@ export default function NewScan() {
             right={
               summary && (
                 <div className="flex items-center gap-2">
-                  <Tag tone={summary.missing ? "caution" : "safe"}>
+                  <Tag tone={summary.missingInProfile ? "caution" : "safe"}>
                     {summary.on} of {summary.total} on
                   </Tag>
-                  {summary.missing > 0 && <Tag tone="warn">{summary.missing} missing</Tag>}
+                  {summary.missingInProfile > 0 && <Tag tone="caution">{summary.missingInProfile} not installed</Tag>}
                 </div>
               )
             }

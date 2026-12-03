@@ -14,7 +14,6 @@ import os
 import subprocess
 import logging
 from typing import List
-from dataclasses import dataclass
 
 from scanners.data_types import Finding, Severity
 from tools.binpath import which
@@ -26,32 +25,7 @@ try:
     TRIVY_TOOL_AVAILABLE = True
 except ImportError:
     TRIVY_TOOL_AVAILABLE = False
-    print("Warning: Trivy tool module not available, using basic implementation"),
-
-
-@dataclass
-class DependencyFinding:
-    """Result from dependency scanning."""
-    severity: Severity
-    package_name: str
-    version: str
-    vulnerability_type: str
-    description: str
-    
-    def to_finding(self, tool_source: str) -> Finding:
-        return Finding(
-            id="",  # Set by orchestrator
-            type=f"{self.vulnerability_type.replace('_', ' ').title()} in {self.package_name}",
-            severity=self.severity,
-            owasp_category="A11:2023 - Software Supply Chain Compromise",
-            location=f"{self.package_name}@{self.version}",
-            description=self.description,
-            tool_source=[tool_source],
-            evidence=f"Found via {tool_source} dependency scan",
-            remediation=f"Update {self.package_name} to a patched version",
-            references=["https://nvd.nist.gov/"],
-            cve_ids=[]
-        )
+    logging.warning("Trivy tool module not available; using npm/pip-audit fallback")
 
 
 class DependencyScanner:
@@ -270,81 +244,3 @@ class DependencyScanner:
         except Exception as e:
             logging.error(f"Command failed: {str(e)}")
             raise
-    
-    async def check_hardcoded_secrets(self) -> List[Finding]:
-        """Scan files for hardcoded secrets and credentials."""
-        
-        findings = []
-        
-        # Secret patterns to detect
-        secret_patterns = {
-            'AWS_ACCESS_KEY': {
-                'pattern': r'AKIA[0-9A-Z]{16}',
-                'severity': Severity.CRITICAL,
-                'description': 'Hardcoded AWS Access Key detected'
-            },
-            'API_KEY': {
-                'pattern': r'(?i)(api[_-]?key|apikey)\s*[=:]\s*["\']?[a-zA-Z0-9_-]{20,}',
-                'severity': Severity.HIGH,
-                'description': 'Hardcoded API key detected'
-            },
-            'PRIVATE_KEY': {
-                'pattern': r'-----BEGIN (RSA )?PRIVATE KEY-----',
-                'severity': Severity.CRITICAL,
-                'description': 'Private key detected in code'
-            },
-            'SECRET_KEY': {
-                'pattern': r"(?i)secret[_-]?key\s*[=:]\s*['\"]?[a-zA-Z0-9_-]{16,}",
-                'severity': Severity.HIGH,
-                'description': 'Hardcoded secret key detected'
-            },
-            'DATABASE_PASSWORD': {
-                'pattern': r"(?i)password\s*[=:]\s*['\"]?\S+[\"']",
-                'severity': Severity.HIGH,
-                'description': 'Hardcoded database password detected'
-            }
-        }
-        
-        try:
-            for filename in os.listdir('.'):
-                filepath = os.path.join('.', filename)
-                
-                if os.path.isfile(filepath):
-                    # Skip binary files and known safe files
-                    if any(filename.endswith(ext) for ext in ['node_modules', '.git', '.log', 'dist']):
-                        continue
-                    
-                    try:
-                        with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
-                            content = f.read()
-                            
-                            for secret_name, config in secret_patterns.items():
-                                import re
-                                if re.search(config['pattern'], content):
-                                    findings.append(Finding(
-                                        id="",
-                                        type="Hardcoded Secret",
-                                        severity=config['severity'],
-                                        owasp_category="A03:2023 - Sensitive Data Exposure",
-                                        location=filepath,
-                                        description=config['description'],
-                                        tool_source=["custom_secrets_scanner"],
-                                        evidence=f"Found in {filename}",
-                                        remediation=(
-                                            "Remove hardcoded secrets and use environment variables or a secrets manager. "
-                                            "Do NOT commit sensitive credentials to version control."
-                                        ),
-                                        references=[
-                                            "https://github.com/gitleaks/gitleaks",
-                                            "https://aws.amazon.com/secrets-manager/"
-                                        ],
-                                        cve_ids=[]
-                                    ))
-                            
-                    except Exception as e:
-                        logging.error(f"Error scanning {filename}: {str(e)}")
-                        
-        except Exception as e:
-            logging.error(f"Secrets scan failed: {str(e)}")
-        
-        return findings

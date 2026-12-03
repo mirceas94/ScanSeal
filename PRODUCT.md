@@ -25,11 +25,11 @@ Runs locally on Windows: 30 real open-source tools (ZAP, Nuclei, Semgrep, Trivy,
 
 ## Operating Context
 
-- Inputs: a web target URL (http/https) and/or a local source folder or public GitHub repository; a profile (Quick = passive only, Standard, Deep — configurable default in Settings); optional per-tool toggles and default Trivy license notes; optional OpenAPI spec, GraphQL endpoint, and authenticated-scan settings (header token or login form).
+- Inputs: a web target URL (http/https) and/or a local source folder or public GitHub repository (each with per-type recent target history dropdowns); a profile (Quick = passive only, Standard, Deep — configurable default in Settings); optional toggles for installed scanners and default Trivy license notes; optional OpenAPI spec, GraphQL endpoint, and authenticated-scan settings (header token or login form).
 - Active probing of a non-loopback host requires the user to confirm they own it or may test it; SQLMap is explicit opt-in only.
 - Scans take from about 1 minute (Quick) to an hour (Deep) and stream progress per phase and per tool; they can be cancelled.
 - Each tool reports a status: ok, missing, failed, timeout, skipped. A missing tool must never look like "0 findings".
-- Outputs: findings with severity (Critical, High, Medium, Low, Info), location, evidence, remediation, CWE/CVE/OWASP ids; exports as HTML, PDF, JSON, SARIF, and a CycloneDX SBOM; scan history with new/fixed/unchanged comparison and age-based local pruning; manual on-click app & tool update checks.
+- Outputs: findings with severity (Critical, High, Medium, Low, Info), location, evidence, remediation, CWE/CVE/OWASP ids; exports as HTML, PDF, JSON, SARIF, and a CycloneDX SBOM; unified Scans archive with inline Findings and interactive Compare (new, severity-changed, fixed/gone, unchanged) and age-based local pruning; manual on-click app & tool update checks.
 
 ## Capabilities and Constraints
 

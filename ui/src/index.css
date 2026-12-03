@@ -251,28 +251,59 @@
   }
   .ruled tr[aria-selected="true"] td { background: var(--select); }
 
-  /* Inspection Seal verdict stamp: crisp double-ruled border + monospace seal lettering */
+  /* ScanSeal Inspection Seal: scalloped rosette medallion + double-ruled stamped verdict plate */
   .stamp {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    border-radius: 6px;
-    border: 1.5px solid color-mix(in srgb, currentColor 65%, transparent);
+    white-space: nowrap;
+  }
+  .stamp-medallion {
+    position: relative;
+    z-index: 2;
+    filter: drop-shadow(0 2px 6px color-mix(in srgb, currentColor 28%, transparent));
+  }
+  .stamp-rosette {
+    fill: color-mix(in srgb, currentColor 18%, var(--panel));
+    stroke: color-mix(in srgb, currentColor 82%, transparent);
+    stroke-width: 1.35;
+    stroke-linejoin: round;
+  }
+  .stamp-plate {
+    position: relative;
+    z-index: 1;
+    margin-left: -11px;
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    border-radius: 0 6px 6px 0;
+    border: 1.5px solid color-mix(in srgb, currentColor 62%, transparent);
+    border-left: 0;
     box-shadow:
       inset 0 0 0 2px var(--panel),
-      inset 0 0 0 3px color-mix(in srgb, currentColor 32%, transparent);
-    background: color-mix(in srgb, currentColor 12%, transparent);
-    padding: 6px 13px;
+      inset 0 0 0 3px color-mix(in srgb, currentColor 28%, transparent);
+    background: color-mix(in srgb, currentColor 11%, var(--panel));
+    padding: 4px 13px 4px 17px;
     font-family: var(--font-mono);
+    line-height: 1.1;
+  }
+  .stamp-kicker {
+    font-size: 7.5px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    opacity: 0.72;
+  }
+  .stamp-word {
     font-size: 11.5px;
     font-weight: 800;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    line-height: 1.2;
-    white-space: nowrap;
   }
-  .stamp-sm {
-    padding: 3px 9px;
+  .stamp-sm .stamp-plate {
+    margin-left: -8px;
+    padding: 3px 9px 3px 13px;
+  }
+  .stamp-sm .stamp-word {
     font-size: 10.5px;
     letter-spacing: 0.08em;
   }

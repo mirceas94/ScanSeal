@@ -18,15 +18,6 @@ export const SEV_WORD: Record<Severity, string> = {
   Info: "Info",
 }
 
-/** Solid severity fill (bars, dots, high-emphasis indicators). */
-export const SEV_FILL: Record<Severity, string> = {
-  Critical: "bg-danger text-danger-fg",
-  High: "bg-warn text-warn-fg",
-  Medium: "bg-caution text-caution-fg",
-  Low: "bg-notice text-notice-fg",
-  Info: "bg-info text-info-fg",
-}
-
 /** Tinted semantic severity chip for rows and badges (soft background + crisp 1px border + AA ink). */
 export const SEV_SOFT: Record<Severity, string> = {
   Critical: "bg-danger/15 text-danger-ink border border-danger/35",

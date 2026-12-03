@@ -302,8 +302,8 @@ export default function Scan() {
       <Page title="Live scan" lead={LEAD}>
         <Empty title="This scan is no longer available">
           The local API restarted, so the live view of that scan is gone. Finished and cancelled scans are kept in{" "}
-          <Link to="/history" className="font-semibold text-primary-ink underline">
-            History
+          <Link to="/scans" className="font-semibold text-primary-ink underline">
+            Scans
           </Link>
           .
         </Empty>
@@ -377,7 +377,7 @@ export default function Scan() {
                 <>
                   {live.historyId !== null && (
                     <Button asChild size="sm">
-                      <Link to={`/results?scan=${live.historyId}`}>Open results</Link>
+                      <Link to={`/scans/${live.historyId}`}>Open scan</Link>
                     </Button>
                   )}
                   <Button asChild variant="secondary" size="sm">

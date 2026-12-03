@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Unified Scans workbench (`/scans` & `/scans/:id`)** — consolidated the separate Results and History sidebar screens into one **Scans** archive with live search, clickable scan rows, a header **Scan Switcher** (`#id target ▾`), and a segmented **`Findings | Compare`** mode toggle (with automatic redirects from legacy `/results` and `/history` URLs).
+- **Rebuilt inline Compare workbench** — Baseline Picker with coverage-loss alerts, interactive 5-tab Delta Filter Strip (`All`, `+ New`, `Changed`, `− Fixed / − Gone`, `Same`), search and severity filter pills, `↑`/`↓` and `J`/`K` keyboard stepping, and clickable severity-changed findings paired with full details and a diff-context banner inside the docked Finding Inspector.
+- **Per-target-type recent history dropdowns** on **New scan** (Web app address, Local folder, GitHub repository) with live substring filtering, keyboard navigation, and individual dismiss controls.
+
+### Changed
+- **Scalloped 16-lobe Inspection Seal** — redesigned the Release Gate verdict badge into a stamped rosette medallion (`✓` / `✕` / `!`) overlapping a double-ruled `SCANSEAL` plate.
+- **Installed-only scanner checklist on New scan** — uninstalled scanners are no longer shown as toggleable checkboxes; they are summarized in a compact footer linking to **Tools** (with a brief profile-coverage notice if needed) and excluded from active-tool counts and consent checks.
+
+### Fixed
+- **OWASP ZAP first-run `RemoteDisconnected` failures** — disabled automatic add-on/update hot-reloads in the managed ZAP daemon (`checkForUpdates=false`, `checkAddonUpdates=false`, `installAddonUpdates=false`, `installScannerRules=false`, `callhome.enabled=false`) and added transient startup `ConnectionError` retries.
+- Fixed a literal backspace character in `backend/ui_files.py`'s CSP inline-script regex (`\bsrc=`).
+- Fixed a stale `localStorage` edge case on **New scan** where both folder and GitHub repository values could load together and block submission behind an inactive tab.
+- Removed dead Python modules/helpers (`scanners/clear_cache.py`, `tools/semgrep_tool.py`, `ZAPMockScanner`, `TrivyContainerScanner`, `ScanResult`, `check_hardcoded_secrets`, and unused DAST/dependency/network placeholders), removed unused UI exports (`SEV_FILL`), and cleaned up Ruff/escape warnings across tests and E2E scripts.
+
 ## [0.3.0] - 2026-12-03
 
 ### Added

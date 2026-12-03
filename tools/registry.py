@@ -316,11 +316,6 @@ def health_check(tier: Optional[str] = None) -> List[dict]:
         return list(ex.map(check_tool, specs))
 
 
-def missing_for(phase: str) -> List[str]:
-    """Names of wired tools for a phase that are not installed (so the UI can warn before a scan)."""
-    return [t.name for t in TOOLS if t.wired and t.phase == phase and not resolve(t)]
-
-
 if __name__ == "__main__":
     for t in health_check():
         mark = "OK " if t["installed"] else "-- "

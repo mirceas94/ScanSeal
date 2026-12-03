@@ -57,7 +57,7 @@ export interface ScanForm {
   auth: AuthState
 }
 
-export const emptyAuth = (): AuthState => ({
+const emptyAuth = (): AuthState => ({
   mode: "none", header: "", login_url: "", username: "", password: "",
   username_field: "username", password_field: "password", logged_in_regex: "", check_url: "", logged_out_regex: "",
 })
@@ -72,10 +72,12 @@ export function defaultOn(t: ToolInfo, profile: string): boolean {
 }
 
 export function toolOn(t: ToolInfo, f: ScanForm): boolean {
+  if (!t.installed) return false
   return t.switchable && t.name in f.tools ? f.tools[t.name] : defaultOn(t, f.profile)
 }
 
 export function withTool(f: ScanForm, t: ToolInfo, on: boolean): ScanForm {
+  if (!t.installed) return f
   const tools = { ...f.tools }
   if (on === defaultOn(t, f.profile)) delete tools[t.name]
   else tools[t.name] = on
@@ -109,14 +111,18 @@ export const hasWebTarget = (f: ScanForm) => f.target_url.trim() !== ""
 export function isActive(f: ScanForm, profiles: ProfileInfo[], tools: ToolInfo[]): boolean {
   if (!hasWebTarget(f)) return false
   if (profiles.find((p) => p.id === f.profile)?.active) return true
-  return Object.entries(f.tools).some(([n, on]) => on && tools.find((t) => t.name === n)?.active)
+  return Object.entries(f.tools).some(([n, on]) => on && tools.find((t) => t.name === n && t.installed)?.active)
 }
 
 export function activeToolsOn(f: ScanForm, tools: ToolInfo[]): ToolInfo[] {
   return tools.filter((t) => t.in_scan && t.active && toolOn(t, f) && (t.phase === "network" || t.phase === "dast"))
 }
 
-export const sqlmapOn = (f: ScanForm) => hasWebTarget(f) && f.tools.sqlmap === true
+const sqlmapOn = (f: ScanForm, tools: ToolInfo[]) => {
+  if (!hasWebTarget(f) || f.tools.sqlmap !== true) return false
+  const t = tools.find((x) => x.name === "sqlmap")
+  return t ? t.installed : true
+}
 
 export interface Consent {
   needed: boolean
@@ -131,7 +137,7 @@ export function consentFor(f: ScanForm, profiles: ProfileInfo[], tools: ToolInfo
   const host = hostOf(f.target_url)
   const loopback = isLoopback(host)
   const active = isActive(f, profiles, tools)
-  const sqlmap = sqlmapOn(f)
+  const sqlmap = sqlmapOn(f, tools)
   // Every active scan and every SQLMap run is confirmed; only a host that is not this computer also needs the
   // "I own it or have permission" tick (the server refuses an active remote scan without it).
   return { needed: active || sqlmap, active, sqlmap, host, loopback, needsAuthorization: active && !loopback }

@@ -57,7 +57,7 @@ def add_ui(app: FastAPI, ui_dir: Path, token: str, nonce: Optional[str]) -> None
     launch = LaunchNonce(nonce)
     # inline scripts that ship in index.html (the theme init runs before first paint) are allowed by their hash too
     page = index.read_text(encoding="utf-8")
-    inline = [_hash(m) for m in re.findall(r"<script(?![^>]*src=)[^>]*>(.*?)</script>", page, re.S) if m.strip()]
+    inline = [_hash(m) for m in re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", page, re.S) if m.strip()]
 
     @app.get("/{path:path}", include_in_schema=False)
     def ui(path: str, request: Request):

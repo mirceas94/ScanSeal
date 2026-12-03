@@ -50,6 +50,9 @@ z.ZAPClient.is_running = lambda self: bool(started)   # answers once the daemon 
 assert c.start_daemon(wait_seconds=5)
 cmd = started[0].cmd
 assert "api.disablekey=true" not in " ".join(cmd) and "api.disablekey=false" in cmd, "never keyless, even if an old config says so"
+for flag in ("start.checkForUpdates=false", "start.checkAddonUpdates=false",
+             "start.installAddonUpdates=false", "start.installScannerRules=false", "callhome.enabled=false"):
+    assert flag in cmd, f"missing offline/no-auto-update flag: {flag}"
 key = next(a.split("=", 1)[1] for a in cmd if a.startswith("api.key="))
 assert len(key) >= 24 and c.api_key == key
 port = int(cmd[cmd.index("-port") + 1])
@@ -71,4 +74,24 @@ z.ZAP_DEFAULT_PORT = orig_free()
 FakeProc.poll = lambda self: 1
 c3 = z.ZAPClient()
 assert not c3.start_daemon(wait_seconds=60) and "did not answer" in c3.error
+
+# transient RemoteDisconnected / ConnectionError during ZAP startup or mid-scan retries cleanly
+class _OkResp:
+    status_code = 200
+    def json(self):
+        return {"Result": "OK"}
+
+attempts = {"n": 0}
+def flaky_get(url, params=None, timeout=None):
+    attempts["n"] += 1
+    if attempts["n"] <= 4:
+        raise z.requests.exceptions.ConnectionError("RemoteDisconnected")
+    return _OkResp()
+
+z.requests.get = flaky_get
+scanner = z.ZAPDASTScanner("http://127.0.0.1:8000")
+scanner.client.url = "http://127.0.0.1:8080"
+scanner.client.api_key = "k" * 24
+scanner._new_session(wait_seconds=10)
+assert attempts["n"] == 5, f"expected retry across _get + _new_session, got {attempts['n']}"
 print("all ok")

@@ -49,13 +49,24 @@ packaging/components_code.pas
 *.pfx
 *.p12
 *.crt
+*.cer
+*.der
+*.p8
+*.jks
+*.keystore
+*.local
+*.local.json
 
 # Local data, logs and temporary files
 .scanseal/
 .security-agent/
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
+*.sqlite-wal
+*.sqlite-shm
 *.log
 logs/
 *.tmp
@@ -72,6 +83,8 @@ zap_test_results_*.json
 *.sarif
 *.cdx.json
 sarif-results/
+juiceshop.json
+SHA256SUMS.txt
 
 # Editors and OS
 .vscode/
@@ -89,4 +102,5 @@ nul
 .cursor/
 .windsurf/
 .impeccable/
+.t3/
 graphify-out/

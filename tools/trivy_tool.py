@@ -145,7 +145,3 @@ class TrivyScanner:
 
     async def scan_docker_image(self, image_name: str) -> List[Finding]:
         return await self._run(["image", image_name])
-
-
-class TrivyContainerScanner(TrivyScanner):
-    """Kept for import compatibility; image scanning lives on TrivyScanner."""

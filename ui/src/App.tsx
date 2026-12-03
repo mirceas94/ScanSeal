@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Navigate, Route, Routes } from "react-router-dom"
+import { Navigate, Route, Routes, useSearchParams } from "react-router-dom"
 import { Rail } from "@/components/Rail"
 import { TokenGate } from "@/components/TokenGate"
 import { useConnection } from "@/lib/connection"
@@ -21,6 +21,33 @@ function Home() {
   const { tools, error } = useTools()
   if (!tools && !error) return <Page title="ScanSeal" lead="Checking which scanners are installed." />
   return <Navigate to={tools && needsSetup(tools) ? "/setup" : "/new"} replace />
+}
+
+/** Backward-compatible redirect from /results(?scan=ID) to /scans(/ID). */
+function LegacyResultsRedirect() {
+  const [params] = useSearchParams()
+  const scan = params.get("scan")
+  if (scan && /^\d{1,9}$/.test(scan)) {
+    const next = new URLSearchParams(params)
+    next.delete("scan")
+    const qs = next.toString()
+    return <Navigate to={`/scans/${scan}${qs ? `?${qs}` : ""}`} replace />
+  }
+  return <Navigate to="/scans" replace />
+}
+
+/** Backward-compatible redirect from /history(?compare=ID&against=OLD) to /scans(/ID?tab=compare). */
+function LegacyHistoryRedirect() {
+  const [params] = useSearchParams()
+  const compare = params.get("compare")
+  if (compare && /^\d{1,9}$/.test(compare)) {
+    const next = new URLSearchParams()
+    next.set("tab", "compare")
+    const against = params.get("against")
+    if (against && /^\d{1,9}$/.test(against)) next.set("against", against)
+    return <Navigate to={`/scans/${compare}?${next.toString()}`} replace />
+  }
+  return <Navigate to="/scans" replace />
 }
 
 export default function App() {
@@ -51,8 +78,10 @@ export default function App() {
             <Route path="setup" element={<Setup />} />
             <Route path="new" element={<NewScan />} />
             <Route path="scan" element={<Scan />} />
-            <Route path="results" element={<Results />} />
-            <Route path="history" element={<History />} />
+            <Route path="scans" element={<History />} />
+            <Route path="scans/:id" element={<Results />} />
+            <Route path="results" element={<LegacyResultsRedirect />} />
+            <Route path="history" element={<LegacyHistoryRedirect />} />
             <Route path="tools" element={<Tools />} />
             <Route path="settings" element={<Settings />} />
             <Route path="*" element={<Navigate to="/new" replace />} />

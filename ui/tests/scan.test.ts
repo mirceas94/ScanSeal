@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
-  buildRequest, consentFor, defaultOn, emptyForm, hasUserinfo, hostOf, isLoopback, repoError, targetError, timeEstimate, toolOn, withProfile, withTool,
+  activeToolsOn, buildRequest, consentFor, defaultOn, emptyForm, hasUserinfo, hostOf, isLoopback, repoError, targetError, timeEstimate, toolOn, withProfile, withTool,
   type ProfileInfo, type ToolInfo,
 } from "../src/lib/scan.ts"
 
@@ -40,6 +40,16 @@ test("overrides are stored only when they differ from the default", () => {
   f = withTool(f, SQLMAP, true)
   assert.equal(toolOn(SQLMAP, f), true)
   assert.equal(toolOn(TRIVY, { ...f, tools: { trivy: false } }), true) // locked tools ignore overrides
+})
+
+test("uninstalled tools are never enabled, cannot be toggled, and are excluded from active tools", () => {
+  const missingNuclei = tool("nuclei", { active: true, installed: false, defaults: ALL(true) })
+  const missingSqlmap = tool("sqlmap", { active: true, opt_in: true, installed: false, defaults: ALL(false, false, false) })
+  const f = { ...emptyForm(), target_url: "https://example.com", profile: "standard" }
+  assert.equal(toolOn(missingNuclei, f), false)
+  assert.deepEqual(withTool(f, missingNuclei, true).tools, {})
+  assert.deepEqual(activeToolsOn(f, [missingNuclei, ZAP]).map((t) => t.name), ["zap"])
+  assert.equal(consentFor({ ...f, profile: "quick", tools: { sqlmap: true } }, PROFILES, [missingSqlmap]).needed, false)
 })
 
 test("switching profile drops overrides that became the default", () => {
