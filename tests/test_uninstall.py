@@ -120,6 +120,17 @@ try:
     assert r.status_code == 200 and not (APP / "pytools" / "semgrep").exists(), r.text
     assert not (HOME / ".semgrep").exists() and not (HOME / ".cache" / "semgrep_version").exists() and (HOME / ".cache").is_dir()
 
+    # --- sqlmap keeps its history in Local\sqlmap: offered, and gone with delete_data; ZAP and Syft caches are listed too
+    touch(APP / "pytools" / "sqlmap" / "Scripts" / "sqlmap.exe")
+    touch(LOCAL / "sqlmap" / "history" / "sqlmap.hst")
+    r = post("sqlmap", {"delete_data": True})
+    assert r.status_code == 200 and not (APP / "pytools" / "sqlmap").exists() and not (LOCAL / "sqlmap").exists(), r.text
+    from backend.uninstall import _data_paths
+    for d in (LOCAL / "org.graalvm.polyglot", HOME / ".cache" / "selenium", HOME / ".scanseal" / "zap", LOCAL / "cache" / "syft"):
+        touch(d / "data.txt")
+    assert sorted(_data_paths("zap")) == sorted(str(x) for x in (LOCAL / "org.graalvm.polyglot", HOME / ".cache" / "selenium", HOME / ".scanseal" / "zap"))
+    assert _data_paths("syft") == [str(LOCAL / "cache" / "syft")]
+
     # --- a link or junction in place of the tool folder is refused: deleting through it would reach a folder that is not ours
     (APP / "bin" / "dalfox").rename(APP / "bin" / "dalfox-real")
     made = subprocess.run(["cmd", "/c", "mklink", "/J", str(APP / "bin" / "dalfox"), str(OUTSIDE)], capture_output=True).returncode == 0 if os.name == "nt" else False

@@ -254,6 +254,12 @@ def create_app(token: str, history_db=None, output_dir: Optional[Path] = None,
             secrets = AuthConfig(header=body.auth.header.get_secret_value(),
                                  password=body.auth.password.get_secret_value()).secrets()
             raise HTTPException(422, scrub(str(e), secrets))
+        # a tool half installed, half removed, or a database half downloaded would fail the scan in confusing ways
+        busy = ("A tool is being installed or updated" if installer.status().get("state") == "running" else
+                "A tool is being removed" if remover.running() else
+                "Scanner databases are being updated" if refresher.status().get("state") == "running" else "")
+        if busy:
+            raise HTTPException(409, f"{busy}. Start the scan when it finishes.")
         try:
             job = manager.start(config)
         except ScanBusy as e:

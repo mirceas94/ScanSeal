@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
-    <img src="https://img.shields.io/badge/Version-v0.3.3-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.3">
+    <img src="https://img.shields.io/badge/Version-v0.3.4-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.4">
   </a>
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
     <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0f172a?style=flat-square&logo=windows&logoColor=38bdf8&labelColor=0b1220" alt="Windows 10 / 11">
@@ -120,7 +120,7 @@ Download **`ScanSeal-Setup.exe`** from the [latest release](https://github.com/m
 - **Modular scanner selection** — choose *App and all scanners*, *App only*, or pick individual tools.
 - **Prerequisite management** — installs missing runtimes only when needed (ZAP bundles Temurin 17; Python 3.13 installs strictly per-user with zero admin prompt; Git, Node.js, and WebView2 checked cleanly with a single elevation prompt for machine-wide packages).
 - **Zero Python conflicts** — every pip-based scanner runs in its own isolated virtual environment under `<app>\pytools\<tool>`.
-- **Clean uninstaller** — tracks and removes only what ScanSeal installed; pre-existing tools on your machine are never touched.
+- **Clean uninstaller** — tracks and removes only what ScanSeal installed; pre-existing tools on your machine are never touched. Removing a tool (Tools screen or uninstaller) also offers to delete the data it wrote in your profile (caches, templates, settings); deleted scans are overwritten in `history.db`.
 
 Silent unattended install:
 
@@ -311,7 +311,7 @@ Outputs `dist\ScanSeal\ScanSeal.exe` and (when Inno Setup 6 is present) `dist\Sc
 
 | Artifact | Location |
 |---|---|
-| Scan history database & reports | `%USERPROFILE%\.scanseal` (`history.db`) |
+| Scan history database & reports | `%USERPROFILE%\.scanseal` (`history.db`; deleted scans are overwritten, not left in free pages) |
 | Temporary GitHub clones | `%USERPROFILE%\.scanseal\repos` (deleted after scan & swept on startup) |
 | Installed application | User-selected install directory (per-user) |
 | Isolated pip tools | `<app>\pytools\<tool>` |
@@ -339,6 +339,7 @@ Keep `ui/public/favicon.svg` synced with `packaging/icon-small.svg`. Full color 
 
 - **Windows only** for now (Windows 10 / 11).
 - The standalone installer is not code-signed, so Windows SmartScreen may show a warning on first run.
+- Antivirus can flag a scanner's download (security tools carry attack samples). If a tool's install fails with `Errno 22` or disappears, check **Windows Security → Protection history**, allow it, and install again.
 - No automatic background self-updater — use **Settings → Check for app updates** (or visit [Releases](https://github.com/mirceas94/ScanSeal/releases/latest)) to download newer installers.
 - Automated security scanners surface known classes of issues; a `READY` verdict is not a formal guarantee of security.
 

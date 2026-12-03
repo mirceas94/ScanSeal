@@ -43,11 +43,11 @@ def make(tree):
     return root
 
 
-# --- registration: opt-in, needs Python 3.12, pinned GitHub archive with a hash, no model and no OSV.dev lookup
+# --- registration: opt-in, needs Python 3.12, pinned PyPI wheel with a hash, no model and no OSV.dev lookup
 spec = BY_NAME["skillspector"]
 assert ADAPTERS["skillspector"] is SkillSpectorAdapter and SkillSpectorAdapter.default_on is False
 assert spec.phase == "sast" and spec.pip == spec.name == spec.exe and spec.py_min == (3, 12) and not spec.active
-assert spec.pip_arg.startswith("skillspector @ https://github.com/NVIDIA/SkillSpector/archive/refs/tags/v") and "#sha256=" in spec.pip_arg
+assert spec.pip_arg.startswith("skillspector @ https://files.pythonhosted.org/packages/") and ".whl#sha256=" in spec.pip_arg
 assert "no AI model" in spec.purpose and "no OSV.dev lookup" in spec.purpose and "SKILL.md" in spec.purpose
 env = SkillSpectorAdapter.env
 assert env["SKILLSPECTOR_OSV_TIMEOUT"] == "0", "no time for the live OSV.dev lookup: it answers from its built-in list"

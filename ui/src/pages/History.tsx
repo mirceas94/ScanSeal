@@ -14,6 +14,8 @@ import { Empty, Page } from "@/pages/Placeholder"
 const LEAD = "Past scans, SARIF imports, and regression comparisons. Click any scan to open its findings."
 const when = (s: number) => new Date(s * 1000).toLocaleString().replace(/ (AM|PM)$/, "\u00a0$1")
 
+const LIMIT = 200     // the list loads at most this many: say so instead of implying that is every scan
+
 function useRows(): { rows: ScanRow[] | null; error: string; reload: () => void } {
   const [rows, setRows] = useState<ScanRow[] | null>(null)
   const [error, setError] = useState("")
@@ -21,7 +23,7 @@ function useRows(): { rows: ScanRow[] | null; error: string; reload: () => void 
   useEffect(() => {
     let dead = false
     setError("")
-    api<ScanRow[]>("/api/history?limit=200").then(
+    api<ScanRow[]>(`/api/history?limit=${LIMIT}`).then(
       (r) => !dead && setRows(r),
       (e: Error) => !dead && setError(e.message || "The local API did not answer."),
     )
@@ -113,14 +115,18 @@ function ScanTableRow({ s, canCompare, onDeleted }: { s: ScanRow; canCompare: bo
   const nav = useNavigate()
   const [asking, setAsking] = useState(false)
   const [problem, setProblem] = useState("")
+  const [deleting, setDeleting] = useState(false)
   const dest = s.status === "running" ? "/scan" : `/scans/${s.id}`
   async function del() {
+    if (deleting) return     // a double click sent a second DELETE, which failed with 404 on the row being removed
+    setDeleting(true)
     try {
       await api(`/api/history/${s.id}`, { method: "DELETE" })
       onDeleted()
     } catch (e) {
       setProblem((e as Error).message || "The local API did not answer.")
       setAsking(false)
+      setDeleting(false)
     }
   }
   const tone = s.status === "complete" ? "safe" : s.status === "failed" ? "warn" : "caution"
@@ -179,8 +185,8 @@ function ScanTableRow({ s, canCompare, onDeleted }: { s: ScanRow; canCompare: bo
           )}
           {asking ? (
             <span className="inline-flex items-center gap-1.5 rounded-md border border-danger/35 bg-danger/10 px-2 py-0.5 text-label">
-              <Button variant="danger" size="sm" onClick={del}>
-                Delete
+              <Button variant="danger" size="sm" onClick={del} disabled={deleting}>
+                {deleting ? "Deleting…" : "Delete"}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>
                 Keep
@@ -245,7 +251,7 @@ export default function History() {
               />
             </div>
             <p className="text-label text-mute tabular-nums" aria-live="polite">
-              Showing <strong className="text-paper">{filtered.length}</strong> of {rows.length}{" "}
+              Showing <strong className="text-paper">{filtered.length}</strong> of {rows.length >= LIMIT ? `the newest ${LIMIT}` : rows.length}{" "}
               {rows.length === 1 ? "scan" : "scans"}
             </p>
           </div>

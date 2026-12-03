@@ -97,12 +97,13 @@ TOOLS: List[ToolSpec] = [
              pip="guarddog", pip_pin="guarddog==2.10.0", license="Apache-2.0"),
     ToolSpec("schemathesis", "Schemathesis", "API fuzzing from the OpenAPI definition given to the scan. Sends many generated requests to the target (read-only methods unless "
              "the Deep profile); off unless switched on", "dast", "B", True, active=True, pip="schemathesis", license="MIT"),
-    # not on PyPI: installed from NVIDIA's tagged GitHub archive, checked by SHA-256 (pip refuses a different file). A new version means a new pin here.
+    # installed from the PyPI wheel by direct URL, checked by SHA-256 (pip refuses a different file). A new version means a new pin here.
+    # Not the GitHub source archive: Windows Defender flags and removes it mid-install (pip Errno 22).
     ToolSpec("skillspector", "SkillSpector", "AI agent skills and MCP servers: prompt injection, data theft, supply-chain tricks. Static checks only (no AI model, no API key, "
              "no OSV.dev lookup); only runs when a folder holds a SKILL.md; needs Python 3.12 or newer; off unless switched on", "sast", "B", True,
              pip="skillspector", py_min=(3, 12), license="Apache-2.0",
-             pip_pin="skillspector @ https://github.com/NVIDIA/SkillSpector/archive/refs/tags/v2.13.6.zip"
-                     "#sha256=fa32f08713bc329ca00c307019cb0f5c542d37f4ab56a6034f9faa9e23bcf325"),
+             pip_pin="skillspector @ https://files.pythonhosted.org/packages/bd/ef/5d3e1d3c0b7c8c4081eb0e350456cc88b3c15b56a51700825037f40e58a1/skillspector-2.13.8-py3-none-any.whl"
+                     "#sha256=ad3e91a23830434d798cba46d3cf7b431990f64e6b7397939713305e55da1332"),
     ToolSpec("wafw00f", "WAFW00F", "Web Application Firewall fingerprinting (warns when a WAF may filter active DAST probes)",
              "network", "A", True, active=True, pip="wafw00f", license="BSD-3-Clause"),
     ToolSpec("checkdmarc", "checkdmarc", "Passive DNS audit of SPF, DMARC, MTA-STS, and DNSSEC email security records (skips localhost and raw IPs)",
