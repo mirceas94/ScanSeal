@@ -978,21 +978,29 @@ var
   F: TFindRec;
   Base, Needle: String;
   Text: AnsiString;
+  Seen, Gone: Integer;
 begin
+  Seen := 0;
+  Gone := 0;
   Base := ExpandConstant('{localappdata}') + '\Python Entry Points';
   Needle := ExpandConstant('{app}') + '\pytools\';
-  StringChangeEx(Needle, '\', '\', True);              // JSON escapes each backslash
+  StringChangeEx(Needle, '\', '\\', True);             // JSON escapes each backslash
   Needle := Lowercase('"sys.prefix": "' + Needle);
   if FindFirst(Base + '\*', F) then
   try
     repeat
-      if ((F.Attributes and FILE_ATTRIBUTE_DIRECTORY) = 0) and LoadStringFromFile(Base + '\' + F.Name, Text) and
-         (Pos(Needle, Lowercase(String(Text))) > 0) then
-        DeleteFile(Base + '\' + F.Name);
+      if (F.Attributes and FILE_ATTRIBUTE_DIRECTORY) = 0 then
+      begin
+        Seen := Seen + 1;
+        if LoadStringFromFile(Base + '\' + F.Name, Text) and (Pos(Needle, Lowercase(String(Text))) > 0) then
+          if DeleteFile(Base + '\' + F.Name) then
+            Gone := Gone + 1;
+      end;
     until not FindNext(F);
   finally
     FindClose(F);
   end;
+  Log('Entry-point cache: ' + IntToStr(Gone) + ' of ' + IntToStr(Seen) + ' file(s) were this app''s and removed; matched on ' + Needle);
   RemoveDir(Base);   // only when no other program's cache is left
 end;
 
