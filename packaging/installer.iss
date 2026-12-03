@@ -971,6 +971,31 @@ begin
   end;
 end;
 
+// Bandit (through stevedore) caches entry points in %LOCALAPPDATA%\Python Entry Points, one JSON file per Python, named by
+// a hash. Other Python programs share the folder: only files whose sys.prefix is one of this app's venvs go (VM run 7).
+procedure RemoveEntryPointCache;
+var
+  F: TFindRec;
+  Base, Needle: String;
+  Text: AnsiString;
+begin
+  Base := ExpandConstant('{localappdata}') + '\Python Entry Points';
+  Needle := ExpandConstant('{app}') + '\pytools\';
+  StringChangeEx(Needle, '\', '\', True);              // JSON escapes each backslash
+  Needle := Lowercase('"sys.prefix": "' + Needle);
+  if FindFirst(Base + '\*', F) then
+  try
+    repeat
+      if ((F.Attributes and FILE_ATTRIBUTE_DIRECTORY) = 0) and LoadStringFromFile(Base + '\' + F.Name, Text) and
+         (Pos(Needle, Lowercase(String(Text))) > 0) then
+        DeleteFile(Base + '\' + F.Name);
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
+  RemoveDir(Base);   // only when no other program's cache is left
+end;
+
 // Folders the downloaded tools write when they run; removed only when the app downloaded the tool itself (its {app}\bin
 // copy is still there). The nuclei templates (about 14,500 files), Local\nuclei, katana and dalfox stayed in VM run 4.
 procedure RemoveDownloadedToolConfig;
@@ -1366,7 +1391,6 @@ begin
   begin
     UninstallOne('winget', PY_PKG, PyTitle);
     RemoveEmptyPythonFolders;
-    RemoveDir(ExpandConstant('{localappdata}') + '\Python Entry Points');   // the Python install leaves it empty
   end;
 
   if (UninstallFailed <> '') and not UninstallSilent then
@@ -1400,6 +1424,7 @@ begin
     if DirExists(ExpandConstant('{app}\pytools\sqlmap')) then
       RemoveToolCache('SQLMap');
     RemoveDownloadedToolConfig;
+    RemoveEntryPointCache;     // before [UninstallDelete]: it reads {app} to recognise the app's venvs
     RemoveInstalledTools;
     RemoveAiKeys;
     RemoveUserData;
