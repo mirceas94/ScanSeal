@@ -180,7 +180,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial Windows desktop release (originally named Security Agent, now ScanSeal): local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React + Vite UI inside `pywebview`, four-phase scan orchestrator, explicit active-scan consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/CycloneDX SBOM exports, and Inno Setup 6 Windows installer.
 
-[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.8...HEAD
+[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.9...HEAD
+[0.3.9]: https://github.com/mirceas94/ScanSeal/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/mirceas94/ScanSeal/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/mirceas94/ScanSeal/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/mirceas94/ScanSeal/compare/v0.3.5...v0.3.6
