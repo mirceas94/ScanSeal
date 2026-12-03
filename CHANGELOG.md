@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The window forgot its theme, default scan profile and recent targets on every launch: it used a new local port each time and the browser storage belongs to the port. It now reuses the last port when it is free.
+- `packaging/build.bat` no longer deletes the tools installed into `dist\ScanSeal` (`bin`, `pytools`, `installed-tools.txt`): it sets them aside while PyInstaller rebuilds the folder and puts them back at the end. The installer still ships without them.
+
 ## [0.3.5] - 2026-12-03
 
 ### Fixed
