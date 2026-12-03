@@ -77,6 +77,15 @@ class SASTResult:
         )
 
 
+_CONFIG_EXT = (".env", ".ini", ".cfg", ".conf", ".properties", ".yml", ".yaml", ".toml", ".txt")
+
+
+def _is_config(path: str) -> bool:
+    """Key=value files, where a secret is often written without quotes (.env, .env.local, YAML, INI, ...)."""
+    name = os.path.basename(path).lower()
+    return name.startswith(".env") or name.endswith(_CONFIG_EXT)
+
+
 class SASTScanner:
     """Static Application Security Testing scanner."""
     
@@ -233,12 +242,15 @@ class SASTScanner:
         
         findings = []
         
-        # Common secret patterns to look for
+        # Common secret patterns to look for. In code a value counts only as a quoted literal of 6+ characters:
+        # `password: str`, `api_key = api_key.strip()` and `password=""` are names and empty defaults, not secrets.
+        # Config files (.env, YAML, INI, ...) also hold unquoted values.
+        value = r"['\"]?\s*[=:]\s*" + (r"['\"]?[^\s'\"]{6,}" if _is_config(file_path) else r"['\"][^\s'\"]{6,}['\"]")
         secret_patterns = {
             "AWS_KEY": (r"AKIA[0-9A-Z]{16}", "AWS Access Key"),
-            "API_KEY": (r"(?i)(api[_-]?key|apikey)\s*[=:]\s*['\"]?[^\s'\"]+", "Hardcoded API Key"),
-            "PASSWORD": (r"(?i)password\s*[=:]\s*['\"]?[^\s'\"]+", "Hardcoded Password"),
-            "SECRET": (r"(?i)(secret|private)_key\s*[=:]\s*['\"]?[^\s'\"]+", "Hardcoded Secret Key"),
+            "API_KEY": (r"(?i)(api[_-]?key|apikey)" + value, "Hardcoded API Key"),
+            "PASSWORD": (r"(?i)password" + value, "Hardcoded Password"),
+            "SECRET": (r"(?i)(secret|private)_key" + value, "Hardcoded Secret Key"),
         }
         
         try:

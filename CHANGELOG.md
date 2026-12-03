@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`packaging/build.bat` failed on Python 3.12+ when `.venv-build` already existed** — an old venv kept setuptools 65.5.0, whose `pkgutil.ImpImporter` call crashes PyInstaller's setuptools hook. The build venv is now recreated on every run (`python -m venv --clear`). A failed step now prints *BUILD FAILED* and, when the script was double-clicked, keeps the window open.
 - A tool check that was still running when an install finished could store its old "missing" answer after the install cleared the tool cache, so a freshly installed tool kept showing *Missing* until ScanSeal was restarted. Such a check no longer caches its answer.
 - **Small leftovers after uninstalling** — the uninstaller now also removes Nuclei's `nuclei<digits>` and Semgrep's `semgrep-mcp` scratch folders in `%TEMP%`, the empty `Python Entry Points` folder the Python install leaves, and the empty `%LOCALAPPDATA%\Programs` folder (only when nothing else is in it).
+- **Built-in secret check reported names as secrets** — any `password =` / `api_key:` line was a High finding, so a scan of ScanSeal's own source reported 38, all false (field names, types, `api_key = api_key.strip()`, empty defaults). In code a value now counts only as a quoted literal of 6+ characters; `.env`, YAML, INI and similar files still match unquoted values.
+- Finding IDs are hashed with `sha1(..., usedforsecurity=False)`: they are identifiers, and Bandit no longer reports them as weak crypto (B324).
 - The live scan's findings list shows the newest 200; it now says so when a scan has more, instead of looking complete.
 
 ### Changed
