@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { api } from "@/lib/api"
 import { fixPrompt } from "@/lib/fixPrompt"
+import { blocks, type Inline } from "@/lib/markdown"
 import { cveUrl, cweUrl, epssText, placeOf, safeUrl, SUPPRESS_WORD, toolsOf, type FindingFull, type Suppression } from "@/lib/results"
 import { SEV_SOFT } from "@/lib/severity"
 import { cn } from "@/lib/utils"
@@ -16,6 +17,32 @@ const FIELD =
   "w-full min-w-0 rounded-md border border-line-strong bg-well px-3 text-body text-paper placeholder:text-mute/80 transition-colors hover:border-field focus:border-primary"
 
 const when = (unix: number) => new Date(unix * 1000).toLocaleDateString()
+
+const Spans = ({ parts }: { parts: Inline[] }) => (
+  <>
+    {parts.map((t, i) =>
+      t.kind === "bold" ? <strong key={i} className="font-semibold text-paper">{t.text}</strong>
+      : t.kind === "code" ? <code key={i} className="font-mono text-primary-ink">{t.text}</code>
+      : t.text,
+    )}
+  </>
+)
+
+function Reply({ text }: { text: string }) {
+  return (
+    <div className="grid gap-2 text-body [overflow-wrap:anywhere]">
+      {blocks(text).map((b, i) =>
+        b.kind === "p" ? (
+          <p key={i}>{b.lines.map((l, j) => <span key={j} className="block"><Spans parts={l} /></span>)}</p>
+        ) : b.kind === "ol" ? (
+          <ol key={i} className="list-decimal pl-5">{b.items.map((l, j) => <li key={j}><Spans parts={l} /></li>)}</ol>
+        ) : (
+          <ul key={i} className="list-disc pl-5">{b.items.map((l, j) => <li key={j}><Spans parts={l} /></li>)}</ul>
+        ),
+      )}
+    </div>
+  )
+}
 
 function SuppressPanel({ f, scanId, onChanged }: { f: FindingFull; scanId: number; onChanged: () => void }) {
   const [form, setForm] = useState(false)
@@ -281,7 +308,7 @@ function ExplainPanel({ f, scanId }: { f: FindingFull; scanId: number }) {
           <p className="text-label font-semibold text-mute">
             AI-generated, may be wrong · {answer.model} via {answer.host}
           </p>
-          <p className="whitespace-pre-wrap text-body [overflow-wrap:anywhere]">{answer.text}</p>
+          <Reply text={answer.text} />
         </div>
       ) : preview ? (
         <div className="well grid gap-2.5 p-3.5">
