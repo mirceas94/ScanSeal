@@ -4,7 +4,7 @@
 
 An inspection seal read off a radar scope. The tick bezel and seal ring represent the release-gate verdict the app issues. The **S** is drawn from two scan arcs cut parallel to the sweep, and the ping in the ring's gap represents a detected finding. Always keep the gap and the ping together — they are the mark's signature detail.
 
-Updated on **2026-12-02** to align with the **Midnight Blueprint** design system ([DESIGN.md](../../DESIGN.md)).
+Updated on **2026-12-02** to align with the **Midnight Blueprint** design system.
 
 ## Primary Brand Files
 
@@ -15,7 +15,10 @@ Updated on **2026-12-02** to align with the **Midnight Blueprint** design system
 | Windows executable & shortcut icon | `packaging/icon.ico` (generated via `python packaging/make_icon.py`) |
 | Documentation & badge PNG | `docs/assets/icon.png` |
 | GitHub README hero poster | `docs/assets/poster.svg` |
-| Legacy vector lockups & monochrome marks | `docs/brand/symbol/` and `docs/brand/lockups/` |
+| Symbol variants (bezel, small mark, stamp, black, white) | `docs/brand/symbol/` |
+| Wordmark and horizontal/stacked lockups (on dark, on light, black, white) | `docs/brand/lockups/` |
+| GitHub avatar and social preview | `docs/brand/github/` |
+| Brand board (HTML and slides) | `docs/brand/board/` |
 
 ## Midnight Blueprint Colour Palette
 

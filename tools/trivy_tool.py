@@ -15,7 +15,7 @@ from typing import List
 
 from scanners.data_types import Finding, Severity
 from tools.binpath import which
-from scanners.events import arun_cmd
+from scanners.events import arun_cmd, ticking
 
 _SEV = {"CRITICAL": Severity.CRITICAL, "HIGH": Severity.HIGH, "MEDIUM": Severity.MEDIUM,
         "LOW": Severity.LOW, "UNKNOWN": Severity.INFO}
@@ -123,7 +123,8 @@ class TrivyScanner:
             self.error = "not installed"
             return None
         cmd = [self.binary, *args[:1], "--format", "json", "--quiet", *args[1:]]
-        proc = await arun_cmd(cmd, self.ctx, timeout=timeout)
+        async with ticking(self.ctx, "trivy", timeout):
+            proc = await arun_cmd(cmd, self.ctx, timeout=timeout)
         if proc.returncode != 0:
             logging.error("Trivy failed (%s): %s", proc.returncode, proc.stderr[-300:])
             self.error = (proc.stderr[-300:] or f"exit code {proc.returncode}").strip()

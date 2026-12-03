@@ -739,7 +739,7 @@ export default function Results() {
         <>
           {/* Fixed-Height Dual Telemetry Strip */}
           <div className="shrink-0 border-b border-line bg-ground px-4 py-3 sm:px-6">
-            <div className="mx-auto grid w-full max-w-[1680px] gap-3 lg:grid-cols-[1.3fr_1fr]">
+            <div className="mx-auto grid w-full max-w-[1680px] gap-3 lg:grid-cols-2">
               <SeverityPanel counts={counts} active={filters.severities} onToggle={toggleSeverity} />
               <CoveragePanel tools={scan.tools ?? []} />
             </div>
@@ -766,7 +766,7 @@ export default function Results() {
                 </Empty>
               </div>
             ) : (
-              <div className="grid min-h-0 flex-1 xl:grid-cols-[minmax(0,1.06fr)_minmax(27rem,0.94fr)]">
+              <div className="grid min-h-0 flex-1 xl:grid-cols-2">
                 {/* Left Pane: Fixed Filter Toolbar + Independently Scrollable Priority Spine */}
                 <div className="flex min-h-0 min-w-0 flex-col border-line xl:border-r">
                   <div className="shrink-0 grid gap-2 border-b border-line bg-panel px-4 py-2.5">

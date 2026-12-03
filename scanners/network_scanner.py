@@ -19,7 +19,7 @@ from typing import List, Optional
 from scanners.data_types import Finding, Severity
 from tools.binpath import which
 
-from scanners.events import arun_cmd, tool_status
+from scanners.events import arun_cmd, ticking, tool_status
 
 
 class NetworkScanner:
@@ -65,7 +65,8 @@ class NetworkScanner:
             return []
         host = urlparse(target_url if '://' in target_url else f"//{target_url}").hostname or target_url
         try:
-            result = await self._run_command([nmap, '-sT', '-Pn', '-sV', '-T4', '-p', f'1-1024,{self.port}', '-oX', '-', host])
+            async with ticking(getattr(self, 'ctx', None), 'nmap', 300):
+                result = await self._run_command([nmap, '-sT', '-Pn', '-sV', '-T4', '-p', f'1-1024,{self.port}', '-oX', '-', host])
         except subprocess.TimeoutExpired:
             tool_status(ctx, "nmap", "timeout", 0, "no result within 300 s")
             return []

@@ -29,7 +29,7 @@ import tempfile
 from typing import Iterable, List, Optional, Sequence
 
 from scanners.data_types import Finding, Severity
-from scanners.events import arun_cmd, child_env
+from scanners.events import arun_cmd, child_env, ticking
 from tools.binpath import launch
 from tools.registry import BY_NAME, ToolSpec, resolve
 
@@ -115,7 +115,8 @@ class ToolAdapter:
                 cmd = launch(cmd[0]) + cmd[1:]      # a venv's checkov.cmd: run its script with the venv's python
                 # env only when the adapter sets some: it is added to child_env(), which keeps the git hardening
                 extra = {"env": {**child_env(), **self.env}} if self.env else {}
-                result = await arun_cmd(cmd, self.ctx, timeout=self.timeout, cwd=self.cwd, **extra)
+                async with ticking(self.ctx, self.name, self.timeout):
+                    result = await arun_cmd(cmd, self.ctx, timeout=self.timeout, cwd=self.cwd, **extra)
             except subprocess.TimeoutExpired:
                 # tools that write an output file as they go leave results behind: keep them
                 try:

@@ -34,6 +34,8 @@ import {
   getRailCollapsed,
   onPrefs,
   setDefaultLicenses,
+  setNotifyDone,
+  getNotifyDone,
   setDefaultProfile,
   setRailCollapsed,
   type DefaultProfile,
@@ -114,6 +116,7 @@ export default function Settings() {
   const [defaultProfile, setProfileState] = useState<DefaultProfile>(getDefaultProfile)
   const [defaultLicenses, setLicensesState] = useState<boolean>(getDefaultLicenses)
   const [railCollapsed, setRailState] = useState<boolean>(getRailCollapsed)
+  const [notifyDone, setNotifyState] = useState<boolean>(getNotifyDone)
 
   const [system, setSystem] = useState<SystemInfo | null>(null)
   const [systemError, setSystemError] = useState("")
@@ -138,6 +141,7 @@ export default function Settings() {
         setProfileState(getDefaultProfile())
         setLicensesState(getDefaultLicenses())
         setRailState(getRailCollapsed())
+        setNotifyState(getNotifyDone())
       }),
     [],
   )
@@ -377,6 +381,17 @@ export default function Settings() {
                 <span className="text-label font-semibold text-paper">Include Trivy license notes by default</span>
                 <span className="block text-label text-mute">
                   Turns on copyleft and unknown dependency license checks for folder and repository scans.
+                </span>
+              </span>
+            </label>
+
+            <label className="flex cursor-pointer items-start gap-3 border-t border-line pt-4">
+              <Checkbox checked={notifyDone} onChange={(e) => setNotifyDone(e.target.checked)} className="mt-0.5" />
+              <span>
+                <span className="text-label font-semibold text-paper">Notify me when a scan finishes</span>
+                <span className="block text-label text-mute">
+                  Shows a Windows notification, flashes the taskbar button, and plays a sound, but only when ScanSeal is
+                  minimised or behind another window.
                 </span>
               </span>
             </label>

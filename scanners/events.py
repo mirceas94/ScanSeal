@@ -14,6 +14,8 @@ blocks cannot swallow a cancel.
 """
 
 import asyncio
+import contextlib
+import math
 import os
 import signal
 import subprocess
@@ -259,6 +261,32 @@ def run_cmd(cmd: List[str], ctx: Optional[ScanContext] = None,
     if token:
         token.raise_if_cancelled()  # killed by cancel() between polls
     return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
+
+
+async def _tick(ctx, tool: str, timeout: float) -> None:
+    """Most tools print no usable progress, so `tool`'s bar shows an estimate that rises while its process runs and
+    never reaches 100 (only the tool's own end does). shortcut: time-based curve, not the tool's own progress."""
+    tau = max(10.0, min(timeout / 3, 180.0))
+    start = time.monotonic()
+    try:
+        while True:
+            await asyncio.sleep(2)
+            elapsed = time.monotonic() - start
+            pct = 90 * (1 - math.exp(-elapsed / tau))
+            ctx.progress(pct, f"{tool}: running ({int(elapsed)} s)", tool=tool, tool_pct=pct)
+    except ScanCancelled:
+        pass        # run_cmd sees the cancel and raises it where it is awaited
+
+
+@contextlib.asynccontextmanager
+async def ticking(ctx, tool: str, timeout: float = 600):
+    """`async with ticking(ctx, "nmap", 300): await arun_cmd(...)` moves nmap's progress bar while the block runs."""
+    ticker = asyncio.create_task(_tick(ctx, tool, timeout)) if ctx else None
+    try:
+        yield
+    finally:
+        if ticker:
+            ticker.cancel()
 
 
 async def arun_cmd(cmd: List[str], ctx: Optional[ScanContext] = None,

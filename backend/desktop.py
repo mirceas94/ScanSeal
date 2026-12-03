@@ -12,6 +12,7 @@ import binascii
 import os
 import secrets
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -71,6 +72,18 @@ def wait_ready(port: int, timeout: float = 20.0) -> bool:
     return False
 
 
+TOAST_AUMID = "ScanSeal.App"     # same id as AppUserModelID of the shortcuts in packaging/installer.iss
+TOAST_PS = (
+    "[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]|Out-Null;"
+    "[Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom.XmlDocument,ContentType=WindowsRuntime]|Out-Null;"
+    "$x=New-Object Windows.Data.Xml.Dom.XmlDocument;"
+    "$x.LoadXml('<toast><visual><binding template=\"ToastGeneric\"><text/><text/></binding></visual></toast>');"
+    "$t=$x.GetElementsByTagName('text');$t.Item(0).InnerText=$env:SA_TITLE;$t.Item(1).InnerText=$env:SA_BODY;"
+    f"[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{TOAST_AUMID}')"
+    ".Show((New-Object Windows.UI.Notifications.ToastNotification $x))"
+)
+
+
 class Bridge:
     """Exposed to the page as window.pywebview.api. `_window` (private, so not exposed) is set once the window exists."""
 
@@ -81,6 +94,35 @@ class Bridge:
         import webview
         r = self._window.create_file_dialog(webview.FileDialog.FOLDER)
         return r[0] if r else None
+
+    def notify_done(self, title: str = "ScanSeal", body: str = "") -> None:
+        """Windows toast (needs the app id the installer gives the Start Menu shortcut; a source run shows none), plus a
+        taskbar flash until the window is focused and the system sound. shortcut: Windows only, silent no-op elsewhere."""
+        if os.name != "nt":
+            return
+        self._toast(str(title)[:80], str(body)[:200])
+        import ctypes
+        from ctypes import wintypes
+
+        class FLASHWINFO(ctypes.Structure):
+            _fields_ = [("cbSize", wintypes.UINT), ("hwnd", wintypes.HWND), ("dwFlags", wintypes.DWORD),
+                        ("uCount", wintypes.UINT), ("dwTimeout", wintypes.DWORD)]
+
+        hwnd = ctypes.windll.user32.FindWindowW(None, self._window.title)
+        if hwnd:
+            # FLASHW_ALL | FLASHW_TIMERNOFG: flash caption and taskbar until the window comes to the front
+            ctypes.windll.user32.FlashWindowEx(ctypes.byref(FLASHWINFO(ctypes.sizeof(FLASHWINFO), hwnd, 3 | 12, 0, 0)))
+        ctypes.windll.user32.MessageBeep(0x40)
+
+    @staticmethod
+    def _toast(title: str, body: str) -> None:
+        # text goes in through the environment, never into the script, so it cannot be read as PowerShell code
+        try:
+            subprocess.Popen(["powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", TOAST_PS],
+                             env={**os.environ, "SA_TITLE": title, "SA_BODY": body}, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except OSError:
+            pass
 
     def save_file(self, name: str, data_b64: str) -> bool:
         """Ask where to save, then write the bytes. False when the user cancels."""
@@ -206,6 +248,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("The local API did not start.")
         return 1
 
+    if os.name == "nt":
+        try:   # the window and the installer's shortcuts share one app id: one taskbar button, toasts under ScanSeal
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(TOAST_AUMID)
+        except Exception:
+            pass
     bridge = Bridge()
     webview.settings["ALLOW_DOWNLOADS"] = True      # fallback for any plain download link; reports use the bridge
     bridge._window = webview.create_window("ScanSeal", f"http://127.0.0.1:{port}/?launch={nonce}", js_api=bridge,

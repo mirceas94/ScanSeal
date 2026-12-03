@@ -4,7 +4,8 @@ cd /d "%~dp0.."
 call npm --prefix ui install || goto fail
 call npm --prefix ui run build || goto fail
 REM --clear: an old .venv-build from another Python keeps its old setuptools, which breaks PyInstaller on Python 3.12+
-python -m venv --clear .venv-build || goto fail
+REM --upgrade-deps: the fresh venv gets the newest pip, so pip stops saying an update is available (updating your own pip does not reach this venv)
+python -m venv --clear --upgrade-deps .venv-build || goto fail
 .venv-build\Scripts\python.exe -m pip install -r requirements.txt pyinstaller==6.22.3 || goto fail
 REM PyInstaller empties dist\ScanSeal, which would delete the tools installed into a copy run from there: park them, put them back at the end
 mkdir dist\_keep 2>nul

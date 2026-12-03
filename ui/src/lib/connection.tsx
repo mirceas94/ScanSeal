@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { api, ApiError, getToken, setToken, type ScanStatus } from "@/lib/api"
+import { getNotifyDone } from "@/lib/prefs"
 
 export type Link = "checking" | "ready" | "needs-token" | "offline"
 
@@ -10,6 +11,20 @@ interface Connection {
 }
 
 const Ctx = createContext<Connection | null>(null)
+
+/** A scan that was running is no longer: when the window is in the background, the desktop window shows a toast and
+ *  flashes the taskbar (backend/desktop.py). Lives here, not on the Scan page, so it works from every screen. */
+async function notifyEnded(id: string): Promise<void> {
+  const notify = window.pywebview?.api?.notify_done
+  if (!notify || document.hasFocus() || !getNotifyDone()) return
+  try {
+    const s = await api<ScanStatus>(`/api/scans/${encodeURIComponent(id)}`)
+    const word = s.state === "complete" ? "Scan complete" : s.state === "failed" ? "Scan failed" : "Scan stopped"
+    await notify("ScanSeal", `${word}: ${s.findings} finding${s.findings === 1 ? "" : "s"}`)
+  } catch {
+    /* a notification is best effort */
+  }
+}
 
 export function ConnectionProvider({ children }: { children: ReactNode }) {
   const [link, setLink] = useState<Link>("checking")
@@ -28,6 +43,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false // per effect run, so a StrictMode remount cannot revive the first loop
     let timer: number
+    let last: ScanStatus | null = null
     const tick = async () => {
       const next = await check()
       if (cancelled) return
@@ -35,7 +51,11 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
       if (next === "ready") {
         try {
           const cur = await api<ScanStatus | null>("/api/scans/current")
-          if (!cancelled) setRunning(cur)
+          if (!cancelled) {
+            if (last && last.id !== cur?.id) notifyEnded(last.id)   // also when the next scan starts within one poll
+            last = cur
+            setRunning(cur)
+          }
         } catch {
           /* next tick retries */
         }

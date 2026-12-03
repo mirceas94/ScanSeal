@@ -19,7 +19,7 @@ from dataclasses import dataclass
 
 from scanners.data_types import Finding, Severity
 from tools.binpath import which
-from scanners.events import arun_cmd, tool_status
+from scanners.events import arun_cmd, ticking, tool_status
 
 # Files the built-in secret check reads: code, config and script types (secrets mostly sit in .env, .yml, .json, .properties),
 # plus .env files with any suffix. Dependency and build folders, and anything over 1 MB, are skipped.
@@ -183,7 +183,8 @@ class SASTScanner:
         if rules:
             cmd[-1:-1] = ["--config", rules]
         try:
-            result = await arun_cmd(cmd, ctx, timeout=600)
+            async with ticking(ctx, "semgrep", 600):
+                result = await arun_cmd(cmd, ctx, timeout=600)
         except subprocess.TimeoutExpired:
             tool_status(ctx, "semgrep", "timeout", 0, "no result within 600 s")
             return findings
@@ -290,9 +291,10 @@ class SASTScanner:
         findings = []
         try:
             # exit code 1 = leaks found, 0 = clean; report goes to stdout as JSON
-            result = await arun_cmd(
-                [gitleaks, "detect", "--source", repo_path, "--report-format", "json",
-                 "--report-path", "-", "--no-banner", "--redact", f"--log-opts={GITLEAKS_LOG_OPTS}"], ctx, timeout=300)
+            async with ticking(ctx, "gitleaks", 300):
+                result = await arun_cmd(
+                    [gitleaks, "detect", "--source", repo_path, "--report-format", "json",
+                     "--report-path", "-", "--no-banner", "--redact", f"--log-opts={GITLEAKS_LOG_OPTS}"], ctx, timeout=300)
             if result.returncode not in (0, 1):
                 tool_status(ctx, "gitleaks", "failed", 0, (result.stderr or f"exit code {result.returncode}").strip())
                 return []
