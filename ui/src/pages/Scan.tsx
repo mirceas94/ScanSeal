@@ -206,8 +206,10 @@ function Stages({ live, running }: { live: LiveState; running: boolean }) {
   )
 }
 
+const FEED_CAP = 200
+
 function Feed({ live, running }: { live: LiveState; running: boolean }) {
-  const rows = live.findings.slice(-200).reverse()
+  const rows = live.findings.slice(-FEED_CAP).reverse()
   if (!rows.length)
     return <p className="p-5 text-mute">{running ? "None yet. Findings stream in live as scanners report them." : "This scan found nothing."}</p>
   return (
@@ -227,6 +229,11 @@ function Feed({ live, running }: { live: LiveState; running: boolean }) {
           </span>
         </li>
       ))}
+      {live.findings.length > FEED_CAP && (
+        <li className="px-5 py-3 text-label text-mute">
+          Showing the newest {FEED_CAP} of {live.findings.length}. Open the scan when it ends to see all of them.
+        </li>
+      )}
     </ul>
   )
 }

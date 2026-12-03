@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-03
+
+### Fixed
+- **`packaging/build.bat` failed on Python 3.12+ when `.venv-build` already existed** — an old venv kept setuptools 65.5.0, whose `pkgutil.ImpImporter` call crashes PyInstaller's setuptools hook. The build venv is now recreated on every run (`python -m venv --clear`). A failed step now prints *BUILD FAILED* and, when the script was double-clicked, keeps the window open.
+- The live scan's findings list shows the newest 200; it now says so when a scan has more, instead of looking complete.
+
+### Changed
+- The UI build no longer warns about the 548 kB bundle: the desktop app loads it from disk, so the warning limit is 700 kB.
+- Tests use `httpx2` (2.16.2) for Starlette's `TestClient`, which deprecated `httpx`.
+- `THIRD_PARTY_NOTICES.md` regenerated from a fresh build venv: the previous list came from a stale one (setuptools 65.5.0, now 84.2.1) and several bundled packages moved up a patch version.
+
 ## [0.3.4] - 2026-12-03
 
 ### Fixed
@@ -121,7 +132,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial Windows desktop release (originally named Security Agent, now ScanSeal): local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React + Vite UI inside `pywebview`, four-phase scan orchestrator, explicit active-scan consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/CycloneDX SBOM exports, and Inno Setup 6 Windows installer.
 
-[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/mirceas94/ScanSeal/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/mirceas94/ScanSeal/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/mirceas94/ScanSeal/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/mirceas94/ScanSeal/compare/v0.3.1...v0.3.2

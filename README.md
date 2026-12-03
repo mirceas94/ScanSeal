@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
-    <img src="https://img.shields.io/badge/Version-v0.3.4-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.4">
+    <img src="https://img.shields.io/badge/Version-v0.3.5-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.5">
   </a>
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
     <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0f172a?style=flat-square&logo=windows&logoColor=38bdf8&labelColor=0b1220" alt="Windows 10 / 11">
