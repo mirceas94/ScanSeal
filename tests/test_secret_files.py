@@ -55,8 +55,8 @@ def test_names_and_empty_defaults_are_not_secrets():
         found = asyncio.run(scanner._check_secrets_in_file(p))
         assert not found, (name, [f.location for f in found])
     # still found: a quoted literal in code (also as a JSON key), an unquoted value in a config file
-    for name, line in [("a.py", 'api_key = "sk-live-0123456789"'), ("b.json", '{"password": "hunter2hunter2"}'),
-                       (".env", "PASSWORD=hunter2hunter2"), ("c.yml", "api_key: sk-live-0123456789")]:
+    for name, line in [("a.py", 'api_key = "fakefakefake"'), ("b.json", '{"password": "hunter2hunter2"}'),
+                       (".env", "PASSWORD=hunter2hunter2"), ("c.yml", "api_key: fakefakefake")]:
         p = os.path.join(d, name)
         open(p, "w").write(line + "\n")
         assert len(asyncio.run(scanner._check_secrets_in_file(p))) == 1, name
