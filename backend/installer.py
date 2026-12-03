@@ -262,10 +262,11 @@ class Installer:
     def _steps(self, name: str, upgrade: bool, exe: str, py: Optional[str], alone: bool) -> dict:
         """What installing (or updating) one tool runs, built from the registry only. A pip tool goes into its own venv,
         {app}\\pytools\\<pkg> (plan 10.7/10.9); installing it again rebuilds that venv, which is also the repair."""
-        if name in DOWNLOADS:
-            return {"cmds": [], "venv": "", "record": None, "download": name}
         spec = BY_NAME.get(name)
-        venv_py = binpath.pytools_python(name) if spec and spec.pip else None
+        canon = spec.name if spec else ("java" if name == "java" else name)
+        if canon in DOWNLOADS:
+            return {"cmds": [], "venv": "", "record": None, "download": canon}
+        venv_py = binpath.pytools_python(spec.pip) if spec and spec.pip else None
         if upgrade and venv_py:
             return {"cmds": [[venv_py, "-m", "pip", "install", "--upgrade", "--disable-pip-version-check", "--no-cache-dir", spec.pip_arg]], "venv": "", "record": None}
         if spec and spec.pip and not spec.winget and not upgrade:
@@ -292,16 +293,21 @@ class Installer:
     def _plan(self, names: List[str], upgrade: bool) -> Dict[str, dict]:
         """Refuse before anything runs: an unknown tool, no winget when one is needed, an update during a scan."""
         ids = targets()
-        own_pip = {n for n in names if n in BY_NAME and BY_NAME[n].pip and not BY_NAME[n].winget}
-        own_dl = {n for n in names if n in DOWNLOADS} if binpath.APP_DIR and os.name == "nt" else set()
+        # Map every incoming name to its canonical registry constant so tainted strings never reach filesystem helpers.
+        allowed = {**{t.name: t.name for t in TOOLS}, "java": "java"}
+        if not names or any(n not in allowed for n in names):
+            raise InstallError(404, "ScanSeal cannot install or update one of these tools itself. Use the command shown.")
+        canon_names = [allowed[n] for n in names]
+        own_pip = {n for n in canon_names if n in BY_NAME and BY_NAME[n].pip and not BY_NAME[n].winget}
+        own_dl = {n for n in canon_names if n in DOWNLOADS} if binpath.APP_DIR and os.name == "nt" else set()
         if upgrade:     # a download is pinned: "update" fetches the version this app ships (checksum-checked), never a newer one
-            ok = {n for n in names if n in ids or n in own_dl or (n in own_pip and binpath.pytools_python(n))}
+            ok = {n for n in canon_names if n in ids or n in own_dl or (n in own_pip and binpath.pytools_python(BY_NAME[n].pip))}
         else:
-            ok = {n for n in names if n in ids or n in own_dl or (n in own_pip and binpath.APP_DIR and os.name == "nt")}
-        if not names or any(n not in ok for n in names):
+            ok = {n for n in canon_names if n in ids or n in own_dl or (n in own_pip and binpath.APP_DIR and os.name == "nt")}
+        if any(n not in ok for n in canon_names):
             raise InstallError(404, "ScanSeal cannot install or update one of these tools itself. Use the command shown.")
         exe = ""
-        need_winget = any(n not in own_pip and n not in own_dl for n in names)
+        need_winget = any(n not in own_pip and n not in own_dl for n in canon_names)
         if need_winget or (not upgrade and own_pip):
             exe = self._which("winget") or ""
         if need_winget and not exe:
@@ -309,7 +315,7 @@ class Installer:
         if upgrade and self._busy():
             raise InstallError(409, "A scan is running. Update after it ends: an update replaces files the scan is using.")
         py = self._python() if not upgrade and own_pip else None      # looked up once: it runs each Python it finds
-        return {n: self._steps(n, upgrade, exe, py, len(names) == 1) for n in names}
+        return {n: self._steps(n, upgrade, exe, py, len(canon_names) == 1) for n in canon_names}
 
     def start(self, name: str) -> dict:
         plan = self._plan([name], upgrade=False)

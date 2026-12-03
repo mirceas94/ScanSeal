@@ -11,10 +11,11 @@ import base64
 import hashlib
 import hmac
 import json
-import re
+import os
 import threading
+from html.parser import HTMLParser
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response
@@ -49,15 +50,51 @@ def _token_script(token: str) -> str:
     return f"window.__SA_TOKEN__={t};try{{sessionStorage.setItem('sa-token',{t})}}catch(e){{}}"
 
 
+class _InlineScriptCollector(HTMLParser):
+    """Collect the bodies of inline <script> elements (those without a src attribute)."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self._in_inline = False
+        self._buf: List[str] = []
+        self.scripts: List[str] = []
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        if tag.lower() == "script" and not any(k.lower() == "src" for k, _ in attrs):
+            self._in_inline = True
+            self._buf = []
+
+    def handle_data(self, data: str) -> None:
+        if self._in_inline:
+            self._buf.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if self._in_inline and tag.lower() == "script":
+            body = "".join(self._buf)
+            if body.strip():
+                self.scripts.append(body)
+            self._in_inline = False
+            self._buf = []
+
+
+def _inline_scripts(page: str) -> List[str]:
+    parser = _InlineScriptCollector()
+    parser.feed(page)
+    return parser.scripts
+
+
 def add_ui(app: FastAPI, ui_dir: Path, token: str, nonce: Optional[str]) -> None:
     root = ui_dir.resolve()
+    root_real = os.path.realpath(str(root))
+    root_prefix = root_real + os.sep
     index = root / "index.html"
+    index_real = os.path.realpath(str(index))
     if not index.is_file():
         raise FileNotFoundError(f"{index} not found: build the UI first (npm --prefix ui run build).")
     launch = LaunchNonce(nonce)
     # inline scripts that ship in index.html (the theme init runs before first paint) are allowed by their hash too
     page = index.read_text(encoding="utf-8")
-    inline = [_hash(m) for m in re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", page, re.S) if m.strip()]
+    inline = [_hash(m) for m in _inline_scripts(page)]
 
     @app.get("/{path:path}", include_in_schema=False)
     def ui(path: str, request: Request):
@@ -65,10 +102,11 @@ def add_ui(app: FastAPI, ui_dir: Path, token: str, nonce: Optional[str]) -> None
             raise HTTPException(404, "Unknown API route.")
         # this route needs no token, so only plain relative names may reach the disk: a UNC path (\\host\share) would
         # make Windows log in to another computer, and a drive or ".." path would probe files outside the UI folder
-        plain = "\\" not in path and ":" not in path and all(p not in ("", ".", "..") for p in path.split("/"))
-        target = (root / path).resolve() if plain else index
-        if target.is_file() and target.is_relative_to(root) and target != index:
-            return FileResponse(target)
+        parts = path.split("/")
+        if "\\" not in path and ":" not in path and all(p not in ("", ".", "..") for p in parts):
+            candidate = os.path.realpath(os.path.join(root_real, *parts))
+            if candidate.startswith(root_prefix) and candidate != index_real and os.path.isfile(candidate):
+                return FileResponse(candidate)
         html = page            # read once at startup: the CSP hashes above were computed from it
         script = ""
         if launch.spend(request.query_params.get("launch", "")):

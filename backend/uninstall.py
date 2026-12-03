@@ -147,7 +147,8 @@ class Remover:
     # ---- what would go ------------------------------------------------------------------------------------------
     def _folder(self, name: str) -> str:
         spec = BY_NAME[name]
-        kind, leaf = ("bin", name) if name in DOWNLOADS else ("pytools", spec.pip)
+        # Use canonical registry constants (never raw request strings) when constructing filesystem paths.
+        kind, leaf = ("bin", spec.name) if spec.name in DOWNLOADS else ("pytools", spec.pip)
         if not binpath.APP_DIR:
             raise RemoveError(409, f"{spec.title} was not installed by ScanSeal, so it is not removed here.")
         root = os.path.join(binpath.APP_DIR, kind)
@@ -186,12 +187,13 @@ class Remover:
         spec = BY_NAME.get(name)
         if not spec:
             raise RemoveError(404, f"Unknown tool: {name}")
-        data = [p for p in _data_paths(name) if not _link(p)]
-        if name in DOWNLOADS or spec.pip:
-            return {"tool": name, "folder": self._folder(name), "packages": [], "elevated": False, "notes": [], "data": data}
+        canon = spec.name
+        data = [p for p in _data_paths(canon) if not _link(p)]
+        if canon in DOWNLOADS or spec.pip:
+            return {"tool": canon, "folder": self._folder(canon), "packages": [], "elevated": False, "notes": [], "data": data}
         if spec.winget:
-            pkgs, notes = self._packages(name)
-            return {"tool": name, "folder": "", "packages": [{"id": i, "title": t} for i, t in pkgs],
+            pkgs, notes = self._packages(canon)
+            return {"tool": canon, "folder": "", "packages": [{"id": i, "title": t} for i, t in pkgs],
                     "elevated": any(i in ELEVATED for i, _ in pkgs), "notes": notes, "data": data}
         raise RemoveError(409, f"{spec.title} was not installed by ScanSeal, so it is not removed here.")
 

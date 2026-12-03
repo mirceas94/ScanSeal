@@ -1,0 +1,5 @@
+name: "ScanSeal CodeQL configuration"
+
+paths-ignore:
+  - "scripts/e2e/vuln_app/**"
+  - "tests/**"
