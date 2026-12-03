@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
-    <img src="https://img.shields.io/badge/Version-v0.3.7-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.7">
+    <img src="https://img.shields.io/badge/Version-v0.3.8-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.8">
   </a>
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
     <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0f172a?style=flat-square&logo=windows&logoColor=38bdf8&labelColor=0b1220" alt="Windows 10 / 11">
@@ -107,7 +107,7 @@ It runs entirely on your Windows PC. There is no account, no cloud service, and 
 4. Pick a **profile**. Start with **Quick**: it is fast and only looks, it never attacks. ([Compare profiles](#choose-a-scan-profile))
 5. Click **Start scan**.
 
-The **Live scan** screen shows each stage and each tool with its own progress bar. You can keep working in other windows. When the scan ends, ScanSeal shows a Windows notification and flashes its taskbar button. You can turn this off in **Settings → Scan defaults**.
+The **Live scan** screen shows each stage and each tool with its own progress bar. You can keep working in other windows. When the scan ends, ScanSeal shows a Windows notification and flashes its taskbar button. Click the notification to open the results. You can turn this off in **Settings → Scan defaults**.
 
 ### 3. Read the result
 

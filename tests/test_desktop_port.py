@@ -29,7 +29,33 @@ def test_garbage_port_file_gives_a_free_port():
     s.close()
 
 
+def test_notification_link_lets_only_a_scan_number_through():
+    assert desktop.link_target("scanseal:scans/7") == "scans/7"
+    assert desktop.link_target("SCANSEAL://scans/42/") == "scans/42"
+    for bad in (None, "", "scanseal:scans/7;alert(1)", "scanseal:settings", "scanseal:scans/../x",
+                "scanseal:scans/7'+x+'", "https://evil/scans/7", "scanseal:scans/"):
+        assert desktop.link_target(bad) is None, bad
+
+
+def test_toast_click_opens_the_scan_only_for_a_real_id():
+    if os.name != "nt":
+        return
+    calls, real = [], desktop.Bridge._toast
+    desktop.Bridge._toast = staticmethod(lambda t, b, launch="": calls.append(launch))
+    try:
+        b = desktop.Bridge()
+        b._window = type("W", (), {"title": "no-such-window-title"})()
+        b.notify_done("ScanSeal", "done", 12)
+        b.notify_done("ScanSeal", "done", None)
+        b.notify_done("ScanSeal", "done", True)
+    finally:
+        desktop.Bridge._toast = real
+    assert calls == ["scanseal:scans/12", "", ""]
+
+
 if __name__ == "__main__":
     test_port_is_reused_while_free_and_replaced_when_busy()
     test_garbage_port_file_gives_a_free_port()
+    test_notification_link_lets_only_a_scan_number_through()
+    test_toast_click_opens_the_scan_only_for_a_real_id()
     print("all ok")

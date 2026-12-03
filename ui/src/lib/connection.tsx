@@ -20,7 +20,7 @@ async function notifyEnded(id: string): Promise<void> {
   try {
     const s = await api<ScanStatus>(`/api/scans/${encodeURIComponent(id)}`)
     const word = s.state === "complete" ? "Scan complete" : s.state === "failed" ? "Scan failed" : "Scan stopped"
-    await notify("ScanSeal", `${word}: ${s.findings} finding${s.findings === 1 ? "" : "s"}`)
+    await notify("ScanSeal", `${word}: ${s.findings} finding${s.findings === 1 ? "" : "s"}`, s.history_id ?? undefined)   // a click opens its results
   } catch {
     /* a notification is best effort */
   }

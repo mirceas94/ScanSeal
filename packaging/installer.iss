@@ -14,7 +14,7 @@
 ; Silent install: ScanSeal-Setup.exe /VERYSILENT /COMPONENTS="app,grp_dependency,grp_dependency\tool_trivy" (a tool needs its group listed too)
 
 #ifndef AppVersion
-  #define AppVersion "0.3.7"
+  #define AppVersion "0.3.8"
 #endif
 
 [Setup]
@@ -61,6 +61,13 @@ Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Components: app; Flags: i
 [Icons]
 Name: "{autoprograms}\ScanSeal"; Filename: "{app}\ScanSeal.exe"; AppUserModelID: "ScanSeal.App"
 Name: "{autodesktop}\ScanSeal"; Filename: "{app}\ScanSeal.exe"; Tasks: desktopicon; AppUserModelID: "ScanSeal.App"
+
+[Registry]
+; scanseal:scans/<id>: a click on the scan-finished notification opens that scan (backend/desktop.py link_target)
+Root: HKCU; Subkey: "Software\Classes\scanseal"; ValueType: string; ValueData: "URL:ScanSeal"; Components: app; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\scanseal"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Components: app
+Root: HKCU; Subkey: "Software\Classes\scanseal\DefaultIcon"; ValueType: string; ValueData: """{app}\ScanSeal.exe"",0"; Components: app
+Root: HKCU; Subkey: "Software\Classes\scanseal\shell\open\command"; ValueType: string; ValueData: """{app}\ScanSeal.exe"" ""%1"""; Components: app
 
 [Run]
 Filename: "{app}\ScanSeal.exe"; Description: "Start ScanSeal"; Flags: nowait postinstall skipifsilent

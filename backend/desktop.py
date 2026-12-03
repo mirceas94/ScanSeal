@@ -10,6 +10,7 @@ import argparse
 import base64
 import binascii
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -78,10 +79,56 @@ TOAST_PS = (
     "[Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom.XmlDocument,ContentType=WindowsRuntime]|Out-Null;"
     "$x=New-Object Windows.Data.Xml.Dom.XmlDocument;"
     "$x.LoadXml('<toast><visual><binding template=\"ToastGeneric\"><text/><text/></binding></visual></toast>');"
+    "if($env:SA_LAUNCH){$x.DocumentElement.SetAttribute('activationType','protocol');$x.DocumentElement.SetAttribute('launch',$env:SA_LAUNCH)};"
     "$t=$x.GetElementsByTagName('text');$t.Item(0).InnerText=$env:SA_TITLE;$t.Item(1).InnerText=$env:SA_BODY;"
     f"[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{TOAST_AUMID}')"
     ".Show((New-Object Windows.UI.Notifications.ToastNotification $x))"
 )
+
+
+# A click on the notification opens scanseal:scans/<id> (registered by packaging/installer.iss), which starts ScanSeal.exe
+# again. That second process hands the scan to the open window through OPEN_FILE and exits.
+LINK_RE = re.compile(r"scanseal:(?://)?(scans/\d{1,9})/?", re.IGNORECASE)
+OPEN_FILE = Path.home() / ".scanseal" / "open"
+INSTANCE_MUTEX = "Local\ScanSeal.App.window"
+
+
+def link_target(link: Optional[str]) -> Optional[str]:
+    """scanseal:scans/7 -> "scans/7". Any web page can launch a scanseal: link, so nothing but a scan number gets through."""
+    m = LINK_RE.fullmatch((link or "").strip())
+    return m.group(1).lower() if m else None
+
+
+def hand_off(target: str) -> bool:
+    """When a ScanSeal window is open, bring it to the front and tell it which scan to show. shortcut: Windows only."""
+    if os.name != "nt":
+        return False
+    import ctypes
+    k, u = ctypes.windll.kernel32, ctypes.windll.user32
+    h = k.OpenMutexW(0x00100000, False, INSTANCE_MUTEX)   # SYNCHRONIZE: only asks whether the window process exists
+    if not h:
+        return False
+    k.CloseHandle(h)
+    OPEN_FILE.parent.mkdir(parents=True, exist_ok=True)
+    OPEN_FILE.write_text(target, encoding="utf-8")
+    hwnd = u.FindWindowW(None, "ScanSeal")
+    if hwnd:   # this process was started by the click, so Windows lets it bring the window forward
+        u.ShowWindow(hwnd, 9)   # SW_RESTORE
+        u.SetForegroundWindow(hwnd)
+    return True
+
+
+def watch_open(window) -> None:
+    """Shows the scan a second launch handed over in OPEN_FILE (see hand_off)."""
+    while True:
+        time.sleep(0.5)
+        try:
+            target = link_target("scanseal:" + OPEN_FILE.read_text(encoding="utf-8"))
+            OPEN_FILE.unlink()
+        except OSError:
+            continue
+        if target:
+            window.evaluate_js(f"location.hash = '#/{target}'")
 
 
 class Bridge:
@@ -95,12 +142,13 @@ class Bridge:
         r = self._window.create_file_dialog(webview.FileDialog.FOLDER)
         return r[0] if r else None
 
-    def notify_done(self, title: str = "ScanSeal", body: str = "") -> None:
+    def notify_done(self, title: str = "ScanSeal", body: str = "", scan: Optional[int] = None) -> None:
         """Windows toast (needs the app id the installer gives the Start Menu shortcut; a source run shows none), plus a
         taskbar flash until the window is focused and the system sound. shortcut: Windows only, silent no-op elsewhere."""
         if os.name != "nt":
             return
-        self._toast(str(title)[:80], str(body)[:200])
+        launch = f"scanseal:scans/{scan}" if isinstance(scan, int) and not isinstance(scan, bool) and scan > 0 else ""
+        self._toast(str(title)[:80], str(body)[:200], launch)
         import ctypes
         from ctypes import wintypes
 
@@ -115,11 +163,11 @@ class Bridge:
         ctypes.windll.user32.MessageBeep(0x40)
 
     @staticmethod
-    def _toast(title: str, body: str) -> None:
+    def _toast(title: str, body: str, launch: str = "") -> None:
         # text goes in through the environment, never into the script, so it cannot be read as PowerShell code
         try:
             subprocess.Popen(["powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", TOAST_PS],
-                             env={**os.environ, "SA_TITLE": title, "SA_BODY": body}, stdin=subprocess.DEVNULL,
+                             env={**os.environ, "SA_TITLE": title, "SA_BODY": body, "SA_LAUNCH": launch}, stdin=subprocess.DEVNULL,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except OSError:
             pass
@@ -186,6 +234,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--remove-ai-keys", action="store_true", help="delete the API keys saved in Windows Credential Manager and exit (used by the uninstaller)")
     p.add_argument("--remove-packages", nargs="+", metavar="ARG",
                    help="RESULT_FILE ID...: remove these packages (run elevated by the uninstaller); writes id|code lines")
+    p.add_argument("link", nargs="?", help="scanseal:scans/<id>: open that scan (a click on the scan-finished notification)")
     a = p.parse_args(argv)
     if a.remove_packages:
         from backend.removal import main as remove
@@ -207,6 +256,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     if a.check_tool is not None:   # the app's own lookup: PATH, known folders and {app}\pytools, not one Python's packages
         from tools.registry import BY_NAME, resolve
         return 0 if a.check_tool in BY_NAME and resolve(BY_NAME[a.check_tool]) else 1
+    target = link_target(a.link)
+    if target and hand_off(target):
+        return 0
     if sys.stdout is None or sys.stderr is None:   # a windowed build has no console; uvicorn and print need a stream
         sys.stdout = sys.stderr = open(os.devnull, "w")
     if not (a.dist / "index.html").is_file():
@@ -254,11 +306,17 @@ def main(argv: Optional[List[str]] = None) -> int:
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(TOAST_AUMID)
         except Exception:
             pass
+    mutex = None
+    if os.name == "nt":   # held while the window is open: a notification click finds it (hand_off)
+        import ctypes
+        mutex = ctypes.windll.kernel32.CreateMutexW(None, False, INSTANCE_MUTEX)  # noqa: F841 (kept open until exit)
+    OPEN_FILE.unlink(missing_ok=True)   # a hand-off nobody picked up must not jump to an old scan later
     bridge = Bridge()
     webview.settings["ALLOW_DOWNLOADS"] = True      # fallback for any plain download link; reports use the bridge
-    bridge._window = webview.create_window("ScanSeal", f"http://127.0.0.1:{port}/?launch={nonce}", js_api=bridge,
+    bridge._window = webview.create_window("ScanSeal", f"http://127.0.0.1:{port}/?launch={nonce}" + (f"#/{target}" if target else ""), js_api=bridge,
                                           width=1280, height=820, min_size=(420, 560))
     # keep localStorage (theme, last target) between launches (same port, see bind_socket); the token lives only in sessionStorage
+    threading.Thread(target=watch_open, args=(bridge._window,), daemon=True).start()
     webview.start(debug=a.debug, private_mode=False, storage_path=str(STORAGE_DIR))
     stop_scan(jobs)
     server.should_exit = True
