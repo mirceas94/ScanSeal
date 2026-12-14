@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
-  activeToolsOn, buildRequest, consentFor, defaultOn, emptyForm, hasUserinfo, hostOf, isLoopback, repoError, targetError, timeEstimate, toolOn, withProfile, withTool,
+  activeToolsOn, applyRepoConfig, buildRequest, consentFor, defaultOn, emptyForm, hasUserinfo, hostOf, isLoopback, repoError, targetError, timeEstimate, toolOn, withProfile, withTool,
   type ProfileInfo, type ToolInfo,
 } from "../src/lib/scan.ts"
 
@@ -132,4 +132,26 @@ test("a repository address is sent alone, with shallow only when asked, and neve
   for (const bad of ["github.com/a/b", "http://github.com/a/b", "https://github.com/a", "https://evil.com/a/b", "https://github.com/a/b/tree/main", "git@github.com:a/b"])
     assert.notEqual(repoError({ ...emptyForm(), repo_url: bad }), "", bad)
   assert.match(repoError({ ...emptyForm(), repo_url: "https://github.com/a/b", source_path: "C:\\x" }), /not both/)
+})
+
+test("applyRepoConfig applies profile, tool overrides, licenses, and scope into request", () => {
+  const base = { ...emptyForm(), source_path: "/work/src", profile: "quick" }
+  const applied = applyRepoConfig(
+    base,
+    { profile: "standard", licenses: true, scope: ["staging.example.com"], tools: { nuclei: false, bandit: true } },
+    TOOLS,
+  )
+  assert.equal(applied.profile, "standard")
+  assert.equal(applied.licenses, true)
+  assert.deepEqual(applied.scope, ["staging.example.com"])
+  // bandit=true matches standard default so it is normalized out; nuclei=false stays an explicit override
+  assert.deepEqual(applied.tools, { nuclei: false })
+  const req = buildRequest(applied, false)
+  assert.deepEqual(req, {
+    profile: "standard",
+    source_path: "/work/src",
+    licenses: true,
+    tools: { nuclei: false },
+    scope: ["staging.example.com"],
+  })
 })

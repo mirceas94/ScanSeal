@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronRight, FolderOpen, GitBranch, Globe, Play, Shield, ShieldAlert } from "lucide-react"
+import { AlertTriangle, Check, ChevronRight, FileCode2, FolderOpen, GitBranch, Globe, Play, Shield, ShieldAlert } from "lucide-react"
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ConsentDialog } from "@/components/ConsentDialog"
@@ -29,8 +29,8 @@ import {
   type TargetKind,
 } from "@/lib/recentTargets"
 import {
-  activeToolsOn, buildRequest, consentFor, emptyForm, hasUserinfo, hasWebTarget, repoError, targetError, timeEstimate, withProfile, withTool,
-  type AuthMode, type AuthState, type ScanForm,
+  activeToolsOn, applyRepoConfig, buildRequest, consentFor, emptyForm, hasUserinfo, hasWebTarget, repoError, targetError, timeEstimate, withProfile, withTool,
+  type AuthMode, type AuthState, type RepoConfigPreview, type ScanForm,
 } from "@/lib/scan"
 import { useProfiles, useTools } from "@/lib/tools"
 import { cn } from "@/lib/utils"
@@ -108,6 +108,31 @@ export default function NewScan() {
   const [recentTargets, setRecentTargets] = useState<TargetBuckets>(loadRecentTargets)
   const [hiddenTargets, setHiddenTargets] = useState<TargetBuckets>(loadHiddenTargets)
   const [historyTargets, setHistoryTargets] = useState<TargetBuckets>({ web: [], folder: [], repo: [] })
+  const [repoCfg, setRepoCfg] = useState<RepoConfigPreview | null>(null)
+  const [repoCfgApplied, setRepoCfgApplied] = useState(false)
+
+  useEffect(() => {
+    setRepoCfgApplied(false)
+    const dir = codeMode === "folder" ? form.source_path.trim() : ""
+    if (!dir) {
+      setRepoCfg(null)
+      return
+    }
+    let dead = false
+    const timer = window.setTimeout(() => {
+      api<RepoConfigPreview>("/api/config-preview", {
+        method: "POST",
+        body: JSON.stringify({ source_path: dir }),
+      }).then(
+        (res) => !dead && setRepoCfg(res.found ? res : null),
+        () => !dead && setRepoCfg(null),
+      )
+    }, 300)
+    return () => {
+      dead = true
+      window.clearTimeout(timer)
+    }
+  }, [codeMode, form.source_path])
 
   useEffect(() => {
     let dead = false
@@ -284,33 +309,88 @@ export default function NewScan() {
                 </div>
 
                 {codeMode === "folder" ? (
-                  <Field label="Source folder" htmlFor="folder" hint="Scans code, dependencies, and secrets locally on this machine.">
-                    <div className="flex gap-2">
-                      <TargetInput
-                        id="folder"
-                        kind="folder"
-                        value={form.source_path}
-                        onChange={(v) => set({ source_path: v })}
-                        suggestions={folderSuggestions}
-                        onDismiss={(v) => handleDismiss("folder", v)}
-                        placeholder="C:\projects\my-app"
-                        describedBy="folder-msg"
-                      />
-                      {desktop?.pick_folder && (
+                  <div>
+                    <Field label="Source folder" htmlFor="folder" hint="Scans code, dependencies, and secrets locally on this machine.">
+                      <div className="flex gap-2">
+                        <TargetInput
+                          id="folder"
+                          kind="folder"
+                          value={form.source_path}
+                          onChange={(v) => set({ source_path: v })}
+                          suggestions={folderSuggestions}
+                          onDismiss={(v) => handleDismiss("folder", v)}
+                          placeholder="C:\projects\my-app"
+                          describedBy="folder-msg"
+                        />
+                        {desktop?.pick_folder && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={async () => {
+                              const dir = await desktop.pick_folder?.()
+                              if (dir) set({ source_path: dir })
+                            }}
+                          >
+                            <FolderOpen aria-hidden="true" />
+                            Browse…
+                          </Button>
+                        )}
+                      </div>
+                    </Field>
+                    {repoCfg?.found && repoCfg.config && (
+                      <div
+                        role="status"
+                        className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-primary/35 bg-select/60 px-3.5 py-2.5 text-label"
+                      >
+                        <FileCode2 className="size-4 shrink-0 text-primary-ink" aria-hidden="true" />
+                        <div className="min-w-0 flex-1 text-paper">
+                          <span className="font-semibold">Found </span>
+                          <code className="font-mono text-[12px]">.scanseal.toml</code>
+                          <span className="text-mute">
+                            {" — "}
+                            {[
+                              repoCfg.config.profile ? `${repoCfg.config.profile} profile` : "",
+                              repoCfg.config.tools ? `${Object.keys(repoCfg.config.tools).length} tool toggle(s)` : "",
+                              repoCfg.config.licenses !== undefined ? `licenses ${repoCfg.config.licenses ? "on" : "off"}` : "",
+                              repoCfg.config.scope?.length ? `scope: ${repoCfg.config.scope.join(", ")}` : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") || "repo scan settings"}
+                          </span>
+                        </div>
                         <Button
                           type="button"
-                          variant="secondary"
-                          onClick={async () => {
-                            const dir = await desktop.pick_folder?.()
-                            if (dir) set({ source_path: dir })
+                          size="sm"
+                          variant={repoCfgApplied ? "secondary" : "default"}
+                          onClick={() => {
+                            if (!repoCfg.config) return
+                            setForm((f) => applyRepoConfig(f, repoCfg.config!, toolList))
+                            setRepoCfgApplied(true)
                           }}
                         >
-                          <FolderOpen aria-hidden="true" />
-                          Browse…
+                          {repoCfgApplied ? (
+                            <>
+                              <Check className="size-3.5" aria-hidden="true" />
+                              Applied
+                            </>
+                          ) : (
+                            "Apply repo settings"
+                          )}
                         </Button>
-                      )}
-                    </div>
-                  </Field>
+                      </div>
+                    )}
+                    {repoCfg?.found && repoCfg.error && (
+                      <div
+                        role="status"
+                        className="mt-3 flex items-start gap-2.5 rounded-lg border border-caution/35 bg-caution/10 px-3.5 py-2.5 text-label text-paper"
+                      >
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-caution-ink" aria-hidden="true" />
+                        <span>
+                          Ignoring invalid <code className="font-mono text-[12px]">.scanseal.toml</code>: {repoCfg.error}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 ) : (
                   <div>
                     <Field

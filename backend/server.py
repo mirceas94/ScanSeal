@@ -35,6 +35,7 @@ from backend.installer import Installer, InstallError
 from backend.jobs import FINAL_STATES, JobManager, ScanBusy, scrub
 from backend.uninstall import Remover, RemoveError
 from scanners.auth_gate import AuthorizationError, check_scan_allowed
+from scanners.config_file import ConfigFileError, discover_config
 from scanners.data_types import Finding, Severity
 from scanners import sarif_import
 from scanners.history import ScanHistory
@@ -100,6 +101,11 @@ class PruneIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     older_than_days: int = Field(ge=1, le=3650)
     dry_run: bool = False
+
+
+class ConfigPreviewIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source_path: Annotated[str, StringConstraints(max_length=1000)] = ""
 
 
 class ScanIn(BaseModel):
@@ -243,6 +249,23 @@ def create_app(token: str, history_db=None, output_dir: Optional[Path] = None,
         errors = [{"field": ".".join(str(p) for p in e["loc"] if p != "body"), "message": e["msg"]}
                   for e in exc.errors()]
         return JSONResponse({"detail": "Invalid request.", "errors": errors}, status_code=422)
+
+    # ---- repo config preview (.scanseal.toml) ----------------------------
+    @app.post("/api/config-preview")
+    def config_preview(body: ConfigPreviewIn):
+        raw = (body.source_path or "").strip()
+        if not raw or "\x00" in raw:
+            return {"found": False}
+        full = os.path.abspath(raw)
+        if not os.path.isdir(full):
+            return {"found": False}
+        try:
+            cfg = discover_config(full)
+        except ConfigFileError as e:
+            return {"found": True, "error": str(e)}
+        if cfg is None:
+            return {"found": False}
+        return {"found": True, "config": cfg.to_dict()}
 
     # ---- scans -----------------------------------------------------------
     @app.post("/api/scans", status_code=202)

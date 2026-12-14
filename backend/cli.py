@@ -19,6 +19,7 @@ from typing import Callable, Dict, List, Optional
 from backend import enrich
 from backend.scan_lock import ScanLock, ScanLockBusy
 from scanners.auth_gate import AuthorizationError, check_scan_allowed
+from scanners.config_file import ConfigFileError, apply_repo_config, discover_config, load_config_file
 from scanners.data_types import Severity
 from scanners.events import ScanContext
 from scanners.history import DEFAULT_DB, ScanHistory
@@ -36,14 +37,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--shallow", action="store_true", help="repo only: latest commit only (faster, skips git history)")
     p.add_argument("--api-spec", default="", help="OpenAPI definition (URL on target host, or local .json/.yaml file)")
     p.add_argument("--graphql-url", default="", help="GraphQL endpoint URL on target host")
-    p.add_argument("--licenses", action="store_true", help="include Trivy dependency license notes")
-    p.add_argument("--profile", default="quick", choices=list(PROFILES))
+    p.add_argument("--licenses", action="store_true", default=None, help="include Trivy dependency license notes")
+    p.add_argument("--profile", default=None, choices=list(PROFILES), help="scan profile (default: quick)")
     p.add_argument("--enable", action="append", default=[], metavar="TOOL", help="enable a scanner tool (repeatable)")
     p.add_argument("--disable", action="append", default=[], metavar="TOOL", help="disable a scanner tool (repeatable)")
     p.add_argument("--auth-header-env", default="", metavar="ENV_VAR",
                    help="environment variable holding an auth header ('Name: value'); never pass secrets on argv")
-    p.add_argument("--fail-on", default="high", choices=LEVELS + ["none"],
+    p.add_argument("--fail-on", default=None, choices=LEVELS + ["none"],
                    help="exit 1 at or above this severity (default: high)")
+    p.add_argument("--config", default="", metavar="PATH",
+                   help="path to a .scanseal.toml config file (default: auto-load from --source or cloned --repo)")
+    p.add_argument("--no-config", action="store_true",
+                   help="do not load any repo-local .scanseal.toml file")
     p.add_argument("--sarif", default="", help="write findings to this SARIF 2.1.0 file")
     p.add_argument("--json", dest="json_out", default="", help="write findings to this JSON file")
     p.add_argument("--html", default="", help="write self-contained HTML report to this file")
@@ -63,7 +68,9 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def run_scan(config: ScanConfig, *, record_history: bool = True, history_db=None, sbom_path: Optional[str] = None):
+def run_scan(config: ScanConfig, *, record_history: bool = True, history_db=None,
+             sbom_path: Optional[str] = None, auto_repo_config: bool = False,
+             explicit_overrides: Optional[dict] = None, repo_cfg_out: Optional[list] = None):
     """Run one scan. Returns (state, findings, tool statuses); state is complete | cancelled."""
     from scanners.orchestrator import SecurityAgentOrchestrator
 
@@ -75,12 +82,20 @@ def run_scan(config: ScanConfig, *, record_history: bool = True, history_db=None
             print(f"[{ev.type}] {msg}", file=sys.stderr, flush=True)
 
     ctx = ScanContext(on_event=show)
-    orch = SecurityAgentOrchestrator(config=config, history_db=history_db, record_history=record_history)
+    orch = SecurityAgentOrchestrator(
+        config=config,
+        history_db=history_db,
+        record_history=record_history,
+        auto_repo_config=auto_repo_config,
+        explicit_overrides=explicit_overrides,
+    )
     try:
         findings = asyncio.run(orch.run_full_scan(ctx, sbom_path=sbom_path or None))
     except KeyboardInterrupt:       # Ctrl+C: kill the tool processes, report nothing half-done
         ctx.cancel.cancel()
         return "cancelled", [], list(ctx.tool_statuses.values())
+    if repo_cfg_out is not None and orch.loaded_repo_config is not None:
+        repo_cfg_out.append(orch.loaded_repo_config)
     return ("cancelled" if getattr(orch, "cancelled", False) else "complete"), findings, list(ctx.tool_statuses.values())
 
 
@@ -111,9 +126,28 @@ def main(argv: List[str], scan: Optional[Callable] = None, *,
     if a.sbom and not (a.source or a.repo):
         print("Refused: --sbom requires --source or --repo.", file=sys.stderr)
         return 2
+    if a.config and a.no_config:
+        print("Refused: pass --config or --no-config, not both.", file=sys.stderr)
+        return 2
 
+    explicit_fields = set()
+    if a.profile is not None:
+        explicit_fields.add("profile")
+    if a.fail_on is not None:
+        explicit_fields.add("fail_on")
+    if a.licenses is not None:
+        explicit_fields.add("licenses")
+    if a.scope:
+        explicit_fields.add("scope")
+
+    repo_cfg = None
     try:
         tools_override = _merge_tool_overrides(a.enable, a.disable)
+        if not a.no_config:
+            if a.config:
+                repo_cfg = load_config_file(a.config)
+            elif a.source:
+                repo_cfg = discover_config(a.source)
         config = ScanConfig(
             target_url=a.target,
             source_path=a.source,
@@ -121,15 +155,17 @@ def main(argv: List[str], scan: Optional[Callable] = None, *,
             shallow=a.shallow,
             api_spec=a.api_spec,
             graphql_url=a.graphql_url,
-            licenses=a.licenses,
-            profile=a.profile,
+            licenses=bool(a.licenses),
+            profile=a.profile or "quick",
             authorized=a.authorized,
-            scope=a.scope,
+            scope=list(a.scope),
             tools=tools_override,
             auth=auth,
         )
+        if repo_cfg is not None:
+            apply_repo_config(config, repo_cfg, explicit_fields=explicit_fields, explicit_tools=tools_override)
         check_scan_allowed(config)      # refuse before any tool starts, with the UI's own message
-    except (AuthorizationError, ValueError) as e:
+    except (AuthorizationError, ConfigFileError, ValueError) as e:
         print(f"Refused: {scrub(str(e), secrets)}", file=sys.stderr)
         return 2
 
@@ -140,6 +176,7 @@ def main(argv: List[str], scan: Optional[Callable] = None, *,
         print(f"Busy: {e}", file=sys.stderr)
         return 2
 
+    cloned_repo_cfgs: list = []
     try:
         if scan is not None:
             state, findings, tools = scan(config)
@@ -149,12 +186,19 @@ def main(argv: List[str], scan: Optional[Callable] = None, *,
                 record_history=not a.no_history,
                 history_db=history_db,
                 sbom_path=a.sbom or None,
+                auto_repo_config=bool(a.repo and not a.no_config and not a.config),
+                explicit_overrides={"fields": explicit_fields, "tools": tools_override},
+                repo_cfg_out=cloned_repo_cfgs,
             )
     except Exception as e:
         print(f"Scan failed: {type(e).__name__}: {scrub(str(e), secrets)}", file=sys.stderr)
         return 2
     finally:
         lock.release()
+
+    if cloned_repo_cfgs:
+        repo_cfg = cloned_repo_cfgs[0]
+    fail_on = a.fail_on or (repo_cfg.fail_on if repo_cfg and repo_cfg.fail_on else "high")
 
     if state != "complete":
         print(f"Scan {state}.", file=sys.stderr)
@@ -253,6 +297,6 @@ def main(argv: List[str], scan: Optional[Callable] = None, *,
     if bad and not a.allow_missing:
         print(f"Not every tool ran ({', '.join(bad)}): the result may be incomplete. Install them, or pass --allow-missing.", file=sys.stderr)
         return 2
-    if a.fail_on != "none" and any(counts[lv] for lv in LEVELS[:LEVELS.index(a.fail_on) + 1]):
+    if fail_on != "none" and any(counts[lv] for lv in LEVELS[:LEVELS.index(fail_on) + 1]):
         return 1
     return 0

@@ -93,7 +93,8 @@ class SecurityAgentOrchestrator:
     """Main orchestrator for security scanning operations."""
     
     def __init__(self, target_url: str = "", output_dir: Path = None, source_path: str = "",
-                 config: Optional[ScanConfig] = None, history_db=None, record_history: bool = True):
+                 config: Optional[ScanConfig] = None, history_db=None, record_history: bool = True,
+                 auto_repo_config: bool = False, explicit_overrides: Optional[dict] = None):
         # a ScanConfig, when given, wins over the loose arguments
         self.config = config or ScanConfig(target_url=target_url, source_path=source_path)
         self.target_url = self.config.target_url
@@ -102,6 +103,9 @@ class SecurityAgentOrchestrator:
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.history_db = history_db  # None = ~/.scanseal/history.db
         self.record_history = record_history
+        self.auto_repo_config = auto_repo_config
+        self._explicit_overrides = explicit_overrides or {}
+        self.loaded_repo_config = None
         self.scan_id = None           # row id of the current scan in the history DB
         
         self.scanners = {
@@ -180,6 +184,25 @@ class SecurityAgentOrchestrator:
         try:
             folder = await asyncio.to_thread(repo.clone, self.config.repo_url, ctx, self.config.shallow)
             self.config.source_path = self.source_path = str(folder)
+            if self.auto_repo_config:
+                from scanners.config_file import apply_repo_config, discover_config
+                repo_cfg = discover_config(str(folder))
+                if repo_cfg is not None:
+                    apply_repo_config(
+                        self.config,
+                        repo_cfg,
+                        explicit_fields=self._explicit_overrides.get("fields"),
+                        explicit_tools=self._explicit_overrides.get("tools"),
+                    )
+                    self.loaded_repo_config = repo_cfg
+                    ctx.log("Loaded .scanseal.toml from cloned repository")
+                    # Re-check authorization gate in case .scanseal.toml activated an active tool or changed profile/scope
+                    orig_repo = self.config.repo_url
+                    self.config.repo_url = ""
+                    try:
+                        check_scan_allowed(self.config)
+                    finally:
+                        self.config.repo_url = orig_repo
             return await self._scan(ctx, checked=True)
         except ScanCancelled:                   # cancelled while cloning (a cancel during the scan is handled inside _scan)
             self.cancelled = True
