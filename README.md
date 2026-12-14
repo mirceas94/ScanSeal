@@ -231,7 +231,7 @@ You can give a URL **and** a folder in the same scan, for example your local dev
 | Screen | What you do there |
 |---|---|
 | **New scan** | Enter the target, pick a profile, switch individual tools on or off, apply a repo's `.scanseal.toml` if detected, and add optional settings: an OpenAPI or GraphQL URL, or a login (origin-scoped header auth across all web/API scanners, or form login in ZAP). Recent targets are remembered. |
-| **Live scan** | Watch a running scan: overall progress, each stage and tool with its own progress bar, findings as they arrive, and the engine log. Cancel at any time. |
+| **Live scan** | Watch a running scan: overall progress, each stage and tool with its own progress bar, findings as they arrive, and a searchable, copyable **Engine log** showing sanitized tool commands, timings, stage transitions, and handoffs. Cancel at any time. |
 | **Scans** | All past scans. Open one to see the verdict, the fix list, and the details of each finding. **Export** a report, or switch to **Compare** to see what changed since an earlier scan. You can also import SARIF files from other tools, such as GitHub CodeQL. |
 | **Tools** | See which scanners are installed; install, update or remove them; refresh vulnerability databases and templates (Trivy, Grype, Nuclei, EPSS, CISA KEV). |
 | **Settings** | Theme (dark, light, or system), default scan profile, scan-finished notification on or off, storage and clean-up of old scans, update check, optional AI help, keyboard shortcuts. |
@@ -329,7 +329,7 @@ Tools marked **Active** send attack-like traffic. They never run without your co
 - **Quick only looks.** It never sends attack traffic.
 - **You confirm first.** Standard, Deep, or any active tool opens a dialog listing every active scanner. For anything other than your own PC, you must tick *"I own this host or have written permission to test it."*
 - **Same host only.** OpenAPI and GraphQL URLs must be on the same host as the target.
-- **Logins stay private.** Header auth is sent origin-scoped to ZAP and all web/API scanners (via auto-deleted temp config files wherever supported, never followed off-host, with logout URLs excluded); form login is used by ZAP only. Credentials are centrally masked in findings, events, errors, history, and exports, and never saved or logged.
+- **Logins stay private.** Header auth is sent origin-scoped to ZAP and all web/API scanners (via auto-deleted temp config files wherever supported, never followed off-host, with logout URLs excluded); form login is used by ZAP only. Credentials are centrally masked in findings, events, the live Engine log, errors, history, and exports, and never saved or logged.
 - **Scanned content is treated as hostile.** Text that comes from a target (titles, URLs, evidence) is escaped everywhere it is shown or exported. Raw evidence is left out of SARIF files.
 - **Nothing is left running.** Cancelling a scan or closing the app stops every scanner process.
 
@@ -452,7 +452,7 @@ Get-FileHash .\ScanSeal-Setup.exe -Algorithm SHA256
 
 ### A tool shows "! missing" or "failed"
 
-Open the scan, click **Inspect** next to **Scanner coverage**, and read the reason. For a missing tool, install it from the **Tools** screen. A failed tool's error is also in the **Engine log** on **Live scan**.
+Open the scan, click **Inspect** next to **Scanner coverage**, and read the reason. For a missing tool (including broken external shims), install a clean copy from the **Tools** screen. A failed tool's error is also in the **Engine log** on **Live scan**.
 
 ### A tool install fails or the tool disappears
 

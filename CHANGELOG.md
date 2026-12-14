@@ -18,8 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Repo-local `.scanseal.toml` configuration** — zero-dependency TOML (`tomllib`) configuration auto-loaded by the CLI (including inside cloned `--repo` targets, with authorization re-gating) and previewed on **New scan** with an explicit **Apply repo settings** banner and visible, clearable scope chips. Enforces a 64 KB limit, symlink containment, and a strict key allowlist (never allows `authorized` or credentials; `exclude_paths` is validated and reserved for `v0.5.0`).
 
 ### Changed
-- **Transparent live Engine log** — the **Engine log** tab on **Live scan** now streams full execution details: target/profile/auth-mode summary, scheduled stages & scanners, sanitized tool commands (binary basename only, temp workdirs masked, all credentials scrubbed), technology & crawl handoffs (`httpx` → `nuclei`, `katana` → web scanners), ZAP stage transitions, per-tool timings & exit codes, phase dedup counts, and a final severity/coverage summary — plus live text search, **All / Issues** filtering, **Copy**, and **Jump to latest** controls.
+- **Transparent live Engine log** — the **Engine log** tab on **Live scan** now streams full execution details: target/profile/auth-mode summary, scheduled stages & scanners, sanitized tool commands (binary basename only, temp workdirs masked, all credentials scrubbed), technology & crawl handoffs (`httpx` → `nuclei`, `katana` → web scanners), ZAP stage transitions, per-tool timings & exit codes, phase dedup counts, and a final severity/coverage summary — plus live text search, **All / Issues** filtering, **Copy**, and **Latest** jump controls.
 - **Balanced New scan layout** — on wide desktop screens (`xl+`), the right-hand **Scanners** panel now matches the exact height of the left column (**Target**, **Scan profile**, and **API & authentication**) and automatically shrinks its scroll area whenever a stale-database notification appears above it or the left column resizes.
+- **Lean `scanseal-cli.exe` packaging & release verification** — excluded desktop-only packages (`webview`, `fastapi`, `uvicorn`, `starlette`, `pydantic`) from the CLI PyInstaller build and added `--version` / `--help` smoke checks for `scanseal-cli.exe` to the automated Windows release workflow.
+
+### Security
+- **Origin-scoped redirect hardening** — built-in authenticated HTTP requests (`scanners/http_auth.py`) resolve relative redirects safely, cap redirect hops, reject non-`http(s)` redirect schemes, and strip auth headers on any cross-origin redirect.
 
 ### Fixed
 - **Checkov `.cmd` launcher & JSON output handling** — `tools/binpath.py` now resolves `..\python.exe` for standard Python `Scripts\checkov.cmd` installs (not only venv `Scripts\python.exe`), fixing `ModuleNotFoundError` crashes when a different Python version is first on `PATH`. Checkov and Bandit adapters also handle empty stdout cleanly on exit `0` and surface real `stderr` errors on exit `1` instead of `Expecting value: line 1 column 1 (char 0)`.
@@ -27,9 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Scanner coverage pills for skipped tools** — tools that were cleanly skipped (not applicable to the target) now show in neutral styling instead of an amber warning triangle and are counted separately from tools that actually ran.
 - **Live scan tool notes** — non-empty status notes on completed tools (such as form-login-only or non-applicable auth reminders) now appear on **Live scan** as well as the Results coverage dialog, and skipped adapters no longer emit warning logs in CLI output.
 - **Cloned-repo config failure cleanup** — if a cloned repository's `.scanseal.toml` fails validation or authorization re-gating, its scan history row is cleanly marked `failed` instead of staying `running`, while the temporary clone is still removed.
+- **`.scanseal.toml` tool allowlist** — rejected non-scanner utility `syft` in `[tools]` toggles so `.scanseal.toml` validates cleanly against actual runnable scanners.
 
 ### Documentation
-- Updated `README.md`, `SECURITY.md`, issue templates, and release-notes template for `scanseal-cli.exe` (including copy-pasteable Windows PowerShell and Command Prompt invocation, the `.\` rule, non-`PATH` install location, and `--source .` working-directory guidance), `.scanseal.toml`, origin-scoped header auth, `httpx` → Nuclei tech tags, skipped-tool coverage pills, exact Settings labels, and corrected TruffleHog's description to reflect that it always runs offline (`--no-verification`).
+- Updated `README.md`, `SECURITY.md`, issue templates, and the release-notes template for `scanseal-cli.exe` (Windows PowerShell and Command Prompt invocation and non-`PATH` install location), `.scanseal.toml`, origin-scoped header auth, `httpx` → Nuclei tech tags, the upgraded **Live scan → Engine log**, skipped-tool coverage pills, broken-shim troubleshooting, exact Settings labels, and corrected TruffleHog's description to reflect that it always runs offline (`--no-verification`).
 
 ## [0.3.9] - 2026-12-04
 
