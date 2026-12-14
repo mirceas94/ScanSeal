@@ -84,6 +84,7 @@ from scanners import repo
 from scanners.auth_gate import check_scan_allowed
 from scanners.normalize import FindingNormalizer
 from scanners.history import ScanHistory
+from scanners.redact import scrub, scrub_finding
 from tools.adapters import adapters_for
 from tools import registry as tool_registry
 
@@ -214,6 +215,7 @@ class SecurityAgentOrchestrator:
         self.scanners["dast"].graphql_url = self.config.graphql_url
         self.scanners["dast"].profile = self.config.profile
         self.scanners["dast"].zap_auth = self.config.auth
+        self.scanners["network"].auth = self.config.auth
         self.scanners["dependency"].licenses = self.config.licenses
         self.scanners["network"].use_nmap = self.config.tools.get("nmap", st["nmap"])  # explicit toggle wins
         self.scanners["dast"].use_zap = self.config.tools.get("zap", True)
@@ -223,6 +225,7 @@ class SecurityAgentOrchestrator:
         # the UI's stage stepper needs every planned phase before the first one starts
         ctx.emit("plan", data={"phases": [{"key": k, "label": self.PHASES[k][0]} for k in todo]})
 
+        secrets = [s for s in self.config.auth.secrets() if s]
         norm = FindingNormalizer(source if is_dir else "", strip_root=bool(self.config.repo_url))  # one per scan: duplicates cross phases
         if self.scan_id is None:
             self._history_start()
@@ -241,21 +244,23 @@ class SecurityAgentOrchestrator:
                 try:
                     found = await self.run_single_scan(key, targets[key])
                 except Exception as e:
-                    self.logger.error(f"Phase '{label}' failed: {e}")
-                    ctx.emit("error", message=f"{label} failed: {e}")
+                    msg = scrub(str(e), secrets)
+                    self.logger.error(f"Phase '{label}' failed: {msg}")
+                    ctx.emit("error", message=f"{label} failed: {msg}")
                     # the built-in tools of this phase may not have reported: never let that read as clean
-                    tool_status(ctx, key, "failed", 0, f"the built-in {label} check crashed: {e}")
-                new = self._add_findings(norm, found, key, ctx)
+                    tool_status(ctx, key, "failed", 0, f"the built-in {label} check crashed: {msg}")
+                new = self._add_findings(norm, found, key, ctx, secrets=secrets)
                 for a, lo, hi in zip(adapters, edges[1:], edges[2:]):
                     a.ctx = ctx.scope(lo, hi, a.name)
                     try:
                         found = await a.run(targets[key])
                     except Exception as e:  # ScanCancelled is a BaseException and passes through
-                        self.logger.error(f"Tool '{a.name}' failed: {e}")
+                        msg = scrub(str(e), secrets)
+                        self.logger.error(f"Tool '{a.name}' failed: {msg}")
                         a.ctx.emit("tool_status", message="failed",
-                                   data={"tool": a.name, "status": "failed", "findings": 0, "detail": str(e)})
+                                   data={"tool": a.name, "status": "failed", "findings": 0, "detail": msg})
                         found = []
-                    new += self._add_findings(norm, found, key, ctx)
+                    new += self._add_findings(norm, found, key, ctx, secrets=secrets)
                 self._save_findings(norm.findings)  # progressive save
                 ctx.end_phase(new)
         except ScanCancelled:
@@ -279,11 +284,13 @@ class SecurityAgentOrchestrator:
     BUILTIN_WEIGHT = {"dast": 4.0}
 
     @staticmethod
-    def _add_findings(norm, found, phase, ctx) -> int:
-        """Normalize/dedupe and stream findings; returns how many were new."""
+    def _add_findings(norm, found, phase, ctx, secrets=()) -> int:
+        """Normalize/dedupe, scrub credentials, and stream findings; returns how many were new."""
         new = 0
         for f in found:
+            scrub_finding(f, secrets)
             f, is_new = norm.add(f, phase)
+            scrub_finding(f, secrets)
             new += is_new
             ctx.emit("finding" if is_new else "finding_updated", data=f.to_dict())
         return new

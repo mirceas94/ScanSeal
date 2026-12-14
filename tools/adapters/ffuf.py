@@ -6,20 +6,30 @@ import os
 from urllib.parse import urlsplit, urlunsplit
 
 from tools.adapters import register
-from tools.adapters.discovery import HIT_CODES, WORDLIST, DiscoveryAdapter
+from tools.adapters.discovery import HIT_CODES, WORDLIST, DiscoveryAdapter, wordlist_for
 
 
 @register
 class FfufAdapter(DiscoveryAdapter):
     name = "ffuf"
+    uses_header_auth = True
 
     def build_cmd(self, exe, target, workdir):
         self._out = os.path.join(workdir, "ffuf.json")
         u = urlsplit(target)          # a query string or fragment would swallow the FUZZ marker
         base = urlunsplit((u.scheme, u.netloc, u.path.rstrip("/"), "", ""))
-        return [exe, "-u", base + "/FUZZ", "-w", WORDLIST, "-ac", "-s", "-noninteractive",
+        header = self._auth_header()
+        wordlist = WORDLIST
+        extra = []
+        if header:
+            cfg_path = os.path.join(workdir, "ffuf.conf")
+            with open(cfg_path, "w", encoding="utf-8") as fh:
+                fh.write(f"[http]\nheaders = [{json.dumps(header)}]\nfollowredirects = false\n")
+            extra = ["-config", cfg_path]
+            wordlist = wordlist_for(workdir, self._auth_logout_regex())
+        return [exe, "-u", base + "/FUZZ", "-w", wordlist, "-ac", "-s", "-noninteractive",
                 "-mc", ",".join(map(str, HIT_CODES)), "-t", "20", "-rate", "50", "-timeout", "5",
-                "-maxtime", str(int(self.timeout) - 30), "-o", self._out, "-of", "json"]
+                "-maxtime", str(int(self.timeout) - 30), "-o", self._out, "-of", "json", *extra]
 
     def parse(self, result, workdir):
         if not os.path.exists(self._out):

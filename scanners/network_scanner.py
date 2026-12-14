@@ -17,6 +17,8 @@ import logging
 from typing import List, Optional
 
 from scanners.data_types import Finding, Severity
+from scanners.http_auth import origin_scoped_get
+from scanners.redact import scrub
 from tools.binpath import which
 
 from scanners.events import arun_cmd, ticking, tool_status
@@ -221,13 +223,13 @@ class NetworkScanner:
         """Check for missing security headers."""
         
         url = target_url or self.target_url
+        auth = getattr(self, "auth", None)
+        secrets = auth.secrets() if auth is not None and hasattr(auth, "secrets") else ()
         
         findings = []
         
         try:
-            import requests
-            
-            response = requests.get(url, timeout=10)
+            response = origin_scoped_get(url, auth=auth, timeout=10)
             
             # Common security headers to check
             important_headers = {
@@ -266,9 +268,10 @@ class NetworkScanner:
                     ))
                     
         except Exception as e:
-            logging.error(f"Security header check failed: {str(e)}")
+            msg = scrub(str(e), secrets)
+            logging.error(f"Security header check failed: {msg}")
             # e.g. a TLS certificate that does not verify: reported, never a silent "no findings"
-            tool_status(getattr(self, 'ctx', None), "headers", "failed", 0, str(e))
+            tool_status(getattr(self, 'ctx', None), "headers", "failed", 0, msg)
             return findings
         tool_status(getattr(self, 'ctx', None), "headers", "ok", len(findings))
         return findings

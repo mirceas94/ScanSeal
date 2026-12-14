@@ -6,7 +6,6 @@ after the scan starts, so credentials are not reachable from status or event out
 """
 
 import asyncio
-import re
 import threading
 import time
 import uuid
@@ -16,21 +15,12 @@ from typing import Dict, List, Optional
 from scanners.events import CancelToken, ScanContext, ScanEvent
 from scanners.history import ScanHistory
 from scanners.orchestrator import SecurityAgentOrchestrator
+from scanners.redact import scrub, scrub_finding_dict
 
 MAX_EVENTS = 20000          # beyond this, progress/log events are dropped; findings and status events are kept
 _DROPPABLE = {"progress", "log"}
 FINAL_STATES = ("complete", "cancelled", "failed")
 KEEP_JOBS = 5               # finished jobs kept in memory (their event logs); older ones are dropped
-
-
-_USERINFO = re.compile(r"(?<=://)[^/@\s]+@")
-
-
-def scrub(text: str, secrets=()) -> str:
-    """Remove credential values and URL user:password parts from text that is about to leave the server."""
-    for sec in secrets:
-        text = text.replace(sec, "***")
-    return _USERINFO.sub("***@", text)
 
 
 class ScanBusy(RuntimeError):
@@ -55,10 +45,13 @@ class Job:
 
     def add(self, ev: ScanEvent) -> None:
         d = ev.to_dict()
-        if self.secrets:      # error text and tool details can quote a credential; findings are redacted by the scanners
+        if self.secrets:      # error text, tool details, and findings must never carry a credential
             d["message"] = scrub(d.get("message") or "", self.secrets)
-            if isinstance(d.get("data"), dict) and isinstance(d["data"].get("detail"), str):
-                d["data"] = {**d["data"], "detail": scrub(d["data"]["detail"], self.secrets)}
+            if isinstance(d.get("data"), dict):
+                if ev.type in ("finding", "finding_updated"):
+                    d["data"] = scrub_finding_dict(d["data"], self.secrets)
+                elif isinstance(d["data"].get("detail"), str):
+                    d["data"] = {**d["data"], "detail": scrub(d["data"]["detail"], self.secrets)}
         with self._lock:
             if ev.type in ("finding", "finding_updated") and ev.data:
                 self.severity[ev.data.get("id", "")] = ev.data.get("severity", "Info")

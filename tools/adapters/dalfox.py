@@ -16,6 +16,7 @@ class DalfoxAdapter(ToolAdapter):
     name = "dalfox"
     min_profile = "deep"     # specialized deep XSS fuzzer on top of ZAP active XSS + Nuclei XSS templates
     ok_codes = (0, 1)        # exit 1 = vulnerabilities found
+    uses_header_auth = True
 
     @property
     def deep(self):
@@ -30,7 +31,12 @@ class DalfoxAdapter(ToolAdapter):
         urls = url_file(self.config, target, workdir, "urls.txt", params_only=True)
         cmd = [exe, "scan", *(["-i", "file", urls] if urls else [target]), "-f", "json", "-o", self._out, "-S", "--no-color", "--timeout", "5",
                "--workers", "10", "--rate-limit", "50", "--scan-timeout", str(int(self.timeout) - 60)]
-        return cmd + (["--deep-scan"] if self.deep else [])
+        if self.deep:
+            cmd += ["--deep-scan"]
+        header = self._auth_header()
+        if header:
+            cmd += ["-H", header]
+        return cmd
 
     def parse(self, result, workdir):
         if not os.path.exists(self._out) or not os.path.getsize(self._out):

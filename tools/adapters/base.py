@@ -26,10 +26,11 @@ import logging
 import re
 import subprocess
 import tempfile
-from typing import Iterable, List, Optional, Sequence
+from typing import Iterable, List, Optional, Sequence, Tuple
 
 from scanners.data_types import Finding, Severity
 from scanners.events import arun_cmd, child_env, ticking
+from scanners.redact import scrub, scrub_finding
 from tools.binpath import launch
 from tools.registry import BY_NAME, ToolSpec, resolve
 
@@ -60,11 +61,35 @@ class ToolAdapter:
     env: Optional[dict] = None           # extra environment variables for the process (on top of child_env())
     default_on: bool = True              # False = only runs when switched on in ScanConfig.tools
     min_profile: str = "quick"           # lowest profile where this adapter runs by default ("quick" | "standard" | "deep")
+    uses_header_auth: bool = False       # True = adapter propagates ScanConfig.auth.header (origin-scoped)
 
     def __init__(self, config=None, ctx=None):
         self.config = config             # ScanConfig: profile/scope drive tool settings (templates, wordlists, levels)
         self.ctx = ctx                   # ScanContext or ScopedContext (set by the orchestrator)
         self.status: dict = {}
+
+    # --- auth helpers -----------------------------------------------------
+    def _auth_header(self) -> str:
+        auth = getattr(self.config, "auth", None)
+        return (getattr(auth, "header", "") or "").strip() if auth is not None else ""
+
+    def _auth_header_pair(self) -> Optional[Tuple[str, str]]:
+        raw = self._auth_header()
+        if ":" not in raw:
+            return None
+        name, val = raw.split(":", 1)
+        name, val = name.strip(), val.strip()
+        return (name, val) if name and val else None
+
+    def _auth_logout_regex(self) -> str:
+        auth = getattr(self.config, "auth", None)
+        return (getattr(auth, "logout_regex", "") or "").strip() if auth is not None else ""
+
+    def _auth_secrets(self) -> List[str]:
+        auth = getattr(self.config, "auth", None)
+        if auth is not None and hasattr(auth, "secrets"):
+            return [s for s in auth.secrets() if s]
+        return []
 
     # --- to implement -----------------------------------------------------
     def build_cmd(self, exe: str, target: str, workdir: str) -> List[str]:
@@ -108,6 +133,7 @@ class ToolAdapter:
         if not exe:
             return self._done("missing", 0, f"{self.spec.title} is not installed")
         self._progress(0, f"{self.spec.title}: starting")
+        secrets = self._auth_secrets()
         with tempfile.TemporaryDirectory(prefix=f"sa-{self.name}-", ignore_cleanup_errors=True) as wd:
             try:
                 cmd = self.build_cmd(exe, target, wd)
@@ -118,43 +144,56 @@ class ToolAdapter:
                 async with ticking(self.ctx, self.name, self.timeout):
                     result = await arun_cmd(cmd, self.ctx, timeout=self.timeout, cwd=self.cwd, **extra)
             except subprocess.TimeoutExpired:
-                # tools that write an output file as they go leave results behind: keep them
+                # tools that write an output file as they go leave results behind: keep them (never pass raw cmd)
                 try:
-                    partial = self.parse(subprocess.CompletedProcess(cmd, -1, "", ""), wd)
+                    partial = self.parse(subprocess.CompletedProcess([], -1, "", ""), wd)
                 except Exception:
                     partial = []
+                for f in partial:
+                    scrub_finding(f, secrets)
                 self._done("timeout", len(partial), f"stopped after {int(self.timeout)} s"
                            + (" (partial results kept)" if partial else ""))
                 return partial
             except FileNotFoundError as e:
-                return self._done("missing", 0, str(e))
+                return self._done("missing", 0, scrub(str(e), secrets))
             except ToolError as e:
-                return self._done("failed", 0, str(e))
+                return self._done("failed", 0, scrub(str(e), secrets))
             if result.returncode not in self.ok_codes:
-                tail = (result.stderr or result.stdout or "").strip()[-400:]
+                tail = scrub((result.stderr or result.stdout or "").strip()[-400:], secrets)
                 return self._done("failed", 0, f"exit code {result.returncode}: {tail}")
             try:
                 findings = self.parse(result, wd)
             except Exception as e:  # unknown/broken output format
                 logging.exception(f"{self.name}: could not parse output")
-                return self._done("failed", 0, f"could not parse output: {e}")
+                return self._done("failed", 0, f"could not parse output: {scrub(str(e), secrets)}")
+        for f in findings:
+            scrub_finding(f, secrets)
         self._progress(100, f"{self.spec.title}: {len(findings)} findings")
         auth = getattr(self.config, "auth", None)
-        self._done("ok", len(findings), "ran without the scan's login (only ZAP uses it)"
-                   if self.phase in ("network", "dast") and auth is not None and auth.enabled else "")
+        detail = ""
+        if self.phase in ("network", "dast") and auth is not None and auth.enabled:
+            if auth.header and self.uses_header_auth:
+                detail = ""
+            elif auth.login_url and not auth.header:
+                detail = "ran without form login (only ZAP submits login forms)"
+            elif not self.uses_header_auth:
+                detail = "ran without the scan's login (not applicable to this check)"
+        self._done("ok", len(findings), detail)
         return findings
 
     def _check_args(self, exe: str, cmd: List[str]) -> None:
         if exe.lower().endswith((".bat", ".cmd")):
             bad = [a for a in cmd[1:] if _CMD_META.search(str(a))]
             if bad:
-                raise ToolError(f"refusing to pass {bad[0]!r} to {exe}: cmd.exe would interpret it")
+                safe = scrub(repr(bad[0]), self._auth_secrets())
+                raise ToolError(f"refusing to pass {safe} to {exe}: cmd.exe would interpret it")
 
     def _progress(self, pct: float, message: str) -> None:
         if self.ctx:
             self.ctx.progress(pct, message, tool=self.name)
 
     def _done(self, status: str, count: int, detail: str = "") -> List[Finding]:
+        detail = scrub(detail, self._auth_secrets())
         self.status = {"tool": self.name, "status": status, "findings": count, "detail": detail}
         if status != "ok":
             logging.warning(f"{self.name}: {status} {detail}")

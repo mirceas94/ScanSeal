@@ -28,6 +28,7 @@ import requests
 
 from scanners.data_types import Finding, Severity
 from scanners.events import tool_status
+from scanners.redact import scrub
 
 _TIMEOUT = 10
 _USER_AGENT = "ScanSeal-GraphQLAudit/1.0"
@@ -75,12 +76,10 @@ def _error_text(payload) -> str:
 
 
 def _redact(text: str, auth) -> str:
-    if not text or not auth or not hasattr(auth, "secrets"):
+    if not text:
         return text
-    for secret in auth.secrets():
-        if secret:
-            text = text.replace(secret, "***")
-    return text
+    secrets = auth.secrets() if auth and hasattr(auth, "secrets") else ()
+    return scrub(text, secrets)
 
 
 def _finding(url: str, param: str, title: str, severity: Severity, desc: str, fix: str,
@@ -139,7 +138,7 @@ def run_graphql_audit_sync(url: str, auth=None, active: bool = True,
                     Severity.LOW,
                     f"The GraphQL endpoint serves an interactive browser IDE ({hit}) on GET requests.",
                     "Disable GraphiQL, GraphQL Playground, and Apollo Sandbox in production environments.",
-                    200, evidence=f"HTTP 200 text/html containing '{hit}'",
+                    200, evidence=f"HTTP 200 text/html containing '{hit}'", auth=auth,
                 ))
     except Exception:
         pass
@@ -158,7 +157,7 @@ def run_graphql_audit_sync(url: str, auth=None, active: bool = True,
                 Severity.INFO,
                 f"Responses include GraphQL extension keys ({keys}) that expose internal resolver timing or execution metadata.",
                 "Disable Apollo/GraphQL tracing and debug extensions in production.",
-                200, evidence=f"extensions keys: {keys}",
+                200, evidence=f"extensions keys: {keys}", auth=auth,
             ))
 
     # 3. Introspection enabled
@@ -175,7 +174,7 @@ def run_graphql_audit_sync(url: str, auth=None, active: bool = True,
                 Severity.MEDIUM,
                 f"The endpoint answered a __schema introspection query returning {len(types)} schema types, exposing the full API structure to clients.",
                 "Disable GraphQL introspection in production unless the schema is intentionally public.",
-                200, evidence=f"{len(types)} types (e.g. {sample})",
+                200, evidence=f"{len(types)} types (e.g. {sample})", auth=auth,
             ))
     except Exception:
         pass
@@ -329,6 +328,7 @@ async def audit_graphql(url: str, auth=None, active: bool = True, ctx=None,
         tool_status(ctx, "graphql-audit", "ok", len(findings), note)
         return findings
     except Exception as e:
-        logging.warning("graphql-audit failed on %s: %s", url, e)
-        tool_status(ctx, "graphql-audit", "failed", 0, str(e))
+        msg = _redact(str(e), auth)
+        logging.warning("graphql-audit failed on %s: %s", url, msg)
+        tool_status(ctx, "graphql-audit", "failed", 0, msg)
         return []

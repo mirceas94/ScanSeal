@@ -391,7 +391,11 @@ export default function NewScan() {
                 </div>
 
                 {form.auth.mode === "header" && (
-                  <Field label="Header" htmlFor="auth-header" hint="Sent only to this app's own address. Never stored, logged, or shown in reports.">
+                  <Field
+                    label="Header"
+                    htmlFor="auth-header"
+                    hint="Header auth is sent by ZAP and all web/API scanners (origin-scoped, never followed off-host). Never stored, logged, or shown in reports."
+                  >
                     <Input
                       id="auth-header"
                       type="password"
@@ -414,7 +418,7 @@ export default function NewScan() {
                     <Field label="Username" htmlFor="auth-user">
                       <Input id="auth-user" value={form.auth.username} onChange={(e) => setAuth({ username: e.target.value })} autoComplete="off" spellCheck={false} />
                     </Field>
-                    <Field label="Password" htmlFor="auth-pass" hint="Sent only to this app. Never stored, logged, or shown in reports.">
+                    <Field label="Password" htmlFor="auth-pass" hint="Form login is used by ZAP only. Never stored, logged, or shown in reports.">
                       <Input id="auth-pass" type="password" value={form.auth.password} onChange={(e) => setAuth({ password: e.target.value })} autoComplete="off" aria-describedby="auth-pass-msg" />
                     </Field>
                     <Field label="Username field name" htmlFor="auth-ufield">

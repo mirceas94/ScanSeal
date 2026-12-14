@@ -29,6 +29,7 @@ def has_templates() -> bool:
 class NucleiAdapter(ToolAdapter):
     name = "nuclei"
     weight = 2.0
+    uses_header_auth = True
 
     @property
     def timeout(self):  # whole run; a timeout reports status 'timeout' (partial results are not kept)
@@ -46,6 +47,12 @@ class NucleiAdapter(ToolAdapter):
                "-etags", _NEVER, "-rl", "100", "-c", "25", "-timeout", "5", "-retries", "0", "-mhe", "10"]
         if not deep:
             cmd += ["-tags", _STANDARD_TAGS]
+        header = self._auth_header()
+        if header:
+            cfg_path = os.path.join(workdir, "nuclei-auth.yaml")
+            with open(cfg_path, "w", encoding="utf-8") as fh:
+                fh.write(f"header:\n  - {json.dumps(header)}\nfollow-host-redirects: true\n")
+            cmd += ["-config", cfg_path]
         return cmd
 
     def parse(self, result, workdir):

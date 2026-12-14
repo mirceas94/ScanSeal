@@ -17,6 +17,8 @@ import requests
 
 from scanners.data_types import Finding, Severity
 from scanners.graphql_audit import audit_graphql
+from scanners.http_auth import origin_scoped_get
+from scanners.redact import scrub
 
 try:
     from tools.zap_tool import ZAPDASTScanner
@@ -105,8 +107,10 @@ class DASTScanner:
     async def check_sensitive_data_exposure(self) -> List[Finding]:
         """Check for sensitive data patterns in the target's HTTP response."""
         findings: List[Finding] = []
+        auth = getattr(self, "zap_auth", None)
+        secrets = auth.secrets() if auth is not None and hasattr(auth, "secrets") else ()
         try:
-            response = await asyncio.to_thread(requests.get, self.target_url, timeout=10)
+            response = await asyncio.to_thread(origin_scoped_get, self.target_url, auth, 10)
             for pattern_name, pattern in _SENSITIVE_PATTERNS.items():
                 m = pattern.search(response.text)
                 if m and (pattern_name != "credit_card" or _luhn(m.group())):
@@ -118,11 +122,11 @@ class DASTScanner:
                         location=self.target_url,
                         description=f"Possible {pattern_name} data exposed in response.",
                         tool_source=["custom_sensitive_data_scanner"],
-                        evidence=response.text[:200],
+                        evidence=scrub(response.text[:200], secrets),
                         remediation="Implement proper data sanitization and access controls before displaying data.",
                         references=["https://owasp.org/www-project-top-ten/"],
                         cve_ids=[],
                     ))
         except Exception as e:
-            logging.error("Sensitive data check failed: %s", e)
+            logging.error("Sensitive data check failed: %s", scrub(str(e), secrets))
         return findings
