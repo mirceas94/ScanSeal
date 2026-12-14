@@ -216,8 +216,6 @@ def discover_config(source_dir: str) -> Optional[RepoConfig]:
     if not source_dir or "\x00" in source_dir:
         return None
     root_real = os.path.realpath(source_dir)
-    if not os.path.isdir(root_real):
-        return None
     candidate = os.path.normpath(os.path.join(root_real, CONFIG_FILENAME))
     prefix = root_real if root_real.endswith(os.sep) else root_real + os.sep
     if not candidate.startswith(prefix):

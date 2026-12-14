@@ -85,8 +85,10 @@ def test_symlink_and_prefix_escape_rejected():
         inside_cfg.write_text('profile = "quick"\n', encoding="utf-8")
         real_fn = os.path.realpath
 
+        inside_real = os.path.normcase(real_fn(str(inside_cfg)))
+
         def fake_realpath(path):
-            if os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(str(inside_cfg))):
+            if os.path.normcase(real_fn(path)) == inside_real:
                 return real_fn(str(outside))
             return real_fn(path)
 
