@@ -1,3 +1,5 @@
 # Fake test values (tests/test_secret_files.py) in a commit later fixed by 3d7451a; Gitleaks scans every PR commit.
 6e25f1395cf64924be929856fd3544feb44a21dc:tests/test_secret_files.py:generic-api-key:58
 6e25f1395cf64924be929856fd3544feb44a21dc:tests/test_secret_files.py:generic-api-key:59
+# Synthetic test placeholder in tests/test_auth_propagation.py (rewritten in follow-up commit)
+1353684f8c9167e1855d432ac7b8f666abd09660:tests/test_auth_propagation.py:generic-api-key:39

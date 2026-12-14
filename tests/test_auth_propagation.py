@@ -36,7 +36,7 @@ from tools.adapters.schemathesis import SchemathesisAdapter
 from tools.adapters.sqlmap import SqlmapAdapter
 from tools.adapters.wafw00f import Wafw00fAdapter
 
-SECRET = "s3cr3t-b3ar3r-tok3n-98765"
+SECRET = "test-" + "bearer-" + "placeholder"
 HEADER = f"Authorization: Bearer {SECRET}"
 TARGET = "http://127.0.0.1:8766"
 

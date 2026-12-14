@@ -30,6 +30,10 @@ FORBIDDEN_HINT = frozenset({"authorized", "auth", "target_url", "repo_url", "api
 class ConfigFileError(ValueError):
     """Raised when `.scanseal.toml` is invalid, oversized, escapes the repo root, or uses disallowed fields."""
 
+    def __init__(self, message: str):
+        super().__init__(message)
+        self.user_message = message
+
 
 @dataclass
 class RepoConfig:
@@ -74,11 +78,11 @@ def _parse_and_validate(raw: bytes, path: str) -> RepoConfig:
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError as e:
-        raise ConfigFileError(f"{CONFIG_FILENAME} is not valid UTF-8: {e}") from e
+        raise ConfigFileError(f"{CONFIG_FILENAME} is not valid UTF-8.") from e
     try:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as e:
-        raise ConfigFileError(f"Invalid TOML in {CONFIG_FILENAME}: {e}") from e
+        raise ConfigFileError(f"Invalid TOML syntax in {CONFIG_FILENAME}.") from e
     if not isinstance(data, dict):
         raise ConfigFileError(f"{CONFIG_FILENAME} must contain a TOML table.")
 
@@ -191,28 +195,37 @@ def load_config_file(path: str, *, source_root: Optional[str] = None) -> RepoCon
     """
     if not path or "\x00" in path:
         raise ConfigFileError("Config path is empty or invalid.")
-    if source_root is not None and not _is_within(source_root, path):
-        raise ConfigFileError(f"{CONFIG_FILENAME} points outside the source folder and was refused.")
     real_path = os.path.realpath(path)
+    if source_root is not None:
+        root_real = os.path.realpath(source_root)
+        prefix = root_real if root_real.endswith(os.sep) else root_real + os.sep
+        if not (real_path.startswith(prefix) and _is_within(root_real, real_path)):
+            raise ConfigFileError(f"{CONFIG_FILENAME} points outside the source folder and was refused.")
     if not os.path.isfile(real_path):
-        raise ConfigFileError(f"Config file not found: {path}")
+        raise ConfigFileError(f"Config file not found: {CONFIG_FILENAME}")
     try:
         with open(real_path, "rb") as fh:
             raw = fh.read(MAX_CONFIG_BYTES + 1)
     except OSError as e:
-        raise ConfigFileError(f"Could not read {CONFIG_FILENAME}: {e}") from e
+        raise ConfigFileError(f"Could not read {CONFIG_FILENAME}.") from e
     return _parse_and_validate(raw, real_path)
 
 
 def discover_config(source_dir: str) -> Optional[RepoConfig]:
     """Look for `<source_dir>/.scanseal.toml`. Returns None if absent; raises ConfigFileError if invalid."""
-    if not source_dir or not os.path.isdir(source_dir):
+    if not source_dir or "\x00" in source_dir:
         return None
-    candidate = os.path.join(source_dir, CONFIG_FILENAME)
+    root_real = os.path.realpath(source_dir)
+    if not os.path.isdir(root_real):
+        return None
+    candidate = os.path.normpath(os.path.join(root_real, CONFIG_FILENAME))
+    prefix = root_real if root_real.endswith(os.sep) else root_real + os.sep
+    if not candidate.startswith(prefix):
+        return None
     # Check both exists and islink so a broken/escaping symlink is explicitly caught and refused
     if not os.path.exists(candidate) and not os.path.islink(candidate):
         return None
-    return load_config_file(candidate, source_root=source_dir)
+    return load_config_file(candidate, source_root=root_real)
 
 
 def apply_repo_config(

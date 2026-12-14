@@ -253,16 +253,15 @@ def create_app(token: str, history_db=None, output_dir: Optional[Path] = None,
     # ---- repo config preview (.scanseal.toml) ----------------------------
     @app.post("/api/config-preview")
     def config_preview(body: ConfigPreviewIn):
-        raw = (body.source_path or "").strip()
-        if not raw or "\x00" in raw:
-            return {"found": False}
-        full = os.path.abspath(raw)
-        if not os.path.isdir(full):
+        from scanners.auth_gate import validate_source_path
+        try:
+            full = validate_source_path(body.source_path)
+        except AuthorizationError:
             return {"found": False}
         try:
             cfg = discover_config(full)
         except ConfigFileError as e:
-            return {"found": True, "error": str(e)}
+            return {"found": True, "error": e.user_message}
         if cfg is None:
             return {"found": False}
         return {"found": True, "config": cfg.to_dict()}
