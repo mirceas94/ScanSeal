@@ -55,15 +55,29 @@ function load(): ScanForm {
   return f
 }
 
-function Section({ title, hint, right, children }: { title: string; hint?: string; right?: ReactNode; children: ReactNode }) {
+function Section({
+  title,
+  hint,
+  right,
+  className,
+  bodyClassName,
+  children,
+}: {
+  title: string
+  hint?: string
+  right?: ReactNode
+  className?: string
+  bodyClassName?: string
+  children: ReactNode
+}) {
   return (
-    <section className="sheet p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <section className={cn("sheet p-5", className)}>
+      <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-title font-bold tracking-[-0.015em] text-paper">{title}</h2>
         {right}
       </div>
-      {hint && <p className="mt-1 max-w-[65ch] text-label text-mute">{hint}</p>}
-      <div className="mt-4">{children}</div>
+      {hint && <p className="mt-1 max-w-[65ch] shrink-0 text-label text-mute">{hint}</p>}
+      <div className={cn("mt-4", bodyClassName)}>{children}</div>
     </section>
   )
 }
@@ -254,7 +268,7 @@ export default function NewScan() {
         <p className="mt-1 max-w-[68ch] text-mute">Configure your target, depth profile, and scanners. Nothing runs until you confirm.</p>
       </header>
 
-      <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
+      <div className="mt-6 grid items-start gap-6 pb-6 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] xl:items-stretch">
         {/* Left column: Target, Profile, and Web Auth */}
         <div className="grid gap-5">
           <Section title="Target" hint="Scan a running web app, source code, or both. At least one target is required.">
@@ -574,84 +588,88 @@ export default function NewScan() {
           </Fold>
         </div>
 
-        {/* Right column: Live Scan Plan & Enabled Scanners (balanced on desktop) */}
-        <div className="grid gap-5">
-          {staleNote && (
-            <div role="status" className="flex items-start gap-3 rounded-lg border border-caution/35 bg-caution/10 px-4 py-3 text-label">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-caution-ink" aria-hidden="true" />
-              <p className="text-paper">
-                {staleNote}{" "}
-                <Link to="/tools" className="font-semibold text-primary-ink underline">
-                  Refresh on Tools
-                </Link>
-              </p>
-            </div>
-          )}
-
-          <Section
-            title="Scanners"
-            hint="Defaults follow the chosen profile. Toggle individual scanners on or off for this run."
-            right={
-              summary && (
-                <div className="flex items-center gap-2">
-                  <Tag tone={summary.missingInProfile ? "caution" : "safe"}>
-                    {summary.on} of {summary.total} on
-                  </Tag>
-                  {summary.missingInProfile > 0 && <Tag tone="caution">{summary.missingInProfile} not installed</Tag>}
-                </div>
-              )
-            }
-          >
-            {/* Compact live scan-mode readout */}
-            <div className="well mb-4 flex flex-wrap items-center gap-3 px-3.5 py-2.5 text-label">
-              {consent.active ? (
-                <ShieldAlert className="size-4 shrink-0 text-caution-ink" aria-hidden="true" />
-              ) : (
-                <Shield className="size-4 shrink-0 text-safe-ink" aria-hidden="true" />
-              )}
-              <span className="text-paper">
-                <strong className="capitalize">{form.profile}</strong>:{" "}
-                {consent.active ? `sends attack traffic (${activeCount} active ${activeCount === 1 ? "tool" : "tools"})` : "passive observation only"}
-              </span>
-              {profile && timeEstimate(profile.label) && (
-                <span className="ml-auto font-mono text-[11.5px] text-mute">{timeEstimate(profile.label)}</span>
-              )}
-            </div>
-
-            {(form.source_path.trim() || form.repo_url.trim()) && (
-              <label className="mb-4 flex max-w-[65ch] cursor-pointer items-start gap-3">
-                <Checkbox checked={form.licenses} onChange={(e) => set({ licenses: e.target.checked })} className="mt-1" />
-                <span>
-                  <span className="font-semibold text-paper">License notes</span>
-                  <span className="block text-label text-mute">
-                    Lists copyleft and unknown dependency licenses as a compliance note (Low or Info). Uses Trivy.
-                  </span>
-                </span>
-              </label>
+        {/* Right column: Live Scan Plan & Enabled Scanners — matches exact height of the left column on xl+ */}
+        <div className="relative xl:min-h-0">
+          <div className="flex flex-col gap-5 xl:absolute xl:inset-0">
+            {staleNote && (
+              <div role="status" className="flex shrink-0 items-start gap-3 rounded-lg border border-caution/35 bg-caution/10 px-4 py-3 text-label">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-caution-ink" aria-hidden="true" />
+                <p className="text-paper">
+                  {staleNote}{" "}
+                  <Link to="/tools" className="font-semibold text-primary-ink underline">
+                    Refresh on Tools
+                  </Link>
+                </p>
+              </div>
             )}
 
-            <div className="max-h-[34rem] overflow-y-auto pr-1">
-              {tools ? (
-                <ToolToggles
-                  tools={tools}
-                  form={form}
-                  onToggle={(t, on) => {
-                    setRepoCfgApplied(false)
-                    setForm((f) => withTool(f, t, on))
-                  }}
-                />
-              ) : toolsError ? (
-                <p className="text-mute">
-                  Tool status is unavailable ({toolsError}). Profile defaults apply.{" "}
-                  <button type="button" onClick={refresh} className="font-semibold text-primary-ink underline">
-                    Try again
-                  </button>
-                </p>
-              ) : (
-                <p className="text-mute">Checking which tools are installed…</p>
+            <Section
+              title="Scanners"
+              hint="Defaults follow the chosen profile. Toggle individual scanners on or off for this run."
+              className="flex flex-col xl:min-h-0 xl:flex-1"
+              bodyClassName="flex flex-col xl:min-h-0 xl:flex-1"
+              right={
+                summary && (
+                  <div className="flex items-center gap-2">
+                    <Tag tone={summary.missingInProfile ? "caution" : "safe"}>
+                      {summary.on} of {summary.total} on
+                    </Tag>
+                    {summary.missingInProfile > 0 && <Tag tone="caution">{summary.missingInProfile} not installed</Tag>}
+                  </div>
+                )
+              }
+            >
+              {/* Compact live scan-mode readout */}
+              <div className="well mb-4 flex shrink-0 flex-wrap items-center gap-3 px-3.5 py-2.5 text-label">
+                {consent.active ? (
+                  <ShieldAlert className="size-4 shrink-0 text-caution-ink" aria-hidden="true" />
+                ) : (
+                  <Shield className="size-4 shrink-0 text-safe-ink" aria-hidden="true" />
+                )}
+                <span className="text-paper">
+                  <strong className="capitalize">{form.profile}</strong>:{" "}
+                  {consent.active ? `sends attack traffic (${activeCount} active ${activeCount === 1 ? "tool" : "tools"})` : "passive observation only"}
+                </span>
+                {profile && timeEstimate(profile.label) && (
+                  <span className="ml-auto font-mono text-[11.5px] text-mute">{timeEstimate(profile.label)}</span>
+                )}
+              </div>
+
+              {(form.source_path.trim() || form.repo_url.trim()) && (
+                <label className="mb-4 flex max-w-[65ch] shrink-0 cursor-pointer items-start gap-3">
+                  <Checkbox checked={form.licenses} onChange={(e) => set({ licenses: e.target.checked })} className="mt-1" />
+                  <span>
+                    <span className="font-semibold text-paper">License notes</span>
+                    <span className="block text-label text-mute">
+                      Lists copyleft and unknown dependency licenses as a compliance note (Low or Info). Uses Trivy.
+                    </span>
+                  </span>
+                </label>
               )}
-            </div>
-          </Section>
+
+              <div className="max-h-[34rem] overflow-y-auto pr-1 xl:min-h-0 xl:max-h-none xl:flex-1">
+                {tools ? (
+                  <ToolToggles
+                    tools={tools}
+                    form={form}
+                    onToggle={(t, on) => {
+                      setRepoCfgApplied(false)
+                      setForm((f) => withTool(f, t, on))
+                    }}
+                  />
+                ) : toolsError ? (
+                  <p className="text-mute">
+                    Tool status is unavailable ({toolsError}). Profile defaults apply.{" "}
+                    <button type="button" onClick={refresh} className="font-semibold text-primary-ink underline">
+                      Try again
+                    </button>
+                  </p>
+                ) : (
+                  <p className="text-mute">Checking which tools are installed…</p>
+                )}
+              </div>
+            </Section>
+          </div>
         </div>
       </div>
 
