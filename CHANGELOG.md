@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
+### Added
+- **Authenticated scanning across all web & API tools** — header authentication (`Name: value`) now propagates origin-scoped to `httpx`, `katana`, `nuclei`, `feroxbuster`, `ffuf`, `dalfox`, `schemathesis`, `sqlmap`, and built-in HTTP header, sensitive-data, and GraphQL checks. Tools that support config/header files (`nuclei`, `katana`, `feroxbuster`, `ffuf`, `sqlmap`, `httpx`) load headers from auto-deleted temp files inside the scan workdir so secrets stay off process `argv`, and crawlers/fuzzers exclude `logout_regex` endpoints so stateful sessions stay alive.
+- **Centralized secret scrubbing** — every `Finding`, `ScanEvent`, tool status detail, and subprocess error/timeout message is scrubbed of auth credentials and URL userinfo before reaching history, exports, or UI streams.
+- **Tech-aware Nuclei scanning in Standard profile** — technologies fingerprinted by `httpx` in the network phase are normalized and appended to Nuclei's `-tags` list in `Standard` mode, while `Deep` mode keeps running all non-intrusive templates without `-tags`.
+- **Standalone `scanseal-cli.exe` & full CLI/CI parity** — the Windows installer now ships a console binary (`scanseal-cli.exe`) alongside `ScanSeal.exe`. Added `--repo`, `--shallow`, `--api-spec`, `--graphql-url`, `--licenses`, `--enable`/`--disable`, `--auth-header-env`, `--json`, `--html`, `--pdf`, `--sbom` (exported before cloned repos are deleted), `--no-history`, `--ignore-suppressions`, `--refresh-enrichment`, and offline-safe EPSS/KEV enrichment on CLI reports.
+- **Cross-process scan lock** — a Windows named mutex (`Local\ScanSeal.ScanLock`, with `flock` fallback off Windows) prevents desktop scans, CLI scans, and database refreshes from colliding on ZAP, tool databases, or `history.db`.
+- **Repo-local `.scanseal.toml` configuration** — zero-dependency TOML (`tomllib`) configuration auto-loaded by the CLI (including inside cloned `--repo` targets, with authorization re-gating) and previewed on **New scan** with an explicit **Apply repo settings** banner. Enforces a 64 KB limit, symlink containment, and a strict key allowlist (never allows `authorized` or credentials).
+
 ## [0.3.9] - 2026-12-04
 
 ### Added
@@ -180,7 +190,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial Windows desktop release (originally named Security Agent, now ScanSeal): local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React + Vite UI inside `pywebview`, four-phase scan orchestrator, explicit active-scan consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/CycloneDX SBOM exports, and Inno Setup 6 Windows installer.
 
-[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.9...HEAD
+[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/mirceas94/ScanSeal/compare/v0.3.9...v0.4.0
 [0.3.9]: https://github.com/mirceas94/ScanSeal/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/mirceas94/ScanSeal/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/mirceas94/ScanSeal/compare/v0.3.6...v0.3.7

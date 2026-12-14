@@ -13,8 +13,6 @@ import logging
 import re
 from typing import List, Optional
 
-import requests
-
 from scanners.data_types import Finding, Severity
 from scanners.graphql_audit import audit_graphql
 from scanners.http_auth import origin_scoped_get

@@ -61,5 +61,11 @@ assert len(got) == 1 and ad.status["status"] == "timeout" and ad.status["finding
 base.arun_cmd = _ok
 ad = NucleiAdapter(ScanConfig(target_url="http://127.0.0.1:1", auth=AuthConfig(header="Authorization: Bearer abcdef")))
 asyncio.run(ad.run("http://127.0.0.1:1"))
-assert ad.status["status"] == "ok" and "only ZAP" in ad.status["detail"], ad.status
+assert ad.status["status"] == "ok" and ad.status["detail"] == "", ad.status
+ad_form = NucleiAdapter(ScanConfig(
+    target_url="http://127.0.0.1:1",
+    auth=AuthConfig(login_url="http://127.0.0.1:1/login", username="u", password="p", logged_in_regex="Sign out"),
+))
+asyncio.run(ad_form.run("http://127.0.0.1:1"))
+assert ad_form.status["status"] == "ok" and "only ZAP" in ad_form.status["detail"], ad_form.status
 print("ok (opus batch)")

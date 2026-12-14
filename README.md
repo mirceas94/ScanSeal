@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
-    <img src="https://img.shields.io/badge/Version-v0.3.9-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.3.9">
+    <img src="https://img.shields.io/badge/Version-v0.4.0-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.4.0">
   </a>
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
     <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0f172a?style=flat-square&logo=windows&logoColor=38bdf8&labelColor=0b1220" alt="Windows 10 / 11">
@@ -357,28 +357,60 @@ ScanSeal has **no telemetry**. Network traffic happens only when you do one of t
 
 ## Run scans from the command line or CI
 
-The same scan engine and the same safety checks work without the window, for scripts and CI pipelines. This needs a source checkout (see [For developers](#for-developers)).
+The same scan engine and the same safety checks work without the window, for scripts and CI pipelines. Installed users can run the bundled console binary (`"%LOCALAPPDATA%\Programs\ScanSeal\scanseal-cli.exe" scan ...`); from a source checkout, use `python -m backend scan ...`.
 
 ```powershell
 # Scan source code; fail the build on any High or Critical finding
-python -m backend scan --source . --fail-on high --sarif results.sarif
+scanseal-cli scan --source . --fail-on high --sarif results.sarif --no-history
 
-# Scan a web app you own (active profiles need --authorized for anything other than localhost)
-python -m backend scan --target https://staging.example.com --profile standard --authorized --scope staging.example.com
+# Scan a public GitHub repo and export a CycloneDX SBOM + HTML report
+scanseal-cli scan --repo https://github.com/owner/repo --sbom bom.cdx.json --html report.html
+
+# Authenticated scan of a web app you own (never pass secrets directly on argv)
+$env:SCANSEAL_AUTH_HEADER = "Authorization: Bearer <token>"
+scanseal-cli scan --target https://staging.example.com --profile standard --authorized --scope staging.example.com --auth-header-env SCANSEAL_AUTH_HEADER
 ```
 
 | Option | Meaning |
 |---|---|
 | `--target URL` | Web target (`http` or `https`) |
 | `--source DIR` | Source folder |
+| `--repo URL` | Public GitHub repository (`https://github.com/owner/repo`); add `--shallow` for latest commit only |
+| `--api-spec PATH_OR_URL` | OpenAPI definition (URL on target host or local `.json`/`.yaml` file) |
+| `--graphql-url URL` | GraphQL endpoint URL on target host |
+| `--licenses` | Include Trivy dependency license notes |
 | `--profile` | `quick` (default), `standard`, or `deep` |
+| `--enable` / `--disable TOOL` | Switch a tool on or off (repeatable) |
+| `--auth-header-env VAR` | Read header auth (`Name: value`) from an environment variable |
 | `--fail-on` | Exit with `1` at or above this severity: `critical`, `high` (default), `medium`, `low`, `info`, or `none` |
-| `--sarif FILE` | Also write the findings as SARIF, for example for GitHub code scanning |
+| `--sarif` / `--json` / `--html` / `--pdf` / `--sbom FILE` | Write findings or CycloneDX SBOM reports (enriched with local cached EPSS/KEV; pass `--refresh-enrichment` to update feeds) |
+| `--config PATH` / `--no-config` | Load an explicit `.scanseal.toml` or disable repo-local config auto-loading |
+| `--no-history` | Do not record this CLI run in `~/.scanseal/history.db` |
+| `--ignore-suppressions` | Ignore active false-positive / accepted-risk suppressions when computing `--fail-on` and exports |
 | `--authorized` | You own the target or have written permission to test it |
 | `--scope HOST` | An allowed host, such as `example.com` or `*.example.com`. Repeat for more. |
 | `--allow-missing` | A missing or failed tool does not cause exit code `2` |
 
-**Exit codes:** `0` nothing at or above `--fail-on` · `1` a finding at or above `--fail-on` · `2` the scan failed, was refused or cancelled, or a tool was missing or failed.
+**Exit codes:** `0` nothing at or above `--fail-on` · `1` a finding at or above `--fail-on` · `2` the scan failed, was refused, locked by another ScanSeal process, cancelled, or a tool was missing or failed.
+
+### Repo-local `.scanseal.toml`
+
+Place a `.scanseal.toml` file in a repository root to share scan defaults across CI and the desktop app (**New scan** shows an **Apply repo settings** banner when detected):
+
+```toml
+version = 1
+profile = "standard"
+fail_on = "high"
+licenses = false
+scope = ["staging.example.com"]
+exclude_paths = ["tests/fixtures/**", "vendor/**"]
+
+[tools]
+osv-scanner = true
+feroxbuster = false
+```
+
+Explicit CLI flags always override `.scanseal.toml`. For safety, `.scanseal.toml` is capped at 64 KB, must stay inside the repository (no escaping symlinks), and can never set `authorized = true` or supply credentials.
 
 <a id="use-more-semgrep-rules"></a>
 
