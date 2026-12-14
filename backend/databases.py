@@ -14,6 +14,7 @@ import time
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional
 
+from backend.scan_lock import ScanLock, ScanLockBusy
 from tools.registry import BY_NAME, _detect, clear_cache, resolve
 
 TIMEOUT = 900   # a first database download can be several hundred MB
@@ -96,9 +97,10 @@ class RefreshError(Exception):
 
 class Refresher:
     def __init__(self, runner: Optional[Callable[[List[str]], subprocess.CompletedProcess]] = None,
-                 busy: Callable[[], bool] = lambda: False):
+                 busy: Callable[[], bool] = lambda: False, lock_name: Optional[str] = None):
         self._run = runner or self._exec
         self._busy = busy       # true while a scan runs
+        self._lock_name = lock_name
         self._lock = threading.Lock()
         self._state: dict = {"state": "idle"}
 
@@ -124,31 +126,50 @@ class Refresher:
             raise RefreshError(409, f"{', '.join(missing)} is not installed.")
         if self._busy():
             raise RefreshError(409, "A scan is running. Refresh after it ends: the tools lock their database while they scan.")
+        scan_lock = ScanLock(name=self._lock_name)
         with self._lock:
             if self._state.get("state") == "running":
                 raise RefreshError(409, "A refresh is already running.")
+            try:
+                scan_lock.acquire()
+            except ScanLockBusy as e:
+                raise RefreshError(409, str(e))
             self._state = {"state": "running", "tool": names[0], "started": time.time(),
                            "queue": [{"tool": n, "state": "waiting", "output": ""} for n in names]}
             snapshot = {**self._state, "queue": [dict(x) for x in self._state["queue"]]}
-        threading.Thread(target=self._work, args=({n: [paths[n], *DBS[n].refresh] for n in names},), daemon=True).start()
+        try:
+            threading.Thread(
+                target=self._work,
+                args=({n: [paths[n], *DBS[n].refresh] for n in names}, scan_lock),
+                daemon=True,
+            ).start()
+        except BaseException:
+            with self._lock:
+                self._state["state"] = "failed"
+            scan_lock.release()
+            raise
         return snapshot
 
-    def _work(self, cmds: Dict[str, List[str]]) -> None:
-        for i, (name, cmd) in enumerate(cmds.items()):
+    def _work(self, cmds: Dict[str, List[str]], scan_lock: Optional[ScanLock] = None) -> None:
+        try:
+            for i, (name, cmd) in enumerate(cmds.items()):
+                with self._lock:
+                    self._state["tool"] = name
+                    self._state["queue"][i]["state"] = "running"
+                try:
+                    r = self._run(cmd)
+                    lines = [ln.strip() for ln in _CTRL.sub("", f"{r.stdout or ''}\n{r.stderr or ''}").splitlines() if ln.strip()]
+                    end = ("done" if r.returncode == 0 else "failed", "\n".join(lines[-6:])[-400:])
+                except subprocess.TimeoutExpired:
+                    end = ("failed", "The refresh did not finish within 15 minutes and was stopped.")
+                except Exception as e:
+                    end = ("failed", f"Could not run the tool: {e}")
+                clear_cache()       # the Trivy date comes from the cached version probe
+                with self._lock:
+                    self._state["queue"][i].update(state=end[0], output=end[1])
             with self._lock:
-                self._state["tool"] = name
-                self._state["queue"][i]["state"] = "running"
-            try:
-                r = self._run(cmd)
-                lines = [ln.strip() for ln in _CTRL.sub("", f"{r.stdout or ''}\n{r.stderr or ''}").splitlines() if ln.strip()]
-                end = ("done" if r.returncode == 0 else "failed", "\n".join(lines[-6:])[-400:])
-            except subprocess.TimeoutExpired:
-                end = ("failed", "The refresh did not finish within 15 minutes and was stopped.")
-            except Exception as e:
-                end = ("failed", f"Could not run the tool: {e}")
-            clear_cache()       # the Trivy date comes from the cached version probe
-            with self._lock:
-                self._state["queue"][i].update(state=end[0], output=end[1])
-        with self._lock:
-            q = self._state["queue"]
-            self._state["state"] = "done" if all(x["state"] == "done" for x in q) else "failed"
+                q = self._state["queue"]
+                self._state["state"] = "done" if all(x["state"] == "done" for x in q) else "failed"
+        finally:
+            if scan_lock is not None:
+                scan_lock.release()

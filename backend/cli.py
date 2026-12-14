@@ -1,78 +1,255 @@
 """
-Command-line scan for CI and scripts (plan 9.3): python -m backend scan --target URL --source DIR --fail-on high
+Command-line scan for CI and scripts:
+  scanseal-cli scan --target URL --source DIR --fail-on high
+  python -m backend scan --target URL --source DIR --fail-on high
 
 Same orchestrator and same consent gate (check_scan_allowed) as the UI. Exit codes:
 0 = scan finished, nothing at or above --fail-on
-1 = a finding at or above --fail-on
-2 = the scan failed, was refused or cancelled, or a tool was missing or failed (--allow-missing ignores that last case)
+1 = a finding at or above --fail-on (post-suppression unless --ignore-suppressions)
+2 = the scan failed, was refused, locked, or cancelled, or a tool was missing or failed (--allow-missing ignores that last case)
 """
 import argparse
 import asyncio
 import json
+import os
 import sys
-from typing import Callable, List, Optional
+from pathlib import Path
+from typing import Callable, Dict, List, Optional
 
+from backend import enrich
+from backend.scan_lock import ScanLock, ScanLockBusy
 from scanners.auth_gate import AuthorizationError, check_scan_allowed
 from scanners.data_types import Severity
 from scanners.events import ScanContext
-from scanners.scan_config import PROFILES, ScanConfig
+from scanners.history import DEFAULT_DB, ScanHistory
+from scanners.redact import scrub, scrub_finding
+from scanners.scan_config import PROFILES, AuthConfig, ScanConfig
 
 LEVELS = [s.value.lower() for s in Severity]        # critical, high, medium, low, info (worst first)
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="python -m backend scan", description="Run a scan without the UI.")
+    p = argparse.ArgumentParser(prog="scanseal-cli scan", description="Run a scan without the UI.")
     p.add_argument("--target", default="", help="web target (http or https URL)")
     p.add_argument("--source", default="", help="source folder")
+    p.add_argument("--repo", default="", help="public GitHub repository URL (https://github.com/owner/repo)")
+    p.add_argument("--shallow", action="store_true", help="repo only: latest commit only (faster, skips git history)")
+    p.add_argument("--api-spec", default="", help="OpenAPI definition (URL on target host, or local .json/.yaml file)")
+    p.add_argument("--graphql-url", default="", help="GraphQL endpoint URL on target host")
+    p.add_argument("--licenses", action="store_true", help="include Trivy dependency license notes")
     p.add_argument("--profile", default="quick", choices=list(PROFILES))
-    p.add_argument("--fail-on", default="high", choices=LEVELS + ["none"], help="exit 1 at or above this severity (default: high)")
-    p.add_argument("--sarif", default="", help="write findings to this SARIF file")
-    p.add_argument("--authorized", action="store_true", help="you own the target or have written permission to test it (needed for active scans of a non-local target)")
-    p.add_argument("--scope", action="append", default=[], help="allowed host, e.g. example.com or *.example.com (repeatable)")
+    p.add_argument("--enable", action="append", default=[], metavar="TOOL", help="enable a scanner tool (repeatable)")
+    p.add_argument("--disable", action="append", default=[], metavar="TOOL", help="disable a scanner tool (repeatable)")
+    p.add_argument("--auth-header-env", default="", metavar="ENV_VAR",
+                   help="environment variable holding an auth header ('Name: value'); never pass secrets on argv")
+    p.add_argument("--fail-on", default="high", choices=LEVELS + ["none"],
+                   help="exit 1 at or above this severity (default: high)")
+    p.add_argument("--sarif", default="", help="write findings to this SARIF 2.1.0 file")
+    p.add_argument("--json", dest="json_out", default="", help="write findings to this JSON file")
+    p.add_argument("--html", default="", help="write self-contained HTML report to this file")
+    p.add_argument("--pdf", default="", help="write PDF report to this file")
+    p.add_argument("--sbom", default="", help="write CycloneDX JSON SBOM to this file (requires --source or --repo)")
+    p.add_argument("--authorized", action="store_true",
+                   help="you own the target or have written permission to test it (needed for active scans of a non-local target)")
+    p.add_argument("--scope", action="append", default=[],
+                   help="allowed host, e.g. example.com or *.example.com (repeatable)")
     p.add_argument("--allow-missing", action="store_true", help="a missing or failed tool does not make the exit code 2")
+    p.add_argument("--ignore-suppressions", action="store_true",
+                   help="do not apply active false-positive / accepted-risk suppressions from history.db")
+    p.add_argument("--no-history", action="store_true",
+                   help="do not record this scan in ~/.scanseal/history.db")
+    p.add_argument("--refresh-enrichment", action="store_true",
+                   help="download latest EPSS/KEV enrichment feeds before exporting reports")
     return p
 
 
-def run_scan(config: ScanConfig):
+def run_scan(config: ScanConfig, *, record_history: bool = True, history_db=None, sbom_path: Optional[str] = None):
     """Run one scan. Returns (state, findings, tool statuses); state is complete | cancelled."""
     from scanners.orchestrator import SecurityAgentOrchestrator
 
+    secrets = config.auth.secrets()
+
     def show(ev):
         if ev.type in ("phase_started", "error", "cancelled"):
-            print(f"[{ev.type}] {ev.message}", file=sys.stderr, flush=True)
+            msg = scrub(ev.message or "", secrets)
+            print(f"[{ev.type}] {msg}", file=sys.stderr, flush=True)
+
     ctx = ScanContext(on_event=show)
-    orch = SecurityAgentOrchestrator(config=config)
+    orch = SecurityAgentOrchestrator(config=config, history_db=history_db, record_history=record_history)
     try:
-        findings = asyncio.run(orch.run_full_scan(ctx))
+        findings = asyncio.run(orch.run_full_scan(ctx, sbom_path=sbom_path or None))
     except KeyboardInterrupt:       # Ctrl+C: kill the tool processes, report nothing half-done
         ctx.cancel.cancel()
         return "cancelled", [], list(ctx.tool_statuses.values())
     return ("cancelled" if getattr(orch, "cancelled", False) else "complete"), findings, list(ctx.tool_statuses.values())
 
 
-def main(argv: List[str], scan: Optional[Callable] = None) -> int:
+def _merge_tool_overrides(enable: List[str], disable: List[str]) -> Dict[str, bool]:
+    overlap = set(enable) & set(disable)
+    if overlap:
+        raise ValueError(f"Tool(s) passed to both --enable and --disable: {', '.join(sorted(overlap))}")
+    tools: Dict[str, bool] = {}
+    for name in enable:
+        tools[name] = True
+    for name in disable:
+        tools[name] = False
+    return tools
+
+
+def main(argv: List[str], scan: Optional[Callable] = None, *,
+         history_db=None, enrich_db=None, lock_name: Optional[str] = None) -> int:
     a = build_parser().parse_args(argv)
+    auth = AuthConfig()
+    if a.auth_header_env:
+        header_val = (os.environ.get(a.auth_header_env) or "").strip()
+        if not header_val:
+            print(f"Refused: environment variable '{a.auth_header_env}' is not set or is empty.", file=sys.stderr)
+            return 2
+        auth = AuthConfig(header=header_val)
+    secrets = auth.secrets()
+
+    if a.sbom and not (a.source or a.repo):
+        print("Refused: --sbom requires --source or --repo.", file=sys.stderr)
+        return 2
+
     try:
-        config = ScanConfig(target_url=a.target, source_path=a.source, profile=a.profile, authorized=a.authorized, scope=a.scope)
+        tools_override = _merge_tool_overrides(a.enable, a.disable)
+        config = ScanConfig(
+            target_url=a.target,
+            source_path=a.source,
+            repo_url=a.repo,
+            shallow=a.shallow,
+            api_spec=a.api_spec,
+            graphql_url=a.graphql_url,
+            licenses=a.licenses,
+            profile=a.profile,
+            authorized=a.authorized,
+            scope=a.scope,
+            tools=tools_override,
+            auth=auth,
+        )
         check_scan_allowed(config)      # refuse before any tool starts, with the UI's own message
     except (AuthorizationError, ValueError) as e:
-        print(f"Refused: {e}", file=sys.stderr)
+        print(f"Refused: {scrub(str(e), secrets)}", file=sys.stderr)
         return 2
+
+    lock = ScanLock(name=lock_name)
     try:
-        state, findings, tools = (scan or run_scan)(config)
-    except Exception as e:
-        print(f"Scan failed: {type(e).__name__}: {e}", file=sys.stderr)
+        lock.acquire()
+    except ScanLockBusy as e:
+        print(f"Busy: {e}", file=sys.stderr)
         return 2
+
+    try:
+        if scan is not None:
+            state, findings, tools = scan(config)
+        else:
+            state, findings, tools = run_scan(
+                config,
+                record_history=not a.no_history,
+                history_db=history_db,
+                sbom_path=a.sbom or None,
+            )
+    except Exception as e:
+        print(f"Scan failed: {type(e).__name__}: {scrub(str(e), secrets)}", file=sys.stderr)
+        return 2
+    finally:
+        lock.release()
+
     if state != "complete":
         print(f"Scan {state}.", file=sys.stderr)
         return 2
-    if a.sarif:
-        from scanners.report_export import to_sarif
-        with open(a.sarif, "w", encoding="utf-8") as f:
-            json.dump(to_sarif(findings), f, indent=2)
-    counts = {lv: sum(1 for x in findings if x.severity.value.lower() == lv) for lv in LEVELS}
-    print("Findings: " + ", ".join(f"{n} {lv}" for lv, n in counts.items()))
-    bad = [t["tool"] for t in tools if t.get("status") in ("missing", "failed", "timeout")]
+
+    # Defense-in-depth scrubbing of findings & tool statuses
+    for f in findings:
+        scrub_finding(f, secrets)
+    safe_tools = [
+        {**t, "detail": scrub(str(t.get("detail") or ""), secrets)} if isinstance(t, dict) else t
+        for t in tools
+    ]
+
+    # Apply active suppressions from ScanHistory (without creating history.db when absent)
+    active_suppressions: dict = {}
+    db_path = Path(history_db) if history_db else DEFAULT_DB
+    if not a.ignore_suppressions and db_path.is_file():
+        try:
+            active_suppressions = ScanHistory(db_path)._active_suppressions(
+                config.target_url, config.repo_url or config.source_path
+            )
+        except Exception:
+            active_suppressions = {}
+
+    visible_findings = []
+    suppressed_dicts = []
+    for f in findings:
+        if f.id and f.id in active_suppressions:
+            d = f.to_dict()
+            d["suppressed"] = active_suppressions[f.id]
+            suppressed_dicts.append(d)
+        else:
+            visible_findings.append(f)
+
+    # Local cached EPSS/KEV enrichment (offline-safe unless --refresh-enrichment is explicit)
+    if a.refresh_enrichment:
+        try:
+            enrich.refresh(db=enrich_db)
+        except Exception as e:
+            print(f"Warning: enrichment refresh failed: {e}", file=sys.stderr)
+
+    visible_dicts = [f.to_dict() for f in visible_findings]
+    enrichment = enrich.apply(visible_dicts, db=enrich_db)
+    for f, d in zip(visible_findings, visible_dicts):
+        if "epss" in d:
+            f.epss = d["epss"]
+            f.epss_percentile = d.get("epss_percentile")
+        if d.get("known_exploited"):
+            f.known_exploited = True
+            f.kev_added = d.get("kev_added")
+
+    target_label = config.target_url or config.repo_url or config.source_path
+
+    try:
+        if a.sarif:
+            from scanners.report_export import to_sarif
+            with open(a.sarif, "w", encoding="utf-8") as fh:
+                json.dump(to_sarif(visible_findings), fh, indent=2, ensure_ascii=False)
+        if a.json_out:
+            payload = {
+                "scan": {
+                    "target_url": config.target_url,
+                    "source_path": config.repo_url or config.source_path,
+                    "profile": config.profile,
+                    "tools": safe_tools,
+                    "enrichment": enrichment,
+                },
+                "findings": visible_dicts,
+                "suppressed": suppressed_dicts,
+            }
+            with open(a.json_out, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh, indent=2, ensure_ascii=False)
+        if a.html:
+            from scanners.report_html import render_html
+            html = render_html(
+                visible_dicts, target_label, safe_tools,
+                suppressed=len(suppressed_dicts), enrichment=enrichment,
+            )
+            with open(a.html, "w", encoding="utf-8") as fh:
+                fh.write(html)
+        if a.pdf:
+            from scanners.report_pdf import write_pdf
+            write_pdf(visible_dicts, a.pdf, target_label, safe_tools, enrichment=enrichment)
+        if a.sbom and scan is not None and not os.path.isfile(a.sbom):
+            from scanners.sbom import write_sbom
+            if config.source_path and os.path.isdir(config.source_path):
+                write_sbom(config.source_path, a.sbom)
+    except Exception as e:
+        print(f"Export failed: {scrub(str(e), secrets)}", file=sys.stderr)
+        return 2
+
+    counts = {lv: sum(1 for x in visible_findings if x.severity.value.lower() == lv) for lv in LEVELS}
+    sup_note = f" ({len(suppressed_dicts)} suppressed)" if suppressed_dicts else ""
+    print("Findings: " + ", ".join(f"{n} {lv}" for lv, n in counts.items()) + sup_note)
+    bad = [t["tool"] for t in safe_tools if t.get("status") in ("missing", "failed", "timeout")]
     if bad and not a.allow_missing:
         print(f"Not every tool ran ({', '.join(bad)}): the result may be incomplete. Install them, or pass --allow-missing.", file=sys.stderr)
         return 2

@@ -774,6 +774,7 @@ var
   rc: Integer;
 begin
   rc := RunCmd('taskkill /IM ScanSeal.exe /T /F >nul 2>&1');
+  rc := RunCmd('taskkill /IM scanseal-cli.exe /T /F >nul 2>&1');
   Script := ExpandConstant('{tmp}\sa-stop-zap.ps1');
   SaveStringToFile(Script,
     'Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "java.exe" -and $_.CommandLine -like "*\.scanseal\zap*" } | ' +

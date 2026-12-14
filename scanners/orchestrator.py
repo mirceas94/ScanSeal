@@ -93,7 +93,7 @@ class SecurityAgentOrchestrator:
     """Main orchestrator for security scanning operations."""
     
     def __init__(self, target_url: str = "", output_dir: Path = None, source_path: str = "",
-                 config: Optional[ScanConfig] = None, history_db=None):
+                 config: Optional[ScanConfig] = None, history_db=None, record_history: bool = True):
         # a ScanConfig, when given, wins over the loose arguments
         self.config = config or ScanConfig(target_url=target_url, source_path=source_path)
         self.target_url = self.config.target_url
@@ -101,6 +101,7 @@ class SecurityAgentOrchestrator:
         self.output_dir = output_dir or Path(__file__).parent.parent / "output"
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.history_db = history_db  # None = ~/.scanseal/history.db
+        self.record_history = record_history
         self.scan_id = None           # row id of the current scan in the history DB
         
         self.scanners = {
@@ -155,17 +156,23 @@ class SecurityAgentOrchestrator:
         "dast": ("Dynamic Application Security Testing", "OWASP ZAP spider, passive and active scan", 55),
     }
 
-    async def run_full_scan(self, ctx: Optional[ScanContext] = None):
+    async def run_full_scan(self, ctx: Optional[ScanContext] = None, *, sbom_path: Optional[str] = None):
         """Run applicable phases sequentially, streaming progress through ctx.
 
         Web phases (network, DAST) need an http(s) target_url; source phases (SAST,
         dependency) need a source directory (source_path, else target_url).
         A failing phase is logged and skipped; cancel stops the scan and keeps partial results.
         A repository URL is cloned first and the clone is deleted when the scan ends, whatever the outcome.
+        If `sbom_path` is provided, a CycloneDX SBOM is exported from the source directory before any
+        temporary repository clone is removed.
         """
         ctx = ctx or ScanContext()
+        self._sbom_path = sbom_path
         if not self.config.repo_url:
-            return await self._scan(ctx)
+            try:
+                return await self._scan(ctx)
+            finally:
+                self._sbom_path = None
         check_scan_allowed(self.config)         # canonical URL, git present, not combined with a source folder
         self.cancelled = False
         self._history_start()                   # recorded with the repository URL as its source, before the long clone
@@ -183,6 +190,7 @@ class SecurityAgentOrchestrator:
             self._history_finish([], "failed", ctx)
             raise RuntimeError(str(e))
         finally:
+            self._sbom_path = None
             if folder:
                 repo.remove_tree(folder)
                 if not os.path.exists(folder):
@@ -274,6 +282,13 @@ class SecurityAgentOrchestrator:
 
         findings = norm.findings
 
+        sbom_path = getattr(self, "_sbom_path", None)
+        if sbom_path:
+            from scanners.sbom import SbomError, write_sbom
+            if not is_dir:
+                raise SbomError("SBOM export requires a source folder or repository.")
+            await asyncio.to_thread(write_sbom, source, sbom_path, ctx)
+
         self._generate_final_report(findings)
         self._history_finish(findings, "complete", ctx)
         ctx.emit("complete", message=f"Scan complete - {len(findings)} findings")
@@ -297,6 +312,8 @@ class SecurityAgentOrchestrator:
 
     def _history_start(self):
         """Record the scan in the history DB; a DB problem must never break a scan."""
+        if not self.record_history:
+            return
         try:
             self.scan_id = ScanHistory(self.history_db).start_scan(
                 self.target_url, self.config.repo_url or self.source_path, self.config.profile)   # a repository's identity is its URL, not the temporary clone folder
@@ -305,7 +322,7 @@ class SecurityAgentOrchestrator:
             self.logger.warning(f"Scan history unavailable: {e}")
 
     def _history_finish(self, findings: List[Finding], status: str, ctx=None):
-        if self.scan_id is None:
+        if not self.record_history or self.scan_id is None:
             return
         try:
             ScanHistory(self.history_db).finish_scan(self.scan_id, [f.to_dict() for f in findings], status,

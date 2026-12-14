@@ -27,7 +27,18 @@ a = Analysis(
     excludes=["tkinter", "pytest", "matplotlib", "numpy", "pandas"],
     noarchive=False,
 )
+a_cli = Analysis(
+    ["../packaging/cli_entry.py"],
+    pathex=[".."],
+    binaries=[],
+    datas=[],
+    hiddenimports=hidden,
+    excludes=["tkinter", "pytest", "matplotlib", "numpy", "pandas"],
+    noarchive=False,
+)
+MERGE((a, "ScanSeal", "ScanSeal"), (a_cli, "scanseal-cli", "scanseal-cli"))
 pyz = PYZ(a.pure)
+pyz_cli = PYZ(a_cli.pure)
 exe = EXE(
     pyz, a.scripts, [],
     exclude_binaries=True,
@@ -36,4 +47,12 @@ exe = EXE(
     console=False,          # a window app; set True to see the log while debugging a build
     upx=False,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="ScanSeal", upx=False)
+exe_cli = EXE(
+    pyz_cli, a_cli.scripts, [],
+    exclude_binaries=True,
+    name="scanseal-cli",
+    icon="icon.ico",
+    console=True,           # console subsystem so stdout/stderr and exit codes work in CI & shells
+    upx=False,
+)
+coll = COLLECT(exe, exe_cli, a.binaries, a_cli.binaries, a.datas, a_cli.datas, name="ScanSeal", upx=False)
