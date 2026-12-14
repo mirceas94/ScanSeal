@@ -38,7 +38,7 @@ def main() -> int:
         "- The installer is **not code-signed** yet. If Windows shows \"Windows protected your PC\", choose **More info**, then **Run anyway**.\n"
         "- The scanners are not bundled. The installer downloads the ones you choose directly from their publishers.\n"
         "- Only scan systems you own or have written permission to test.\n"
-        "- ScanSeal never updates itself in the background: use **Settings → Check for app updates**, or download newer installers from the Releases page.\n\n"
+        "- ScanSeal never updates itself in the background: use **Settings → About & updates → Check for app updates**, or download newer installers from the Releases page.\n\n"
         "More: [README](https://github.com/mirceas94/ScanSeal#readme) · "
         "[What leaves your computer](https://github.com/mirceas94/ScanSeal#what-leaves-your-computer-and-when) · "
         "[Troubleshooting](https://github.com/mirceas94/ScanSeal#troubleshooting) · "

@@ -1,7 +1,8 @@
-"""
+r"""
 Command-line scan for CI and scripts:
-  scanseal-cli scan --target URL --source DIR --fail-on high
-  python -m backend scan --target URL --source DIR --fail-on high
+  PowerShell (installed): & "$env:LOCALAPPDATA\Programs\ScanSeal\scanseal-cli.exe" scan --target URL --source DIR --fail-on high
+  PowerShell (in folder): .\scanseal-cli.exe scan --target URL --source DIR --fail-on high
+  From source checkout:   python -m backend scan --target URL --source DIR --fail-on high
 
 Same orchestrator and same consent gate (check_scan_allowed) as the UI. Exit codes:
 0 = scan finished, nothing at or above --fail-on
@@ -30,7 +31,15 @@ LEVELS = [s.value.lower() for s in Severity]        # critical, high, medium, lo
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="scanseal-cli scan", description="Run a scan without the UI.")
+    p = argparse.ArgumentParser(
+        prog="scanseal-cli scan",
+        description="Run a scan without the UI.",
+        epilog=(
+            "PowerShell note: ScanSeal does not add itself to PATH. From your project folder run "
+            '& "$env:LOCALAPPDATA\\Programs\\ScanSeal\\scanseal-cli.exe" scan --source . --fail-on high '
+            "(or .\\scanseal-cli.exe when inside the ScanSeal folder)."
+        ),
+    )
     p.add_argument("--version", action="version", version=f"ScanSeal {APP_VERSION}")
     p.add_argument("--target", default="", help="web target (http or https URL)")
     p.add_argument("--source", default="", help="source folder")

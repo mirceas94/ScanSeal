@@ -13,6 +13,7 @@ body:
         - History, Diff & Exports
         - Tools & Database Management
         - Settings & Preferences
+        - CLI (scanseal-cli) / .scanseal.toml
         - Windows Installer / Packaging
         - Other
     validations:
