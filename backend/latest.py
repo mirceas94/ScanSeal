@@ -27,13 +27,22 @@ MAX_BYTES = 1_000_000
 _NUM = re.compile(r"\d+(?:\.\d+)+")
 
 
+_PLAIN_PKG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
 def source_url(name: str) -> Optional[str]:
     """The one public URL asked for this tool, or None when it has no release feed we know."""
     if name in GITHUB:
         return f"https://api.github.com/repos/{GITHUB[name]}/releases/latest"
     spec = BY_NAME.get(name)
-    # a pinned tool is not checked: the newest release is the one that cannot be installed
-    return f"https://pypi.org/pypi/{spec.pip}/json" if spec and spec.pip and not spec.pip_pin else None
+    if not (spec and spec.pip):
+        return None
+    if not spec.pip_pin:
+        return f"https://pypi.org/pypi/{spec.pip}/json"
+    # A plain package name in pip_pin (e.g. cisco-ai-mcp-scanner) is a PyPI name alias, not a version/URL pin
+    if _PLAIN_PKG.fullmatch(spec.pip_pin):
+        return f"https://pypi.org/pypi/{spec.pip_pin}/json"
+    return None
 
 
 def fetch(url: str) -> bytes:

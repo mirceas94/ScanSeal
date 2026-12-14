@@ -19,6 +19,7 @@ export interface ToolInfo {
   hint: { method?: string; command?: string; url?: string; target?: string } // target: what the install endpoint is asked for (winget only)
   winget?: string // package id, shown in the update command
   pip?: string
+  pip_pin?: string
   venv_broken?: boolean // the app's own Python environment for this tool lost its Python: run the installer again
   managed?: boolean // a pip tool in the app's own venv ({app}\pytools): the app updates it
   removable?: boolean // the app's own copy (venv or {app}\bin download): the Remove button; never a copy the user installed

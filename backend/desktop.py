@@ -99,6 +99,14 @@ def link_target(link: Optional[str]) -> Optional[str]:
     return m.group(1).lower() if m else None
 
 
+def _bring_to_front(hwnd: int, user32) -> None:
+    """Bring an existing window forward without un-maximizing it or resetting its size/position.
+    Win32 SW_RESTORE (9) un-maximizes a visible maximized window, so only call it when minimized (IsIconic)."""
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, 9)   # SW_RESTORE: restores minimized window (back to maximized if it was maximized)
+    user32.SetForegroundWindow(hwnd)
+
+
 def hand_off(target: str) -> bool:
     """When a ScanSeal window is open, bring it to the front and tell it which scan to show. shortcut: Windows only."""
     if os.name != "nt":
@@ -113,8 +121,7 @@ def hand_off(target: str) -> bool:
     OPEN_FILE.write_text(target, encoding="utf-8")
     hwnd = u.FindWindowW(None, "ScanSeal")
     if hwnd:   # this process was started by the click, so Windows lets it bring the window forward
-        u.ShowWindow(hwnd, 9)   # SW_RESTORE
-        u.SetForegroundWindow(hwnd)
+        _bring_to_front(hwnd, u)
     return True
 
 

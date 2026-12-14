@@ -120,9 +120,21 @@ def test_launch_cmd_uses_parent_python_in_standard_install():
         assert r.launch(cmd) == [py, script], r.launch(cmd)
 
 
+def test_zap_jar_version_and_meta_probe():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        bat = os.path.join(d, "zap.bat")
+        open(bat, "w").close()
+        assert r._zap_jar_version(bat) == ""
+        open(os.path.join(d, "zap-2.17.0.jar"), "w").close()
+        assert r._zap_jar_version(bat) == "2.17.0"
+        assert r._probe(bat, r.BY_NAME["zap"]) == "2.17.0"
+
+
 if __name__ == "__main__":
     for f in (test_specs_consistent, test_hints, test_pip_hint_in_installed_app, test_health_check_shape,
               test_same_name_other_program_rejected, test_check_started_before_clear_does_not_cache_stale_answer,
-              test_broken_launcher_shim_rejected, test_launch_cmd_uses_parent_python_in_standard_install):
+              test_broken_launcher_shim_rejected, test_launch_cmd_uses_parent_python_in_standard_install,
+              test_zap_jar_version_and_meta_probe):
         f()
     print("all ok")
