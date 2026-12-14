@@ -360,19 +360,12 @@ ScanSeal has **no telemetry**. Network traffic happens only when you do one of t
 
 The same scan engine and the same safety checks work without the window, for scripts and CI pipelines.
 
-**Where `scanseal-cli.exe` lives and how to run it:**
-- ScanSeal installs `scanseal-cli.exe` next to `ScanSeal.exe` (by default `%LOCALAPPDATA%\Programs\ScanSeal\scanseal-cli.exe`) and **does not modify your `PATH`**. That means typing bare `scanseal-cli` fails with `CommandNotFoundException` unless you add that folder to `PATH` yourself.
-- **Run from any folder** — usually your **project folder**, because `--source .` scans your current working directory. In PowerShell, call the full path with `&` (the call operator):
+ScanSeal installs `scanseal-cli.exe` next to `ScanSeal.exe` (`%LOCALAPPDATA%\Programs\ScanSeal\scanseal-cli.exe` by default) and does **not** add it to `PATH`. Open PowerShell in the project folder you want to scan and run it with `&`:
 
 ```powershell
-# Point to the installed CLI once per PowerShell session
 $cli = "$env:LOCALAPPDATA\Programs\ScanSeal\scanseal-cli.exe"
 
-# Check version or options
-& $cli --version
-& $cli --help
-
-# From your project folder: scan source code and fail on High or Critical
+# Scan the current folder; fail the build on any High or Critical finding
 & $cli scan --source . --fail-on high --sarif results.sarif --no-history
 
 # Scan a public GitHub repo and export a CycloneDX SBOM + HTML report
@@ -383,11 +376,7 @@ $env:SCANSEAL_AUTH_HEADER = "Authorization: Bearer <token>"
 & $cli scan --target https://staging.example.com --profile standard --authorized --scope staging.example.com --auth-header-env SCANSEAL_AUTH_HEADER
 ```
 
-> [!TIP]
-> - **PowerShell `.\` rule:** If you `cd` into the ScanSeal install folder (or `dist\ScanSeal` after a local build), PowerShell does not run commands from the current folder without `.\` — type `.\scanseal-cli.exe scan --source C:\path\to\your-project --fail-on high` (pass an explicit `--source` path instead of `.`, otherwise `.` scans ScanSeal's own folder).
-> - **Other shells & source runs:** In Command Prompt (`cmd.exe`), run `"%LOCALAPPDATA%\Programs\ScanSeal\scanseal-cli.exe" scan ...`. From a source checkout, run `.\dist\ScanSeal\scanseal-cli.exe scan ...` (after building) or `python -m backend scan ...` from the repo root.
-> - **Optional `PATH` shortcut:** To use bare `scanseal-cli` from any folder in new terminals, add `%LOCALAPPDATA%\Programs\ScanSeal` to your user **Path** in **Windows Settings → System → About → Advanced system settings → Environment Variables**.
-> - The `scan` subcommand is optional with `scanseal-cli.exe` (`& $cli --source .` and `& $cli scan --source .` are equivalent).
+In Command Prompt, use `"%LOCALAPPDATA%\Programs\ScanSeal\scanseal-cli.exe" scan ...`. If you open PowerShell inside the ScanSeal install folder itself, prefix the executable with `.\` (`.\scanseal-cli.exe ...`). To run `scanseal-cli` from any folder without a path, add your ScanSeal install folder to your user `PATH`.
 
 | Option | Meaning |
 |---|---|
@@ -571,7 +560,7 @@ python -m backend --port 8731
 npm --prefix ui run dev
 ```
 
-Open `http://127.0.0.1:5173` and paste the printed token. To list the scanners found on your machine, run `python -m tools.registry`.
+Open `http://127.0.0.1:5173` and paste the printed token. To run a CLI scan from source, use `python -m backend scan ...`; to list the scanners found on your machine, run `python -m tools.registry`.
 
 > [!NOTE]
 > The in-app **Install** and **Remove** buttons for Python and downloaded tools work only in the packaged `ScanSeal.exe`, which owns `<app>\pytools` and `<app>\bin`. Build it with `.\packaging\build.bat`.
