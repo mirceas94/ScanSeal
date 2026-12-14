@@ -207,6 +207,8 @@ class ToolAdapter:
                 return self._done("failed", 0, f"exit code {result.returncode} after {elapsed:.1f}s: {tail}")
             try:
                 findings = self.parse(result, wd)
+            except ToolError as e:
+                return self._done("failed", 0, scrub(str(e), secrets))
             except Exception as e:  # unknown/broken output format
                 logging.exception(f"{self.name}: could not parse output")
                 return self._done("failed", 0, f"could not parse output: {scrub(str(e), secrets)}")
@@ -301,6 +303,7 @@ class MultiJobAdapter(ToolAdapter):
     _job = None
     _quiet = False
     _errored = 0
+    _error_detail = ""
 
     def jobs(self, target: str) -> list:
         raise NotImplementedError
@@ -325,19 +328,20 @@ class MultiJobAdapter(ToolAdapter):
         self._quiet = True
         try:
             for idx, job in enumerate(jobs, 1):
-                self._job, self._errored = job, 0
+                self._job, self._errored, self._error_detail = job, 0, ""
                 if self.ctx and len(jobs) > 1:
                     self._log(f"Scanning {self.item} {idx}/{len(jobs)}")
                 got = await super().run(target)
                 if self.status["status"] == "failed" and self.retry(self.status):
                     if self.ctx:
                         self._log(f"Retrying {self.item} {idx}/{len(jobs)} after transient error")
-                    self._errored = 0
+                    self._errored, self._error_detail = 0, ""
                     got = await super().run(target)
                 found += got
                 st = dict(self.status)
                 if st["status"] == "ok" and self._errored:       # an item that could not be checked is not a clean item
-                    st.update(status="failed", detail=f"{self._errored} {self.item}(s) could not be checked")
+                    extra = f": {self._error_detail}" if self._error_detail else ""
+                    st.update(status="failed", detail=f"{self._errored} {self.item}(s) could not be checked{extra}")
                 if st["status"] != "ok" and worst is None:
                     worst = st
         finally:

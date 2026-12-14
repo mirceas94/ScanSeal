@@ -81,8 +81,48 @@ def test_check_started_before_clear_does_not_cache_stale_answer():
         r.clear_cache()
 
 
+def test_broken_launcher_shim_rejected():
+    """Broken pip/uv launchers (uv trampoline error, ModuleNotFoundError traceback) must not report as installed."""
+    spec = r.BY_NAME["skillspector"]
+    real_find, real_probe, real_cands = r.find, r._probe, r.candidates
+    try:
+        r.find = lambda s: "C:/bad/skillspector.exe"
+        r.candidates = lambda exe: ["C:/bad/skillspector.exe"]
+        r._probe = lambda p, s: "error: uv trampoline failed to canonicalize script path\n"
+        r.clear_cache()
+        assert not r.check_tool(spec)["installed"] and r.resolve(spec) is None
+
+        # Falls through to a working second candidate when available
+        r.candidates = lambda exe: ["C:/bad/skillspector.exe", "C:/good/skillspector.exe"]
+        r._probe = lambda p, s: (
+            "Traceback (most recent call last):\nModuleNotFoundError: No module named 'skillspector'\n"
+            if "bad" in p else "skillspector 2.13.8\n"
+        )
+        r.clear_cache()
+        d = r.check_tool(spec)
+        assert d["installed"] and d["version"] == "2.13.8" and r.resolve(spec) == "C:/good/skillspector.exe"
+    finally:
+        r.find, r._probe, r.candidates = real_find, real_probe, real_cands
+        r.clear_cache()
+
+
+def test_launch_cmd_uses_parent_python_in_standard_install():
+    """Python3xx\\Scripts\\checkov.cmd has python.exe in Python3xx\\ (parent of Scripts\\), not Scripts\\."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        scripts = os.path.join(d, "Scripts")
+        os.makedirs(scripts)
+        py = os.path.join(d, "python.exe")
+        script = os.path.join(scripts, "checkov")
+        cmd = script + ".cmd"
+        for p in (py, script, cmd):
+            open(p, "w").close()
+        assert r.launch(cmd) == [py, script], r.launch(cmd)
+
+
 if __name__ == "__main__":
-    for f in (test_specs_consistent, test_hints, test_pip_hint_in_installed_app, test_health_check_shape, test_same_name_other_program_rejected,
-              test_check_started_before_clear_does_not_cache_stale_answer):
+    for f in (test_specs_consistent, test_hints, test_pip_hint_in_installed_app, test_health_check_shape,
+              test_same_name_other_program_rejected, test_check_started_before_clear_does_not_cache_stale_answer,
+              test_broken_launcher_shim_rejected, test_launch_cmd_uses_parent_python_in_standard_install):
         f()
     print("all ok")

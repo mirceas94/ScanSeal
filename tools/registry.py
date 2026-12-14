@@ -259,8 +259,26 @@ _CACHE_LOCK = threading.Lock()
 _GEN = 0    # bumped by clear_cache(): a check that started before it must not store its (possibly stale) answer
 
 
+_BROKEN_PROBE = (
+    "error: uv trampoline",
+    "fatal error in launcher",
+    "traceback (most recent call last):",
+    "modulenotfounderror:",
+    "importerror:",
+)
+
+
+def _probe_ok(out: str, spec: ToolSpec) -> bool:
+    low = (out or "").lower()
+    if any(marker in low for marker in _BROKEN_PROBE):
+        return False
+    if spec.ident and spec.ident not in low:
+        return False
+    return True
+
+
 def _detect(spec: ToolSpec) -> Tuple[Optional[str], str]:
-    """(path or None, version output) with the identity check; cached until clear_cache()."""
+    """(path or None, version output) with identity & broken-launcher checks; cached until clear_cache()."""
     with _CACHE_LOCK:
         if spec.name in _CACHE:
             return _CACHE[spec.name]
@@ -268,11 +286,11 @@ def _detect(spec: ToolSpec) -> Tuple[Optional[str], str]:
     path, out = find(spec), ""
     if path:
         out = _probe(path, spec)
-        if spec.ident and spec.ident not in out.lower():  # a different program with the same name: try other copies
-            path = None
+        if not _probe_ok(out, spec):  # broken launcher/shim or different program with same name: try other copies
+            path, out = None, ""
             for alt in candidates(spec.exe)[1:]:
                 alt_out = _probe(alt, spec)
-                if spec.ident in alt_out.lower():
+                if _probe_ok(alt_out, spec):
                     path, out = alt, alt_out
                     break
     with _CACHE_LOCK:

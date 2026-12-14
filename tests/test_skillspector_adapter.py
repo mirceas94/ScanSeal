@@ -120,6 +120,10 @@ with mock.patch("tools.adapters.base.resolve", return_value="skillspector.exe"),
     z = SkillSpectorAdapter(Cfg(True), Ctx())
     assert asyncio.run(z.run(two)) == [] and z.status["status"] == "failed", z.status
 
+with mock.patch("tools.adapters.base.resolve", return_value="skillspector.exe"), mock.patch("tools.adapters.base.arun_cmd", runner(1, "")):
+    z = SkillSpectorAdapter(Cfg(True), Ctx())
+    assert asyncio.run(z.run(two)) == [] and z.status["status"] == "failed" and "boom" in z.status["detail"], z.status
+
 # --- installer: a pip tool that needs 3.12 is refused with a plain message when the newest Python is older, and gets the pinned requirement otherwise
 binpath.APP_DIR = tempfile.mkdtemp()
 try:
