@@ -11,6 +11,24 @@ from tools.adapters.base import ToolAdapter
 WORDLIST = os.path.join(os.path.dirname(__file__), "..", "wordlists", "common.txt")
 HIT_CODES = (200, 204, 301, 302, 307, 401, 403)
 
+
+def wordlist_for(workdir: str, logout_regex: str = "") -> str:
+    """Return WORDLIST, or a filtered temp copy in workdir excluding paths that match logout_regex."""
+    if not logout_regex:
+        return WORDLIST
+    try:
+        rx = re.compile(logout_regex)
+    except re.error:
+        return WORDLIST
+    out_path = os.path.join(workdir, "wordlist.txt")
+    with open(WORDLIST, encoding="utf-8") as src, open(out_path, "w", encoding="utf-8") as dst:
+        for line in src:
+            word = line.strip()
+            if not word or rx.search("/" + word.lstrip("/")):
+                continue
+            dst.write(word + "\n")
+    return out_path
+
 _SENSITIVE = re.compile(
     r"(^|/)(\.git|\.svn|\.hg|\.env[^/]*|\.htpasswd|\.htaccess|\.aws|\.ssh|\.npmrc|\.ds_store|id_rsa[^/]*|wp-config[^/]*"
     r"|web\.config|application\.properties|phpinfo\.php|server-(status|info)|(access|error|debug)\.log"

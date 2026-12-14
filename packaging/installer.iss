@@ -14,7 +14,7 @@
 ; Silent install: ScanSeal-Setup.exe /VERYSILENT /COMPONENTS="app,grp_dependency,grp_dependency\tool_trivy" (a tool needs its group listed too)
 
 #ifndef AppVersion
-  #define AppVersion "0.3.9"
+  #define AppVersion "0.4.0"
 #endif
 
 [Setup]
@@ -587,7 +587,7 @@ end;
 
 // Each pip tool gets its own venv in {app}\pytools\<id> (plan 10.7): its dependencies cannot clash with another tool's
 // or the user's packages, and uninstalling deletes the folder with all of them. A half-made venv is removed.
-// pip walks every PATH folder; under Setup a user-made junction on PATH (e.g. %USERPROFILE%\.lmstudioin) fails with
+// pip walks every PATH folder; under Setup a user-made junction on PATH fails with
 // WinError 448 "untrusted mount point" and the whole install with it. pip needs no PATH, so it gets only Windows' own.
 const
   PIP_PATH = 'set "PATH=%SystemRoot%\System32;%SystemRoot%"&& ';
@@ -774,6 +774,7 @@ var
   rc: Integer;
 begin
   rc := RunCmd('taskkill /IM ScanSeal.exe /T /F >nul 2>&1');
+  rc := RunCmd('taskkill /IM scanseal-cli.exe /T /F >nul 2>&1');
   Script := ExpandConstant('{tmp}\sa-stop-zap.ps1');
   SaveStringToFile(Script,
     'Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "java.exe" -and $_.CommandLine -like "*\.scanseal\zap*" } | ' +

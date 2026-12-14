@@ -118,3 +118,29 @@ test("durations read as h/min/s", () => {
   assert.equal(duration(65), "1 min 05 s")
   assert.equal(duration(3725), "1 h 02 min")
 })
+
+test("engine log records ok tools, phase completion, and progress milestones without ticker spam", () => {
+  const s = applyBatch(
+    emptyLive(),
+    indexed([
+      ev("phase_started", { phase: "dast", message: "Dynamic Application Security Testing" }),
+      ev("progress", { phase: "dast", tool: "zap", message: "Starting ZAP daemon..." }),
+      ev("progress", { phase: "dast", tool: "zap", message: "Starting ZAP daemon..." }), // duplicate ignored
+      ev("progress", { phase: "dast", tool: "nuclei", message: "nuclei: running (4 s)" }), // ticker ignored
+      ev("progress", { phase: "dast", tool: "zap", message: "ZAP spider: 12%" }), // noisy intermediate % ignored
+      ev("progress", { phase: "dast", tool: "zap", message: "ZAP spider: 50%" }), // milestone kept
+      ev("tool_status", { phase: "dast", tool: "zap", data: { tool: "zap", status: "ok", findings: 3, detail: "" } }),
+      ev("tool_status", { phase: "dast", tool: "sqlmap", data: { tool: "sqlmap", status: "failed", findings: 0, detail: "boom" } }),
+      ev("phase_done", { phase: "dast", data: { findings: 3 } }),
+    ]),
+  )
+  const msgs = s.log.map((l) => [l.tool, l.level, l.message])
+  assert.deepEqual(msgs, [
+    ["", "info", "Dynamic Application Security Testing"],
+    ["zap", "info", "Starting ZAP daemon..."],
+    ["zap", "info", "ZAP spider: 50%"],
+    ["zap", "ok", "ok — 3 findings"],
+    ["sqlmap", "error", "failed - boom"],
+    ["", "ok", "Stage done: Dynamic Application Security Testing — 3 new findings"],
+  ])
+})

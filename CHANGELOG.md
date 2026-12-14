@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
+### Added
+- **Authenticated scanning across all web & API tools** — header authentication (`Name: value`) now propagates origin-scoped to `httpx`, `katana`, `nuclei`, `feroxbuster`, `ffuf`, `dalfox`, `schemathesis`, `sqlmap`, and built-in HTTP header, sensitive-data, and GraphQL checks. Tools that support config/header files (`nuclei`, `katana`, `feroxbuster`, `ffuf`, `sqlmap`, `httpx`) load headers from auto-deleted temp files inside the scan workdir so secrets stay off process `argv`, and crawlers/fuzzers exclude `logout_regex` endpoints so stateful sessions stay alive.
+- **Centralized secret scrubbing** — every `Finding`, `ScanEvent`, tool status detail, and subprocess error/timeout message is scrubbed of auth credentials and URL userinfo before reaching history, exports, or UI streams.
+- **Tech-aware Nuclei scanning in Standard profile** — technologies fingerprinted by `httpx` in the network phase are normalized and appended to Nuclei's `-tags` list in `Standard` mode, while `Deep` mode keeps running all non-intrusive templates without `-tags`.
+- **Standalone `scanseal-cli.exe` & full CLI/CI parity** — the Windows installer now ships a console binary (`scanseal-cli.exe`) alongside `ScanSeal.exe` in the app folder (`%LOCALAPPDATA%\Programs\ScanSeal` by default; `PATH` is not modified). Added `--version`, `--repo`, `--shallow`, `--api-spec`, `--graphql-url`, `--licenses`, `--enable`/`--disable`, `--auth-header-env`, `--json`, `--html`, `--pdf`, `--sbom` (exported before cloned repos are deleted), `--no-history`, `--ignore-suppressions`, `--refresh-enrichment`, and offline-safe EPSS/KEV enrichment on CLI reports.
+- **Cross-process scan lock** — a Windows named mutex (`Local\ScanSeal.ScanLock`, with `flock` fallback off Windows) prevents desktop scans, CLI scans, and database refreshes from colliding on ZAP, tool databases, or `history.db`.
+- **Repo-local `.scanseal.toml` configuration** — zero-dependency TOML (`tomllib`) configuration auto-loaded by the CLI (including inside cloned `--repo` targets, with authorization re-gating) and previewed on **New scan** with an explicit **Apply repo settings** banner and visible, clearable scope chips. Enforces a 64 KB limit, symlink containment, and a strict key allowlist (never allows `authorized` or credentials; `exclude_paths` is validated and reserved for `v0.5.0`).
+
+### Changed
+- **Transparent live Engine log** — the **Engine log** tab on **Live scan** now streams full execution details: target/profile/auth-mode summary, scheduled stages & scanners, sanitized tool commands (binary basename only, temp workdirs masked, all credentials scrubbed), technology & crawl handoffs (`httpx` → `nuclei`, `katana` → web scanners), ZAP stage transitions, per-tool timings & exit codes, phase dedup counts, and a final severity/coverage summary — plus live text search, **All / Issues** filtering, **Copy**, and **Latest** jump controls.
+- **Balanced New scan layout** — on wide desktop screens (`xl+`), the right-hand **Scanners** panel now matches the exact height of the left column (**Target**, **Scan profile**, and **API & authentication**) and automatically shrinks its scroll area whenever a stale-database notification appears above it or the left column resizes.
+- **Lean `scanseal-cli.exe` packaging & release verification** — excluded desktop-only packages (`webview`, `fastapi`, `uvicorn`, `starlette`, `pydantic`) from the CLI PyInstaller build and added `--version` / `--help` smoke checks for `scanseal-cli.exe` to the automated Windows release workflow.
+
+### Security
+- **Origin-scoped redirect hardening** — built-in authenticated HTTP requests (`scanners/http_auth.py`) resolve relative redirects safely, cap redirect hops, reject non-`http(s)` redirect schemes, and strip auth headers on any cross-origin redirect.
+
+### Fixed
+- **Notification click preserves window size and maximized state** — clicking a scan-finished Windows notification while ScanSeal is open now only calls `SW_RESTORE` when the window is actually minimized (`IsIconic`), instead of un-maximizing or resetting an open window to its default size.
+- **Version detection & update checks for OWASP ZAP, sslyze, and MCP Scanner** — ZAP now reads its installed version from `zap-<ver>.jar` (zero JVM startup), `sslyze` and `mcp-scanner` read their installed package metadata (`sslyze` / `cisco-ai-mcp-scanner`), and **Tools → Check for updates** now checks `cisco-ai-mcp-scanner` on PyPI and compares ZAP & `sslyze` versions properly.
+- **Checkov `.cmd` launcher & JSON output handling** — `tools/binpath.py` now resolves `..\python.exe` for standard Python `Scripts\checkov.cmd` installs (not only venv `Scripts\python.exe`), fixing `ModuleNotFoundError` crashes when a different Python version is first on `PATH`. Checkov and Bandit adapters also handle empty stdout cleanly on exit `0` and surface real `stderr` errors on exit `1` instead of `Expecting value: line 1 column 1 (char 0)`.
+- **Broken external tool shims detected cleanly** — `tools/registry.py` now rejects orphaned/broken `uv` or `pip` launchers (such as `uv trampoline` errors or Python import tracebacks during version probes) and falls through to working copies or marks the tool Missing so **Tools** can install a working copy. `MultiJobAdapter` / SkillSpector also preserve real `stderr` error details when a job fails.
+- **Scanner coverage pills for skipped tools** — tools that were cleanly skipped (not applicable to the target) now show in neutral styling instead of an amber warning triangle and are counted separately from tools that actually ran.
+- **Live scan tool notes** — non-empty status notes on completed tools (such as form-login-only or non-applicable auth reminders) now appear on **Live scan** as well as the Results coverage dialog, and skipped adapters no longer emit warning logs in CLI output.
+- **Cloned-repo config failure cleanup** — if a cloned repository's `.scanseal.toml` fails validation or authorization re-gating, its scan history row is cleanly marked `failed` instead of staying `running`, while the temporary clone is still removed.
+- **`.scanseal.toml` tool allowlist** — rejected non-scanner utility `syft` in `[tools]` toggles so `.scanseal.toml` validates cleanly against actual runnable scanners.
+
+### Documentation
+- Updated `README.md`, `SECURITY.md`, issue templates, and the release-notes template for `scanseal-cli.exe` (Windows PowerShell and Command Prompt invocation and non-`PATH` install location), `.scanseal.toml`, origin-scoped header auth, `httpx` → Nuclei tech tags, the upgraded **Live scan → Engine log**, skipped-tool coverage pills, broken-shim troubleshooting, exact Settings labels, and corrected TruffleHog's description to reflect that it always runs offline (`--no-verification`).
+
 ## [0.3.9] - 2026-12-04
 
 ### Added
@@ -31,7 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Tools sat at 0% until they finished** — every scanner now shows a rising progress estimate while it runs, including the built-in Nmap, Semgrep, Gitleaks, Trivy, npm audit and pip-audit runs. The estimate is time-based and stops at 90%; a finished tool shows 100%.
 - The severity and scanner coverage cards on the scan results screen are now the same width, and the findings list and finding details below them split the screen at the same point.
-- **The installer could not install zizmor, WAFW00F and checkdmarc** ("code 1") when a folder on the user's PATH was a link Windows does not trust inside Setup (for example `%USERPROFILE%\.lmstudio\bin`). pip now runs with only Windows' own folders on PATH, and the setup log keeps pip's error text when an install fails.
+- **The installer could not install zizmor, WAFW00F and checkdmarc** ("code 1") when a folder on the user's PATH was a junction or symlink Windows does not trust inside Setup. pip now runs with only Windows' own folders on PATH, and the setup log keeps pip's error text when an install fails.
 - The "these tools could not be installed" message no longer interrupts a silent install (`/SUPPRESSMSGBOXES`).
 
 ### Documentation
@@ -180,7 +211,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial Windows desktop release (originally named Security Agent, now ScanSeal): local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React + Vite UI inside `pywebview`, four-phase scan orchestrator, explicit active-scan consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/CycloneDX SBOM exports, and Inno Setup 6 Windows installer.
 
-[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.3.9...HEAD
+[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/mirceas94/ScanSeal/compare/v0.3.9...v0.4.0
 [0.3.9]: https://github.com/mirceas94/ScanSeal/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/mirceas94/ScanSeal/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/mirceas94/ScanSeal/compare/v0.3.6...v0.3.7

@@ -73,6 +73,7 @@ class ScanConfig:
     shallow: bool = False                # repo only: latest commit, skips the history (older leaked secrets stay hidden)
     licenses: bool = False               # Trivy license notes (Low/Info, never a vulnerability); off unless switched on
     crawled: List[str] = field(default_factory=list, init=False, repr=False, compare=False)   # set by Katana during the scan, read by Dalfox, SQLMap, Nuclei
+    detected_tech: List[str] = field(default_factory=list, init=False, repr=False, compare=False)  # set by httpx (network), read by Nuclei (Standard)
 
     def __post_init__(self):
         from tools.registry import BY_NAME

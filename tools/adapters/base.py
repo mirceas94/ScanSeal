@@ -23,13 +23,16 @@ The base does everything else, the same way for every tool:
 """
 
 import logging
+import os
 import re
 import subprocess
 import tempfile
-from typing import Iterable, List, Optional, Sequence
+import time
+from typing import Iterable, List, Optional, Sequence, Tuple
 
 from scanners.data_types import Finding, Severity
 from scanners.events import arun_cmd, child_env, ticking
+from scanners.redact import scrub, scrub_finding
 from tools.binpath import launch
 from tools.registry import BY_NAME, ToolSpec, resolve
 
@@ -41,6 +44,43 @@ _SEVERITY = {
 }
 # cmd.exe metacharacters: list2cmdline does not quote these, so a .bat/.cmd wrapper would run them
 _CMD_META = re.compile(r'[&|<>^%"!\r\n]')
+# Flags whose following value may carry an inline auth header/cookie; masked as defense-in-depth in logs
+_SENSITIVE_FLAGS = {"-h", "--header", "--headers", "--cookie", "-b", "--auth", "--authorization"}
+
+
+def format_cmd_for_log(cmd: Sequence[str], workdir: str = "", secrets: Sequence[str] = ()) -> str:
+    """Format a subprocess command for the live Engine log: basename-only binary, <workdir> placeholder,
+    and every auth header/secret scrubbed so credentials and temp paths never appear in the log."""
+    if not cmd:
+        return ""
+    parts: List[str] = []
+    wd_norm = os.path.normpath(workdir) if workdir else ""
+    mask_next = False
+    for idx, raw in enumerate(cmd):
+        arg = str(raw)
+        if idx == 0:
+            arg = os.path.basename(arg) or arg
+        elif idx == 1 and parts[0].lower() in ("python", "python.exe", "python3", "python3.exe") and os.path.sep in arg:
+            arg = os.path.basename(arg) or arg
+        else:
+            if wd_norm:
+                norm_arg = os.path.normpath(arg)
+                if norm_arg == wd_norm:
+                    arg = "<workdir>"
+                elif norm_arg.startswith(wd_norm + os.path.sep):
+                    arg = "<workdir>" + norm_arg[len(wd_norm):]
+                elif workdir in arg:
+                    arg = arg.replace(workdir, "<workdir>")
+            if mask_next:
+                mask_next = False
+                if not arg.startswith("<workdir>") and (":" in arg or "=" in arg):
+                    arg = "***"
+            elif arg.lower() in _SENSITIVE_FLAGS:
+                mask_next = True
+        if " " in arg and not (arg.startswith('"') and arg.endswith('"')):
+            arg = f'"{arg}"'
+        parts.append(arg)
+    return scrub(" ".join(parts), secrets)
 
 
 def severity_from(value, default: Severity = Severity.MEDIUM) -> Severity:
@@ -60,11 +100,35 @@ class ToolAdapter:
     env: Optional[dict] = None           # extra environment variables for the process (on top of child_env())
     default_on: bool = True              # False = only runs when switched on in ScanConfig.tools
     min_profile: str = "quick"           # lowest profile where this adapter runs by default ("quick" | "standard" | "deep")
+    uses_header_auth: bool = False       # True = adapter propagates ScanConfig.auth.header (origin-scoped)
 
     def __init__(self, config=None, ctx=None):
         self.config = config             # ScanConfig: profile/scope drive tool settings (templates, wordlists, levels)
         self.ctx = ctx                   # ScanContext or ScopedContext (set by the orchestrator)
         self.status: dict = {}
+
+    # --- auth helpers -----------------------------------------------------
+    def _auth_header(self) -> str:
+        auth = getattr(self.config, "auth", None)
+        return (getattr(auth, "header", "") or "").strip() if auth is not None else ""
+
+    def _auth_header_pair(self) -> Optional[Tuple[str, str]]:
+        raw = self._auth_header()
+        if ":" not in raw:
+            return None
+        name, val = raw.split(":", 1)
+        name, val = name.strip(), val.strip()
+        return (name, val) if name and val else None
+
+    def _auth_logout_regex(self) -> str:
+        auth = getattr(self.config, "auth", None)
+        return (getattr(auth, "logout_regex", "") or "").strip() if auth is not None else ""
+
+    def _auth_secrets(self) -> List[str]:
+        auth = getattr(self.config, "auth", None)
+        if auth is not None and hasattr(auth, "secrets"):
+            return [s for s in auth.secrets() if s]
+        return []
 
     # --- to implement -----------------------------------------------------
     def build_cmd(self, exe: str, target: str, workdir: str) -> List[str]:
@@ -108,55 +172,87 @@ class ToolAdapter:
         if not exe:
             return self._done("missing", 0, f"{self.spec.title} is not installed")
         self._progress(0, f"{self.spec.title}: starting")
+        secrets = self._auth_secrets()
+        t0 = time.monotonic()
         with tempfile.TemporaryDirectory(prefix=f"sa-{self.name}-", ignore_cleanup_errors=True) as wd:
             try:
                 cmd = self.build_cmd(exe, target, wd)
                 self._check_args(exe, cmd)
                 cmd = launch(cmd[0]) + cmd[1:]      # a venv's checkov.cmd: run its script with the venv's python
+                if self.ctx:
+                    safe_cmd = format_cmd_for_log(cmd, wd, secrets)
+                    self._log(f"Running {self.spec.title} (timeout {int(self.timeout)}s): {safe_cmd}")
                 # env only when the adapter sets some: it is added to child_env(), which keeps the git hardening
                 extra = {"env": {**child_env(), **self.env}} if self.env else {}
                 async with ticking(self.ctx, self.name, self.timeout):
                     result = await arun_cmd(cmd, self.ctx, timeout=self.timeout, cwd=self.cwd, **extra)
             except subprocess.TimeoutExpired:
-                # tools that write an output file as they go leave results behind: keep them
+                # tools that write an output file as they go leave results behind: keep them (never pass raw cmd)
                 try:
-                    partial = self.parse(subprocess.CompletedProcess(cmd, -1, "", ""), wd)
+                    partial = self.parse(subprocess.CompletedProcess([], -1, "", ""), wd)
                 except Exception:
                     partial = []
+                for f in partial:
+                    scrub_finding(f, secrets)
                 self._done("timeout", len(partial), f"stopped after {int(self.timeout)} s"
                            + (" (partial results kept)" if partial else ""))
                 return partial
             except FileNotFoundError as e:
-                return self._done("missing", 0, str(e))
+                return self._done("missing", 0, scrub(str(e), secrets))
             except ToolError as e:
-                return self._done("failed", 0, str(e))
+                return self._done("failed", 0, scrub(str(e), secrets))
+            elapsed = time.monotonic() - t0
             if result.returncode not in self.ok_codes:
-                tail = (result.stderr or result.stdout or "").strip()[-400:]
-                return self._done("failed", 0, f"exit code {result.returncode}: {tail}")
+                tail = scrub((result.stderr or result.stdout or "").strip()[-400:], secrets)
+                return self._done("failed", 0, f"exit code {result.returncode} after {elapsed:.1f}s: {tail}")
             try:
                 findings = self.parse(result, wd)
+            except ToolError as e:
+                return self._done("failed", 0, scrub(str(e), secrets))
             except Exception as e:  # unknown/broken output format
                 logging.exception(f"{self.name}: could not parse output")
-                return self._done("failed", 0, f"could not parse output: {e}")
+                return self._done("failed", 0, f"could not parse output: {scrub(str(e), secrets)}")
+        for f in findings:
+            scrub_finding(f, secrets)
         self._progress(100, f"{self.spec.title}: {len(findings)} findings")
         auth = getattr(self.config, "auth", None)
-        self._done("ok", len(findings), "ran without the scan's login (only ZAP uses it)"
-                   if self.phase in ("network", "dast") and auth is not None and auth.enabled else "")
+        detail = ""
+        if self.phase in ("network", "dast") and auth is not None and auth.enabled:
+            if auth.header and self.uses_header_auth:
+                detail = ""
+            elif auth.login_url and not auth.header:
+                detail = "ran without form login (only ZAP submits login forms)"
+            elif not self.uses_header_auth:
+                detail = "ran without the scan's login (not applicable to this check)"
+        if self.ctx:
+            note = f" ({detail})" if detail else ""
+            self._log(
+                f"Finished in {elapsed:.1f}s (exit {result.returncode}) — {len(findings)} finding(s){note}"
+            )
+        self._done("ok", len(findings), detail)
         return findings
 
     def _check_args(self, exe: str, cmd: List[str]) -> None:
         if exe.lower().endswith((".bat", ".cmd")):
             bad = [a for a in cmd[1:] if _CMD_META.search(str(a))]
             if bad:
-                raise ToolError(f"refusing to pass {bad[0]!r} to {exe}: cmd.exe would interpret it")
+                safe = scrub(repr(bad[0]), self._auth_secrets())
+                raise ToolError(f"refusing to pass {safe} to {exe}: cmd.exe would interpret it")
 
     def _progress(self, pct: float, message: str) -> None:
         if self.ctx:
             self.ctx.progress(pct, message, tool=self.name)
 
+    def _log(self, message: str) -> None:
+        if self.ctx and hasattr(self.ctx, "log"):
+            self.ctx.log(message, tool=self.name)
+
     def _done(self, status: str, count: int, detail: str = "") -> List[Finding]:
+        detail = scrub(detail, self._auth_secrets())
         self.status = {"tool": self.name, "status": status, "findings": count, "detail": detail}
-        if status != "ok":
+        if status == "skipped":
+            logging.info(f"{self.name}: {status} {detail}")
+        elif status != "ok":
             logging.warning(f"{self.name}: {status} {detail}")
         if self.ctx:
             self.ctx.emit("tool_status", tool=self.name, message=status, data=dict(self.status))
@@ -207,6 +303,7 @@ class MultiJobAdapter(ToolAdapter):
     _job = None
     _quiet = False
     _errored = 0
+    _error_detail = ""
 
     def jobs(self, target: str) -> list:
         raise NotImplementedError
@@ -225,19 +322,26 @@ class MultiJobAdapter(ToolAdapter):
         jobs = self.jobs(target)
         if not jobs:
             return self._done("skipped", 0, self.none_found)
+        if self.ctx:
+            self._log(f"Found {len(jobs)} {self.item}(s) to scan")
         found, worst = [], None
         self._quiet = True
         try:
-            for job in jobs:
-                self._job, self._errored = job, 0
+            for idx, job in enumerate(jobs, 1):
+                self._job, self._errored, self._error_detail = job, 0, ""
+                if self.ctx and len(jobs) > 1:
+                    self._log(f"Scanning {self.item} {idx}/{len(jobs)}")
                 got = await super().run(target)
                 if self.status["status"] == "failed" and self.retry(self.status):
-                    self._errored = 0
+                    if self.ctx:
+                        self._log(f"Retrying {self.item} {idx}/{len(jobs)} after transient error")
+                    self._errored, self._error_detail = 0, ""
                     got = await super().run(target)
                 found += got
                 st = dict(self.status)
                 if st["status"] == "ok" and self._errored:       # an item that could not be checked is not a clean item
-                    st.update(status="failed", detail=f"{self._errored} {self.item}(s) could not be checked")
+                    extra = f": {self._error_detail}" if self._error_detail else ""
+                    st.update(status="failed", detail=f"{self._errored} {self.item}(s) could not be checked{extra}")
                 if st["status"] != "ok" and worst is None:
                     worst = st
         finally:

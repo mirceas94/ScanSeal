@@ -30,6 +30,7 @@ class SqlmapAdapter(ToolAdapter):
     name = "sqlmap"
     default_on = False       # explicit opt-in only
     weight = 2.0
+    uses_header_auth = True
 
     @property
     def deep(self):
@@ -45,11 +46,19 @@ class SqlmapAdapter(ToolAdapter):
 
     def build_cmd(self, exe, target, workdir):
         urls = url_file(self.config, target, workdir, "urls.txt", params_only=True)   # Katana's pages: no second crawl
-        return [exe, *(["-m", urls] if urls else ["-u", target, "--crawl", "2" if self.deep else "1"]), "--batch", "--disable-coloring",
-                "--flush-session", "--output-dir", os.path.join(workdir, "out"),
-                "--level", "2" if self.deep else "1", "--risk", "1", "--technique", "BEUT",
-                "--threads", "1", "--timeout", "5", "--retries", "0",
-                "--answers", _ANSWERS]
+        cmd = [exe, *(["-m", urls] if urls else ["-u", target, "--crawl", "2" if self.deep else "1"]), "--batch", "--disable-coloring",
+               "--flush-session", "--output-dir", os.path.join(workdir, "out"),
+               "--level", "2" if self.deep else "1", "--risk", "1", "--technique", "BEUT",
+               "--threads", "1", "--timeout", "5", "--retries", "0",
+               "--answers", _ANSWERS]
+        header = self._auth_header()
+        if header:
+            cfg_path = os.path.join(workdir, "sqlmap.conf")
+            safe_hdr = header.replace("%", "%%")  # configparser interpolation escape
+            with open(cfg_path, "w", encoding="utf-8") as fh:
+                fh.write(f"[Target]\n\n[Request]\nheaders = {safe_hdr}\nignoreRedirects = True\n")
+            cmd += ["-c", cfg_path]
+        return cmd
 
     def parse(self, result, workdir):
         if "Traceback (most recent call last)" in result.stdout:

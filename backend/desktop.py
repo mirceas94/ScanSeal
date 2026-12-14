@@ -90,13 +90,21 @@ TOAST_PS = (
 # again. That second process hands the scan to the open window through OPEN_FILE and exits.
 LINK_RE = re.compile(r"scanseal:(?://)?(scans/\d{1,9})/?", re.IGNORECASE)
 OPEN_FILE = Path.home() / ".scanseal" / "open"
-INSTANCE_MUTEX = "Local\ScanSeal.App.window"
+INSTANCE_MUTEX = r"Local\ScanSeal.App.window"
 
 
 def link_target(link: Optional[str]) -> Optional[str]:
     """scanseal:scans/7 -> "scans/7". Any web page can launch a scanseal: link, so nothing but a scan number gets through."""
     m = LINK_RE.fullmatch((link or "").strip())
     return m.group(1).lower() if m else None
+
+
+def _bring_to_front(hwnd: int, user32) -> None:
+    """Bring an existing window forward without un-maximizing it or resetting its size/position.
+    Win32 SW_RESTORE (9) un-maximizes a visible maximized window, so only call it when minimized (IsIconic)."""
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, 9)   # SW_RESTORE: restores minimized window (back to maximized if it was maximized)
+    user32.SetForegroundWindow(hwnd)
 
 
 def hand_off(target: str) -> bool:
@@ -113,8 +121,7 @@ def hand_off(target: str) -> bool:
     OPEN_FILE.write_text(target, encoding="utf-8")
     hwnd = u.FindWindowW(None, "ScanSeal")
     if hwnd:   # this process was started by the click, so Windows lets it bring the window forward
-        u.ShowWindow(hwnd, 9)   # SW_RESTORE
-        u.SetForegroundWindow(hwnd)
+        _bring_to_front(hwnd, u)
     return True
 
 

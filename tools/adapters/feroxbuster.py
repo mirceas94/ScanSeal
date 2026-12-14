@@ -5,17 +5,35 @@ import json
 import os
 
 from tools.adapters import register
-from tools.adapters.discovery import HIT_CODES, WORDLIST, DiscoveryAdapter
+from tools.adapters.discovery import HIT_CODES, WORDLIST, DiscoveryAdapter, wordlist_for
 
 
 @register
 class FeroxbusterAdapter(DiscoveryAdapter):
     name = "feroxbuster"
     min_profile = "deep"     # recursive discovery on same wordlist as ffuf: Standard runs flat ffuf, Deep adds recursive feroxbuster
+    uses_header_auth = True
 
     def build_cmd(self, exe, target, workdir):
         self._out = os.path.join(workdir, "ferox.jsonl")
-        return [exe, "-u", target, "-w", WORDLIST, "--json", "-o", self._out, "--silent", "--no-state",
+        pair = self._auth_header_pair()
+        wordlist = WORDLIST
+        if pair:
+            self.cwd = workdir
+            logout_rx = self._auth_logout_regex()
+            cfg_path = os.path.join(workdir, "ferox-config.toml")
+            lines = [
+                f"headers = {{ {json.dumps(pair[0])} = {json.dumps(pair[1])} }}",
+                "redirects = false",
+            ]
+            if logout_rx:
+                lines.append(f"dont_scan = [{json.dumps(logout_rx)}]")
+            with open(cfg_path, "w", encoding="utf-8") as fh:
+                fh.write("\n".join(lines) + "\n")
+            wordlist = wordlist_for(workdir, logout_rx)
+        else:
+            self.cwd = None
+        return [exe, "-u", target, "-w", wordlist, "--json", "-o", self._out, "--silent", "--no-state",
                 "-d", "3" if self.deep else "2", "-t", "20", "--rate-limit", "50", "--timeout", "5",
                 "--time-limit", f"{int(self.timeout) - 30}s", "-s", *map(str, HIT_CODES)]
 

@@ -40,9 +40,10 @@ const target = (t: ToolInfo) => t.hint.target ?? ""
 const appUpdates = (t: ToolInfo) => Boolean(t.winget || t.managed)
 
 function updateCommand(t: ToolInfo): string {
+  const pkg = t.pip_pin || t.pip
   if (t.winget) return `winget upgrade --id ${t.winget} --exact`
-  if (t.managed) return `pip install --upgrade ${t.pip} (in the app's own Python environment)`
-  if (t.pip) return `python -m pip install --upgrade ${t.pip}`
+  if (t.managed) return `pip install --upgrade ${pkg} (in the app's own Python environment)`
+  if (pkg) return `python -m pip install --upgrade ${pkg}`
   return t.url ?? ""
 }
 

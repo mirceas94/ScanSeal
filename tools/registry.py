@@ -10,6 +10,7 @@ winget IDs below were verified with `winget show --id <id> --exact`; tools witho
 a verified package list a download URL only.
 """
 
+import glob
 import os
 import re
 import subprocess
@@ -197,8 +198,40 @@ def find(spec: ToolSpec) -> Optional[str]:
     return which(spec.exe)
 
 
+def _zap_jar_version(path: str) -> str:
+    """Read ZAP's installed version from zap-<ver>.jar beside zap.bat/zap.sh without starting the JVM."""
+    d = os.path.dirname(path)
+    for jar in sorted(glob.glob(os.path.join(d, "zap-*.jar"))):
+        stem = os.path.splitext(os.path.basename(jar))[0]
+        m = _VER.search(stem)
+        if m:
+            return m.group().rstrip(".")
+    return ""
+
+
+def _pip_pkg_version(path: str, dist_name: str) -> str:
+    """Read an installed Python tool's version from importlib.metadata using the Python that owns `path`."""
+    d = os.path.dirname(path)
+    py_names = ("python.exe",) if os.name == "nt" else ("python3", "python")
+    for folder in (d, os.path.dirname(d)):
+        for py_name in py_names:
+            py = os.path.join(folder, py_name)
+            if os.path.isfile(py):
+                out = _run(py, ("-c", "import importlib.metadata as m, sys; print(m.version(sys.argv[1]))", dist_name))
+                return out.strip()
+    return ""
+
+
+# Tools that lack a working --version flag: probe via package metadata instead of running --version
+_META_DIST = {"sslyze": "sslyze", "mcp-scanner": "cisco-ai-mcp-scanner"}
+
+
 def _probe(path: str, spec: ToolSpec) -> str:
     """Raw output of the tool's version command ("" if none or it failed)."""
+    if spec.name == "zap":
+        return _zap_jar_version(path)
+    if spec.name in _META_DIST:
+        return _pip_pkg_version(path, _META_DIST[spec.name])
     return _run(path, spec.version_args) if spec.version_args else ""
 
 
@@ -259,8 +292,26 @@ _CACHE_LOCK = threading.Lock()
 _GEN = 0    # bumped by clear_cache(): a check that started before it must not store its (possibly stale) answer
 
 
+_BROKEN_PROBE = (
+    "error: uv trampoline",
+    "fatal error in launcher",
+    "traceback (most recent call last):",
+    "modulenotfounderror:",
+    "importerror:",
+)
+
+
+def _probe_ok(out: str, spec: ToolSpec) -> bool:
+    low = (out or "").lower()
+    if any(marker in low for marker in _BROKEN_PROBE):
+        return False
+    if spec.ident and spec.ident not in low:
+        return False
+    return True
+
+
 def _detect(spec: ToolSpec) -> Tuple[Optional[str], str]:
-    """(path or None, version output) with the identity check; cached until clear_cache()."""
+    """(path or None, version output) with identity & broken-launcher checks; cached until clear_cache()."""
     with _CACHE_LOCK:
         if spec.name in _CACHE:
             return _CACHE[spec.name]
@@ -268,11 +319,11 @@ def _detect(spec: ToolSpec) -> Tuple[Optional[str], str]:
     path, out = find(spec), ""
     if path:
         out = _probe(path, spec)
-        if spec.ident and spec.ident not in out.lower():  # a different program with the same name: try other copies
-            path = None
+        if not _probe_ok(out, spec):  # broken launcher/shim or different program with same name: try other copies
+            path, out = None, ""
             for alt in candidates(spec.exe)[1:]:
                 alt_out = _probe(alt, spec)
-                if spec.ident in alt_out.lower():
+                if _probe_ok(alt_out, spec):
                     path, out = alt, alt_out
                     break
     with _CACHE_LOCK:

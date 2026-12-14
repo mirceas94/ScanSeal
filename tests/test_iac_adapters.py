@@ -56,13 +56,21 @@ def test_hadolint_finds_dockerfiles_and_skips_when_none():
 
 def test_checkov_parse_and_cwd():
     a = CheckovAdapter()
-    cmd = a.build_cmd("checkov", r"F:\src", ".")
-    assert a.cwd == r"F:\src" and "--skip-download" in cmd and cmd[cmd.index("-d") + 1] == r"F:\src"
+    cmd = a.build_cmd("checkov", r"C:\src", ".")
+    assert a.cwd == r"C:\src" and "--skip-download" in cmd and cmd[cmd.index("-d") + 1] == r"C:\src"
     f1, f2 = parse(a, json.dumps(CHECKOV))
     assert f1.severity == Severity.MEDIUM and f2.severity == Severity.LOW
     assert f1.location == "/p/main.tf:1" and f1.title.endswith("(CKV_AWS_20)") and f1.references == ["https://docs.example/CKV_AWS_20"]
     assert parse(a, json.dumps({"check_type": "terraform", "results": {"failed_checks": []}})) == []  # single-dict form
     assert parse(a, json.dumps({"passed": 0, "failed": 0, "resource_count": 0})) == []  # folder without IaC files
+    # empty stdout on exit 0 (no IaC files) is clean; empty stdout on exit 1 surfaces stderr instead of JSON error
+    assert a.parse(subprocess.CompletedProcess([], 0, "", ""), ".") == []
+    assert parse(a, "2026-01-01 WARN banner\n" + json.dumps({"passed": 0, "failed": 0})) == []
+    try:
+        a.parse(subprocess.CompletedProcess([], 1, "", "ModuleNotFoundError: No module named 'checkov'"), ".")
+        raise AssertionError("expected ToolError")
+    except base.ToolError as e:
+        assert "No module named 'checkov'" in str(e), str(e)
 
 
 def test_missing_tool_is_reported_not_silent():

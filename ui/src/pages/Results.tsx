@@ -256,15 +256,22 @@ function CoveragePanel({ tools }: { tools: ToolStatus[] }) {
   }, [anyMissing, open])
 
   const broken = brokenTools(tools)
-  const okCount = tools.length - broken.length
-  const sorted = [...tools].sort((a, b) => Number(broken.includes(b)) - Number(broken.includes(a)) || a.tool.localeCompare(b.tool))
+  const skippedCount = tools.filter((t) => t.status === "skipped").length
+  const applicable = tools.length - skippedCount
+  const ranCount = tools.filter((t) => t.status === "ok").length
+  const order = (t: ToolStatus) => (broken.includes(t) ? 0 : t.status === "ok" ? 1 : 2)
+  const sorted = [...tools].sort((a, b) => order(a) - order(b) || a.tool.localeCompare(b.tool))
 
   return (
     <>
       <section aria-label="Scanner coverage" className="sheet flex flex-col justify-between gap-2 px-4 py-3">
         <div className="flex items-center justify-between gap-2">
           <span className="caps">
-            Scanner coverage · <span className="text-paper tabular-nums">{okCount} of {tools.length} ran</span>
+            Scanner coverage ·{" "}
+            <span className="text-paper tabular-nums">
+              {ranCount} of {applicable} ran
+            </span>
+            {skippedCount > 0 && <span className="text-mute tabular-nums"> · {skippedCount} skipped</span>}
           </span>
           <div className="flex items-center gap-2">
             {broken.length > 0 ? (
@@ -293,6 +300,7 @@ function CoveragePanel({ tools }: { tools: ToolStatus[] }) {
           <ul className="flex flex-wrap gap-1.5">
             {sorted.map((t) => {
               const isOk = t.status === "ok"
+              const isSkipped = t.status === "skipped"
               const isWarn = t.status === "failed" || t.status === "timeout"
               return (
                 <li
@@ -302,12 +310,18 @@ function CoveragePanel({ tools }: { tools: ToolStatus[] }) {
                     "inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[11px] font-semibold",
                     isOk
                       ? "border-safe/30 bg-safe/12 text-safe-ink"
-                      : isWarn
-                        ? "border-danger/35 bg-danger/12 text-danger-ink"
-                        : "border-caution/35 bg-caution/12 text-caution-ink",
+                      : isSkipped
+                        ? "border-line-strong bg-surface/60 text-mute"
+                        : isWarn
+                          ? "border-danger/35 bg-danger/12 text-danger-ink"
+                          : "border-caution/35 bg-caution/12 text-caution-ink",
                   )}
                 >
-                  {isOk ? <Check className="size-3" aria-hidden="true" /> : <AlertTriangle className="size-3" aria-hidden="true" />}
+                  {isOk ? (
+                    <Check className="size-3" aria-hidden="true" />
+                  ) : !isSkipped ? (
+                    <AlertTriangle className="size-3" aria-hidden="true" />
+                  ) : null}
                   <span>{t.tool}</span>
                   {!isOk && <span className="opacity-85">({(TOOL_TAG[t.status] ?? { word: t.status }).word.toLowerCase()})</span>}
                 </li>
@@ -320,7 +334,9 @@ function CoveragePanel({ tools }: { tools: ToolStatus[] }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="w-[min(42rem,94vw)]">
           <div className="border-b border-line px-5 py-4">
-            <DialogTitle>Scanner coverage ({okCount} of {tools.length} ran)</DialogTitle>
+            <DialogTitle>
+              Scanner coverage ({ranCount} of {applicable} ran{skippedCount > 0 ? `, ${skippedCount} skipped` : ""})
+            </DialogTitle>
             <DialogDescription className="mt-1">
               Every scanner scheduled for this scan and how it finished. Missing or failed scanners never read as clean.
             </DialogDescription>

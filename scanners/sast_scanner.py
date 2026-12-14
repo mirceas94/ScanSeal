@@ -13,6 +13,7 @@ import os
 import re
 import subprocess
 import logging
+import time
 from pathlib import Path
 from typing import List, Optional
 from dataclasses import dataclass
@@ -145,11 +146,18 @@ class SASTScanner:
                     tool_status(getattr(self, 'ctx', None), "gitleaks", "skipped", 0, "the folder is not a git repository")
                 # Always run secret checks even without Semgrep
                 logging.info("Running secret pattern checks...")
+                ctx = getattr(self, 'ctx', None)
+                candidates = list(secret_files(target_path))
+                if ctx:
+                    ctx.log(f"Scanning {len(candidates)} file(s) with built-in secret patterns", tool="secrets")
+                t_sec = time.monotonic()
                 secrets = []
-                for file_path in secret_files(target_path):
+                for file_path in candidates:
                     secrets.extend(await self._check_secrets_in_file(file_path))
                 findings.extend(secrets)
-                tool_status(getattr(self, 'ctx', None), "secrets", "ok", len(secrets))
+                if ctx:
+                    ctx.log(f"Finished secret pattern scan in {time.monotonic() - t_sec:.1f}s — {len(secrets)} match(es)", tool="secrets")
+                tool_status(ctx, "secrets", "ok", len(secrets))
             else:
                 logging.error("Target not found: " + target_url)
         else:
@@ -182,6 +190,10 @@ class SASTScanner:
         rules = os.environ.get("SEMGREP_RULES", "")
         if rules:
             cmd[-1:-1] = ["--config", rules]
+        if ctx:
+            rules_desc = f"built-in rules + {rules}" if rules else "built-in rules"
+            ctx.log(f"Running Semgrep ({rules_desc}, timeout 600s)", tool="semgrep")
+        t0 = time.monotonic()
         try:
             async with ticking(ctx, "semgrep", 600):
                 result = await arun_cmd(cmd, ctx, timeout=600)
@@ -198,6 +210,8 @@ class SASTScanner:
             tool_status(ctx, "semgrep", "failed", 0, self._semgrep_error(result))
             return findings
         findings.extend(await self._parse_semgrep_output(result))
+        if ctx:
+            ctx.log(f"Finished Semgrep in {time.monotonic() - t0:.1f}s — {len(findings)} finding(s)", tool="semgrep")
         tool_status(ctx, "semgrep", "ok", len(findings))
         return findings
 
@@ -289,6 +303,9 @@ class SASTScanner:
             tool_status(ctx, "gitleaks", "missing", 0, "not installed")
             return []
         findings = []
+        if ctx:
+            ctx.log("Running Gitleaks across working tree and git history (timeout 300s)", tool="gitleaks")
+        t0 = time.monotonic()
         try:
             # exit code 1 = leaks found, 0 = clean; report goes to stdout as JSON
             async with ticking(ctx, "gitleaks", 300):
@@ -312,6 +329,8 @@ class SASTScanner:
             logging.warning("Error during Gitleaks scan: " + str(e))
             tool_status(ctx, "gitleaks", "failed", 0, str(e))
             return []
+        if ctx:
+            ctx.log(f"Finished Gitleaks in {time.monotonic() - t0:.1f}s — {len(findings)} secret(s) detected", tool="gitleaks")
         tool_status(ctx, "gitleaks", "ok", len(findings))
         return findings
 

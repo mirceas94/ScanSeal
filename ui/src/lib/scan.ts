@@ -19,6 +19,7 @@ export interface ToolInfo {
   hint: { method?: string; command?: string; url?: string; target?: string } // target: what the install endpoint is asked for (winget only)
   winget?: string // package id, shown in the update command
   pip?: string
+  pip_pin?: string
   venv_broken?: boolean // the app's own Python environment for this tool lost its Python: run the installer again
   managed?: boolean // a pip tool in the app's own venv ({app}\pytools): the app updates it
   removable?: boolean // the app's own copy (venv or {app}\bin download): the Remove button; never a copy the user installed
@@ -51,10 +52,27 @@ export interface ScanForm {
   shallow: boolean // repo only: latest commit, no history
   licenses: boolean // Trivy license notes (compliance, Low/Info); only for a folder or repository
   profile: string
+  scope: string[] // allowed hosts (populated e.g. from .scanseal.toml)
   tools: Record<string, boolean> // explicit overrides only; absent = follow the profile
   api_spec: string
   graphql_url: string
   auth: AuthState
+}
+
+export interface RepoConfigData {
+  version?: number
+  profile?: string
+  fail_on?: string
+  licenses?: boolean
+  scope?: string[]
+  exclude_paths?: string[]
+  tools?: Record<string, boolean>
+}
+
+export interface RepoConfigPreview {
+  found: boolean
+  config?: RepoConfigData
+  error?: string
 }
 
 const emptyAuth = (): AuthState => ({
@@ -63,7 +81,7 @@ const emptyAuth = (): AuthState => ({
 })
 
 export const emptyForm = (): ScanForm => ({
-  target_url: "", source_path: "", repo_url: "", shallow: false, licenses: false, profile: "standard", tools: {}, api_spec: "", graphql_url: "", auth: emptyAuth(),
+  target_url: "", source_path: "", repo_url: "", shallow: false, licenses: false, profile: "standard", scope: [], tools: {}, api_spec: "", graphql_url: "", auth: emptyAuth(),
 })
 
 /** Default state of a tool in a profile: the server computes it from the real orchestrator rules. */
@@ -90,6 +108,25 @@ export function withProfile(f: ScanForm, profile: string, tools: ToolInfo[]): Sc
   for (const [name, on] of Object.entries(f.tools)) {
     const t = tools.find((x) => x.name === name)
     if (t && on !== defaultOn(t, profile)) next.tools[name] = on
+  }
+  return next
+}
+
+/** Apply settings from a repo's `.scanseal.toml` onto the scan form (never bypasses consent). */
+export function applyRepoConfig(f: ScanForm, cfg: RepoConfigData, tools: ToolInfo[]): ScanForm {
+  let next: ScanForm = cfg.profile ? withProfile(f, cfg.profile, tools) : { ...f, tools: { ...f.tools } }
+  if (typeof cfg.licenses === "boolean") next = { ...next, licenses: cfg.licenses }
+  if (Array.isArray(cfg.scope)) next = { ...next, scope: [...cfg.scope] }
+  if (cfg.tools) {
+    for (const [name, on] of Object.entries(cfg.tools)) {
+      const info = tools.find((t) => t.name === name)
+      if (info) {
+        if (on === defaultOn(info, next.profile)) delete next.tools[name]
+        else next.tools[name] = on
+      } else {
+        next.tools[name] = on
+      }
+    }
   }
   return next
 }
@@ -163,6 +200,7 @@ export function buildRequest(f: ScanForm, authorized: boolean) {
     put("graphql_url", f.graphql_url)
   }
   if (Object.keys(f.tools).length) body.tools = f.tools
+  if (f.scope.length) body.scope = f.scope
   if (authorized) body.authorized = true
   const a = f.auth
   if (hasWebTarget(f) && a.mode !== "none") {

@@ -4,13 +4,16 @@ Reads `nuclei -jsonl` output from a file in the work dir."""
 
 import json
 import os
+import re
 
 from tools.adapters import register, ToolAdapter, ToolError, severity_from
 from tools.adapters.crawl import url_file
 
 # Standard: focused tag set (fast). Deep: every template except the destructive/noisy tags below.
 _STANDARD_TAGS = "exposure,misconfig,cve,takeover,default-login,tech"
+_STANDARD_TAG_LIST = tuple(_STANDARD_TAGS.split(","))
 _NEVER = "dos,fuzz,bruteforce,intrusive"
+_VALID_TAG = re.compile(r"^[a-z0-9][a-z0-9-]{1,30}$")
 
 
 def has_templates() -> bool:
@@ -29,6 +32,7 @@ def has_templates() -> bool:
 class NucleiAdapter(ToolAdapter):
     name = "nuclei"
     weight = 2.0
+    uses_header_auth = True
 
     @property
     def timeout(self):  # whole run; a timeout reports status 'timeout' (partial results are not kept)
@@ -45,7 +49,25 @@ class NucleiAdapter(ToolAdapter):
                "-severity", "info,low,medium,high,critical" if deep else "low,medium,high,critical",
                "-etags", _NEVER, "-rl", "100", "-c", "25", "-timeout", "5", "-retries", "0", "-mhe", "10"]
         if not deep:
-            cmd += ["-tags", _STANDARD_TAGS]
+            raw_tags = getattr(self.config, "detected_tech", None) or []
+            base_set = set(_STANDARD_TAG_LIST)
+            extra_tags = []
+            for t in raw_tags:
+                s = str(t or "").strip().lower()
+                if _VALID_TAG.match(s) and s not in base_set and s not in extra_tags:
+                    extra_tags.append(s)
+                    if len(extra_tags) >= 15:
+                        break
+            tags = ",".join([*_STANDARD_TAG_LIST, *extra_tags])
+            cmd += ["-tags", tags]
+            if extra_tags and self.ctx and hasattr(self.ctx, "log"):
+                self.ctx.log(f"Nuclei: added detected tech tags ({', '.join(extra_tags)})")
+        header = self._auth_header()
+        if header:
+            cfg_path = os.path.join(workdir, "nuclei-auth.yaml")
+            with open(cfg_path, "w", encoding="utf-8") as fh:
+                fh.write(f"header:\n  - {json.dumps(header)}\nfollow-host-redirects: true\n")
+            cmd += ["-config", cfg_path]
         return cmd
 
     def parse(self, result, workdir):

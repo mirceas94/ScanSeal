@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronRight, FolderOpen, GitBranch, Globe, Play, Shield, ShieldAlert } from "lucide-react"
+import { AlertTriangle, Check, ChevronRight, FileCode2, FolderOpen, GitBranch, Globe, Play, Shield, ShieldAlert, X } from "lucide-react"
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ConsentDialog } from "@/components/ConsentDialog"
@@ -29,8 +29,8 @@ import {
   type TargetKind,
 } from "@/lib/recentTargets"
 import {
-  activeToolsOn, buildRequest, consentFor, emptyForm, hasUserinfo, hasWebTarget, repoError, targetError, timeEstimate, withProfile, withTool,
-  type AuthMode, type AuthState, type ScanForm,
+  activeToolsOn, applyRepoConfig, buildRequest, consentFor, emptyForm, hasUserinfo, hasWebTarget, repoError, targetError, timeEstimate, withProfile, withTool,
+  type AuthMode, type AuthState, type RepoConfigPreview, type ScanForm,
 } from "@/lib/scan"
 import { useProfiles, useTools } from "@/lib/tools"
 import { cn } from "@/lib/utils"
@@ -55,15 +55,29 @@ function load(): ScanForm {
   return f
 }
 
-function Section({ title, hint, right, children }: { title: string; hint?: string; right?: ReactNode; children: ReactNode }) {
+function Section({
+  title,
+  hint,
+  right,
+  className,
+  bodyClassName,
+  children,
+}: {
+  title: string
+  hint?: string
+  right?: ReactNode
+  className?: string
+  bodyClassName?: string
+  children: ReactNode
+}) {
   return (
-    <section className="sheet p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <section className={cn("sheet p-5", className)}>
+      <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-title font-bold tracking-[-0.015em] text-paper">{title}</h2>
         {right}
       </div>
-      {hint && <p className="mt-1 max-w-[65ch] text-label text-mute">{hint}</p>}
-      <div className="mt-4">{children}</div>
+      {hint && <p className="mt-1 max-w-[65ch] shrink-0 text-label text-mute">{hint}</p>}
+      <div className={cn("mt-4", bodyClassName)}>{children}</div>
     </section>
   )
 }
@@ -108,6 +122,31 @@ export default function NewScan() {
   const [recentTargets, setRecentTargets] = useState<TargetBuckets>(loadRecentTargets)
   const [hiddenTargets, setHiddenTargets] = useState<TargetBuckets>(loadHiddenTargets)
   const [historyTargets, setHistoryTargets] = useState<TargetBuckets>({ web: [], folder: [], repo: [] })
+  const [repoCfg, setRepoCfg] = useState<RepoConfigPreview | null>(null)
+  const [repoCfgApplied, setRepoCfgApplied] = useState(false)
+
+  useEffect(() => {
+    setRepoCfgApplied(false)
+    const dir = codeMode === "folder" ? form.source_path.trim() : ""
+    if (!dir) {
+      setRepoCfg(null)
+      return
+    }
+    let dead = false
+    const timer = window.setTimeout(() => {
+      api<RepoConfigPreview>("/api/config-preview", {
+        method: "POST",
+        body: JSON.stringify({ source_path: dir }),
+      }).then(
+        (res) => !dead && setRepoCfg(res.found ? res : null),
+        () => !dead && setRepoCfg(null),
+      )
+    }, 300)
+    return () => {
+      dead = true
+      window.clearTimeout(timer)
+    }
+  }, [codeMode, form.source_path])
 
   useEffect(() => {
     let dead = false
@@ -146,7 +185,12 @@ export default function NewScan() {
     }
   }, [profiles, form.profile])
 
-  const set = (patch: Partial<ScanForm>) => setForm((f) => ({ ...f, ...patch }))
+  const set = (patch: Partial<ScanForm>) => {
+    if ("licenses" in patch || "scope" in patch || "profile" in patch || "tools" in patch) {
+      setRepoCfgApplied(false)
+    }
+    setForm((f) => ({ ...f, ...patch }))
+  }
   const setAuth = (patch: Partial<AuthState>) => setForm((f) => ({ ...f, auth: { ...f.auth, ...patch } }))
 
   const switchCodeMode = (next: CodeMode) => {
@@ -224,7 +268,7 @@ export default function NewScan() {
         <p className="mt-1 max-w-[68ch] text-mute">Configure your target, depth profile, and scanners. Nothing runs until you confirm.</p>
       </header>
 
-      <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
+      <div className="mt-6 grid items-start gap-6 pb-6 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] xl:items-stretch">
         {/* Left column: Target, Profile, and Web Auth */}
         <div className="grid gap-5">
           <Section title="Target" hint="Scan a running web app, source code, or both. At least one target is required.">
@@ -249,6 +293,35 @@ export default function NewScan() {
                   describedBy="target-msg"
                 />
               </Field>
+
+              {form.scope.length > 0 && (
+                <div className="well flex flex-wrap items-center gap-2 px-3 py-2 text-label">
+                  <span className="font-semibold text-mute">Allowed scope:</span>
+                  {form.scope.map((host) => (
+                    <span
+                      key={host}
+                      className="inline-flex items-center gap-1 rounded border border-line-strong bg-surface px-2 py-0.5 font-mono text-[11.5px] text-paper"
+                    >
+                      {host}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${host} from allowed scope`}
+                        onClick={() => set({ scope: form.scope.filter((h) => h !== host) })}
+                        className="cursor-pointer rounded text-mute hover:text-paper"
+                      >
+                        <X className="size-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => set({ scope: [] })}
+                    className="ml-auto cursor-pointer text-[11.5px] font-semibold text-primary-ink hover:underline"
+                  >
+                    Clear scope
+                  </button>
+                </div>
+              )}
 
               <div className="border-t border-line pt-4">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -284,33 +357,89 @@ export default function NewScan() {
                 </div>
 
                 {codeMode === "folder" ? (
-                  <Field label="Source folder" htmlFor="folder" hint="Scans code, dependencies, and secrets locally on this machine.">
-                    <div className="flex gap-2">
-                      <TargetInput
-                        id="folder"
-                        kind="folder"
-                        value={form.source_path}
-                        onChange={(v) => set({ source_path: v })}
-                        suggestions={folderSuggestions}
-                        onDismiss={(v) => handleDismiss("folder", v)}
-                        placeholder="C:\projects\my-app"
-                        describedBy="folder-msg"
-                      />
-                      {desktop?.pick_folder && (
+                  <div>
+                    <Field label="Source folder" htmlFor="folder" hint="Scans code, dependencies, and secrets locally on this machine.">
+                      <div className="flex gap-2">
+                        <TargetInput
+                          id="folder"
+                          kind="folder"
+                          value={form.source_path}
+                          onChange={(v) => set({ source_path: v })}
+                          suggestions={folderSuggestions}
+                          onDismiss={(v) => handleDismiss("folder", v)}
+                          placeholder="C:\projects\my-app"
+                          describedBy="folder-msg"
+                        />
+                        {desktop?.pick_folder && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={async () => {
+                              const dir = await desktop.pick_folder?.()
+                              if (dir) set({ source_path: dir })
+                            }}
+                          >
+                            <FolderOpen aria-hidden="true" />
+                            Browse…
+                          </Button>
+                        )}
+                      </div>
+                    </Field>
+                    {repoCfg?.found && repoCfg.config && (
+                      <div
+                        role="status"
+                        className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-primary/35 bg-select/60 px-3.5 py-2.5 text-label"
+                      >
+                        <FileCode2 className="size-4 shrink-0 text-primary-ink" aria-hidden="true" />
+                        <div className="min-w-0 flex-1 break-words text-paper">
+                          <span className="font-semibold">Found </span>
+                          <code className="font-mono text-[12px]">.scanseal.toml</code>
+                          <span className="text-mute">
+                            {" — "}
+                            {[
+                              repoCfg.config.profile ? `${repoCfg.config.profile} profile` : "",
+                              repoCfg.config.tools ? `${Object.keys(repoCfg.config.tools).length} tool toggle(s)` : "",
+                              repoCfg.config.licenses !== undefined ? `licenses ${repoCfg.config.licenses ? "on" : "off"}` : "",
+                              repoCfg.config.scope?.length ? `scope: ${repoCfg.config.scope.join(", ")}` : "",
+                              repoCfg.config.exclude_paths?.length ? "exclude_paths (reserved for v0.5.0)" : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") || "repo scan settings"}
+                          </span>
+                        </div>
                         <Button
                           type="button"
-                          variant="secondary"
-                          onClick={async () => {
-                            const dir = await desktop.pick_folder?.()
-                            if (dir) set({ source_path: dir })
+                          size="sm"
+                          variant={repoCfgApplied ? "secondary" : "default"}
+                          onClick={() => {
+                            if (!repoCfg.config) return
+                            setForm((f) => applyRepoConfig(f, repoCfg.config!, toolList))
+                            setRepoCfgApplied(true)
                           }}
                         >
-                          <FolderOpen aria-hidden="true" />
-                          Browse…
+                          {repoCfgApplied ? (
+                            <>
+                              <Check className="size-3.5" aria-hidden="true" />
+                              Applied
+                            </>
+                          ) : (
+                            "Apply repo settings"
+                          )}
                         </Button>
-                      )}
-                    </div>
-                  </Field>
+                      </div>
+                    )}
+                    {repoCfg?.found && repoCfg.error && (
+                      <div
+                        role="status"
+                        className="mt-3 flex items-start gap-2.5 rounded-lg border border-caution/35 bg-caution/10 px-3.5 py-2.5 text-label text-paper"
+                      >
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-caution-ink" aria-hidden="true" />
+                        <span className="min-w-0 break-words">
+                          Ignoring invalid <code className="font-mono text-[12px]">.scanseal.toml</code>: {repoCfg.error}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 ) : (
                   <div>
                     <Field
@@ -352,7 +481,14 @@ export default function NewScan() {
 
           <Section title="Scan profile" hint="Passive profiles only observe. Active profiles send test payloads and ask for confirmation.">
             {profiles ? (
-              <ProfileCards profiles={profiles} value={form.profile} onChange={(id) => setForm((f) => withProfile(f, id, toolList))} />
+              <ProfileCards
+                profiles={profiles}
+                value={form.profile}
+                onChange={(id) => {
+                  setRepoCfgApplied(false)
+                  setForm((f) => withProfile(f, id, toolList))
+                }}
+              />
             ) : (
               <p className="text-mute">{profileError ? `Profiles could not be loaded: ${profileError}` : "Loading profiles…"}</p>
             )}
@@ -391,7 +527,11 @@ export default function NewScan() {
                 </div>
 
                 {form.auth.mode === "header" && (
-                  <Field label="Header" htmlFor="auth-header" hint="Sent only to this app's own address. Never stored, logged, or shown in reports.">
+                  <Field
+                    label="Header"
+                    htmlFor="auth-header"
+                    hint="Header auth is sent by ZAP and all web/API scanners (origin-scoped, never followed off-host). Never stored, logged, or shown in reports."
+                  >
                     <Input
                       id="auth-header"
                       type="password"
@@ -414,7 +554,7 @@ export default function NewScan() {
                     <Field label="Username" htmlFor="auth-user">
                       <Input id="auth-user" value={form.auth.username} onChange={(e) => setAuth({ username: e.target.value })} autoComplete="off" spellCheck={false} />
                     </Field>
-                    <Field label="Password" htmlFor="auth-pass" hint="Sent only to this app. Never stored, logged, or shown in reports.">
+                    <Field label="Password" htmlFor="auth-pass" hint="Form login is used by ZAP only. Never stored, logged, or shown in reports.">
                       <Input id="auth-pass" type="password" value={form.auth.password} onChange={(e) => setAuth({ password: e.target.value })} autoComplete="off" aria-describedby="auth-pass-msg" />
                     </Field>
                     <Field label="Username field name" htmlFor="auth-ufield">
@@ -448,77 +588,88 @@ export default function NewScan() {
           </Fold>
         </div>
 
-        {/* Right column: Live Scan Plan & Enabled Scanners (balanced on desktop) */}
-        <div className="grid gap-5">
-          {staleNote && (
-            <div role="status" className="flex items-start gap-3 rounded-lg border border-caution/35 bg-caution/10 px-4 py-3 text-label">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-caution-ink" aria-hidden="true" />
-              <p className="text-paper">
-                {staleNote}{" "}
-                <Link to="/tools" className="font-semibold text-primary-ink underline">
-                  Refresh on Tools
-                </Link>
-              </p>
-            </div>
-          )}
-
-          <Section
-            title="Scanners"
-            hint="Defaults follow the chosen profile. Toggle individual scanners on or off for this run."
-            right={
-              summary && (
-                <div className="flex items-center gap-2">
-                  <Tag tone={summary.missingInProfile ? "caution" : "safe"}>
-                    {summary.on} of {summary.total} on
-                  </Tag>
-                  {summary.missingInProfile > 0 && <Tag tone="caution">{summary.missingInProfile} not installed</Tag>}
-                </div>
-              )
-            }
-          >
-            {/* Compact live scan-mode readout */}
-            <div className="well mb-4 flex flex-wrap items-center gap-3 px-3.5 py-2.5 text-label">
-              {consent.active ? (
-                <ShieldAlert className="size-4 shrink-0 text-caution-ink" aria-hidden="true" />
-              ) : (
-                <Shield className="size-4 shrink-0 text-safe-ink" aria-hidden="true" />
-              )}
-              <span className="text-paper">
-                <strong className="capitalize">{form.profile}</strong>:{" "}
-                {consent.active ? `sends attack traffic (${activeCount} active ${activeCount === 1 ? "tool" : "tools"})` : "passive observation only"}
-              </span>
-              {profile && timeEstimate(profile.label) && (
-                <span className="ml-auto font-mono text-[11.5px] text-mute">{timeEstimate(profile.label)}</span>
-              )}
-            </div>
-
-            {(form.source_path.trim() || form.repo_url.trim()) && (
-              <label className="mb-4 flex max-w-[65ch] cursor-pointer items-start gap-3">
-                <Checkbox checked={form.licenses} onChange={(e) => set({ licenses: e.target.checked })} className="mt-1" />
-                <span>
-                  <span className="font-semibold text-paper">License notes</span>
-                  <span className="block text-label text-mute">
-                    Lists copyleft and unknown dependency licenses as a compliance note (Low or Info). Uses Trivy.
-                  </span>
-                </span>
-              </label>
+        {/* Right column: Live Scan Plan & Enabled Scanners — matches exact height of the left column on xl+ */}
+        <div className="relative xl:min-h-0">
+          <div className="flex flex-col gap-5 xl:absolute xl:inset-0">
+            {staleNote && (
+              <div role="status" className="flex shrink-0 items-start gap-3 rounded-lg border border-caution/35 bg-caution/10 px-4 py-3 text-label">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-caution-ink" aria-hidden="true" />
+                <p className="text-paper">
+                  {staleNote}{" "}
+                  <Link to="/tools" className="font-semibold text-primary-ink underline">
+                    Refresh on Tools
+                  </Link>
+                </p>
+              </div>
             )}
 
-            <div className="max-h-[34rem] overflow-y-auto pr-1">
-              {tools ? (
-                <ToolToggles tools={tools} form={form} onToggle={(t, on) => setForm((f) => withTool(f, t, on))} />
-              ) : toolsError ? (
-                <p className="text-mute">
-                  Tool status is unavailable ({toolsError}). Profile defaults apply.{" "}
-                  <button type="button" onClick={refresh} className="font-semibold text-primary-ink underline">
-                    Try again
-                  </button>
-                </p>
-              ) : (
-                <p className="text-mute">Checking which tools are installed…</p>
+            <Section
+              title="Scanners"
+              hint="Defaults follow the chosen profile. Toggle individual scanners on or off for this run."
+              className="flex flex-col xl:min-h-0 xl:flex-1"
+              bodyClassName="flex flex-col xl:min-h-0 xl:flex-1"
+              right={
+                summary && (
+                  <div className="flex items-center gap-2">
+                    <Tag tone={summary.missingInProfile ? "caution" : "safe"}>
+                      {summary.on} of {summary.total} on
+                    </Tag>
+                    {summary.missingInProfile > 0 && <Tag tone="caution">{summary.missingInProfile} not installed</Tag>}
+                  </div>
+                )
+              }
+            >
+              {/* Compact live scan-mode readout */}
+              <div className="well mb-4 flex shrink-0 flex-wrap items-center gap-3 px-3.5 py-2.5 text-label">
+                {consent.active ? (
+                  <ShieldAlert className="size-4 shrink-0 text-caution-ink" aria-hidden="true" />
+                ) : (
+                  <Shield className="size-4 shrink-0 text-safe-ink" aria-hidden="true" />
+                )}
+                <span className="text-paper">
+                  <strong className="capitalize">{form.profile}</strong>:{" "}
+                  {consent.active ? `sends attack traffic (${activeCount} active ${activeCount === 1 ? "tool" : "tools"})` : "passive observation only"}
+                </span>
+                {profile && timeEstimate(profile.label) && (
+                  <span className="ml-auto font-mono text-[11.5px] text-mute">{timeEstimate(profile.label)}</span>
+                )}
+              </div>
+
+              {(form.source_path.trim() || form.repo_url.trim()) && (
+                <label className="mb-4 flex max-w-[65ch] shrink-0 cursor-pointer items-start gap-3">
+                  <Checkbox checked={form.licenses} onChange={(e) => set({ licenses: e.target.checked })} className="mt-1" />
+                  <span>
+                    <span className="font-semibold text-paper">License notes</span>
+                    <span className="block text-label text-mute">
+                      Lists copyleft and unknown dependency licenses as a compliance note (Low or Info). Uses Trivy.
+                    </span>
+                  </span>
+                </label>
               )}
-            </div>
-          </Section>
+
+              <div className="max-h-[34rem] overflow-y-auto pr-1 xl:min-h-0 xl:max-h-none xl:flex-1">
+                {tools ? (
+                  <ToolToggles
+                    tools={tools}
+                    form={form}
+                    onToggle={(t, on) => {
+                      setRepoCfgApplied(false)
+                      setForm((f) => withTool(f, t, on))
+                    }}
+                  />
+                ) : toolsError ? (
+                  <p className="text-mute">
+                    Tool status is unavailable ({toolsError}). Profile defaults apply.{" "}
+                    <button type="button" onClick={refresh} className="font-semibold text-primary-ink underline">
+                      Try again
+                    </button>
+                  </p>
+                ) : (
+                  <p className="text-mute">Checking which tools are installed…</p>
+                )}
+              </div>
+            </Section>
+          </div>
         </div>
       </div>
 

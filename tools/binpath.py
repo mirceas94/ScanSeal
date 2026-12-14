@@ -35,12 +35,15 @@ def pytools_python(name: str) -> Optional[str]:
 
 
 def launch(path: str) -> list:
-    """argv start for running `path`. pip's .cmd launcher (checkov) runs whatever `python` is first on PATH, which in a
-    venv lacks the tool's packages: when the venv's python.exe sits beside it, run the script with that python instead."""
+    """argv start for running `path`. pip's .cmd launcher (checkov) runs whatever `python` is first on PATH, which may
+    belong to a different Python version and lack the tool's packages: run the script with the Python that owns the
+    Scripts folder (venv: Scripts\\python.exe, standard install: ..\\python.exe)."""
     if path.lower().endswith(".cmd"):
-        py, script = os.path.join(os.path.dirname(path), "python.exe"), path[:-4]
-        if os.path.isfile(py) and os.path.isfile(script):
-            return [py, script]
+        d, script = os.path.dirname(path), path[:-4]
+        if os.path.isfile(script):
+            for py in (os.path.join(d, "python.exe"), os.path.join(os.path.dirname(d), "python.exe")):
+                if os.path.isfile(py):
+                    return [py, script]
     return [path]
 
 

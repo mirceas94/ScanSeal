@@ -6,31 +6,22 @@ after the scan starts, so credentials are not reachable from status or event out
 """
 
 import asyncio
-import re
 import threading
 import time
 import uuid
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from backend.scan_lock import ScanLock, ScanLockBusy
 from scanners.events import CancelToken, ScanContext, ScanEvent
 from scanners.history import ScanHistory
 from scanners.orchestrator import SecurityAgentOrchestrator
+from scanners.redact import scrub, scrub_finding_dict
 
 MAX_EVENTS = 20000          # beyond this, progress/log events are dropped; findings and status events are kept
 _DROPPABLE = {"progress", "log"}
 FINAL_STATES = ("complete", "cancelled", "failed")
 KEEP_JOBS = 5               # finished jobs kept in memory (their event logs); older ones are dropped
-
-
-_USERINFO = re.compile(r"(?<=://)[^/@\s]+@")
-
-
-def scrub(text: str, secrets=()) -> str:
-    """Remove credential values and URL user:password parts from text that is about to leave the server."""
-    for sec in secrets:
-        text = text.replace(sec, "***")
-    return _USERINFO.sub("***@", text)
 
 
 class ScanBusy(RuntimeError):
@@ -55,10 +46,13 @@ class Job:
 
     def add(self, ev: ScanEvent) -> None:
         d = ev.to_dict()
-        if self.secrets:      # error text and tool details can quote a credential; findings are redacted by the scanners
+        if self.secrets:      # error text, tool details, and findings must never carry a credential
             d["message"] = scrub(d.get("message") or "", self.secrets)
-            if isinstance(d.get("data"), dict) and isinstance(d["data"].get("detail"), str):
-                d["data"] = {**d["data"], "detail": scrub(d["data"]["detail"], self.secrets)}
+            if isinstance(d.get("data"), dict):
+                if ev.type in ("finding", "finding_updated"):
+                    d["data"] = scrub_finding_dict(d["data"], self.secrets)
+                elif isinstance(d["data"].get("detail"), str):
+                    d["data"] = {**d["data"], "detail": scrub(d["data"]["detail"], self.secrets)}
         with self._lock:
             if ev.type in ("finding", "finding_updated") and ev.data:
                 self.severity[ev.data.get("id", "")] = ev.data.get("severity", "Info")
@@ -88,9 +82,10 @@ class Job:
 
 
 class JobManager:
-    def __init__(self, history_db=None, output_dir: Optional[Path] = None):
+    def __init__(self, history_db=None, output_dir: Optional[Path] = None, lock_name: Optional[str] = None):
         self.history_db = history_db
         self.output_dir = output_dir
+        self.lock_name = lock_name
         self.jobs: Dict[str, Job] = {}
         self._lock = threading.Lock()
 
@@ -99,48 +94,68 @@ class JobManager:
 
     def start(self, config) -> Job:
         """config: a ScanConfig that already passed check_scan_allowed."""
+        scan_lock = ScanLock(name=self.lock_name)
         with self._lock:
             if self.running():
                 raise ScanBusy("A scan is already running.")
-            # built before the job is registered: if this raises, no job is left 'running' to block later scans
-            orch = SecurityAgentOrchestrator(config=config, output_dir=self.output_dir, history_db=self.history_db)
-            job = Job(uuid.uuid4().hex[:12])
-            job.secrets = config.auth.secrets()
-            job.orch = orch
-            done = [j for j in self.jobs.values() if j.state in FINAL_STATES]
-            for old in done[:max(0, len(done) - KEEP_JOBS + 1)]:
-                del self.jobs[old.id]
-            self.jobs[job.id] = job
+            try:
+                scan_lock.acquire()
+            except ScanLockBusy as e:
+                raise ScanBusy(str(e))
+            try:
+                # built before the job is registered: if this raises, no job is left 'running' to block later scans
+                orch = SecurityAgentOrchestrator(config=config, output_dir=self.output_dir, history_db=self.history_db)
+                job = Job(uuid.uuid4().hex[:12])
+                job.secrets = config.auth.secrets()
+                job.orch = orch
+                done = [j for j in self.jobs.values() if j.state in FINAL_STATES]
+                for old in done[:max(0, len(done) - KEEP_JOBS + 1)]:
+                    del self.jobs[old.id]
+                self.jobs[job.id] = job
+            except BaseException:
+                scan_lock.release()
+                raise
         ctx = ScanContext(on_event=job.add, cancel=job.cancel)
-        threading.Thread(target=self._run, args=(job, orch, ctx), daemon=True).start()
+        try:
+            threading.Thread(target=self._run, args=(job, orch, ctx, scan_lock), daemon=True).start()
+        except BaseException:
+            job.state = "failed"
+            job.orch = None
+            scan_lock.release()
+            raise
         return job
 
     @staticmethod
-    def _run(job: Job, orch, ctx) -> None:
+    def _run(job: Job, orch, ctx, scan_lock: Optional[ScanLock] = None) -> None:
         """The state is set last: the stream ends as soon as it is final, so the history id and a `failed`
         event must already be in place."""
+        final = "failed"
         try:
-            asyncio.run(orch.run_full_scan(ctx))
-            final = "cancelled" if getattr(orch, "cancelled", False) else "complete"
-        except BaseException as e:      # a crashed scan must end as failed, never stay "running"
-            final = "failed"
-            job.error = scrub(f"{type(e).__name__}: {e}"[:300], job.secrets)
-            job.add(ScanEvent(type="failed", message=job.error))
-            sid = getattr(orch, "scan_id", None)
-            if sid is not None:         # close the history row too (findings of a crashed scan are not kept)
-                try:
-                    ScanHistory(orch.history_db).finish_scan(sid, [], "failed", tools=orch._tool_statuses(ctx))
-                except Exception:
-                    pass
-        out = getattr(orch, "output_dir", None)
-        if out is not None:     # the history database is the record: this JSON copy (evidence too) would outlive a deleted scan
             try:
-                (Path(out) / "scan_results.json").unlink(missing_ok=True)
-            except OSError:
-                pass
-        job.history_id = getattr(orch, "scan_id", None)
-        job.orch = None                 # keep only what the status needs
-        job.state = final
+                asyncio.run(orch.run_full_scan(ctx))
+                final = "cancelled" if getattr(orch, "cancelled", False) else "complete"
+            except BaseException as e:      # a crashed scan must end as failed, never stay "running"
+                final = "failed"
+                job.error = scrub(f"{type(e).__name__}: {e}"[:300], job.secrets)
+                job.add(ScanEvent(type="failed", message=job.error))
+                sid = getattr(orch, "scan_id", None)
+                if sid is not None:         # close the history row too (findings of a crashed scan are not kept)
+                    try:
+                        ScanHistory(orch.history_db).finish_scan(sid, [], "failed", tools=orch._tool_statuses(ctx))
+                    except Exception:
+                        pass
+            out = getattr(orch, "output_dir", None)
+            if out is not None:     # the history database is the record: this JSON copy (evidence too) would outlive a deleted scan
+                try:
+                    (Path(out) / "scan_results.json").unlink(missing_ok=True)
+                except OSError:
+                    pass
+            job.history_id = getattr(orch, "scan_id", None)
+            job.orch = None                 # keep only what the status needs
+            job.state = final
+        finally:
+            if scan_lock is not None:
+                scan_lock.release()
 
     def live_scan_id(self) -> Optional[int]:
         """History row of the scan running now (None when idle or not recorded yet)."""

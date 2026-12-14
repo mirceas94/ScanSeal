@@ -33,7 +33,17 @@ class CheckovAdapter(ToolAdapter):
                 "--skip-download", "--skip-path", "node_modules", "--skip-path", ".venv", "--skip-path", ".git"]
 
     def parse(self, result, workdir):
-        data = json.loads(result.stdout)
+        text = (result.stdout or "").strip()
+        if not text:
+            err = (result.stderr or "").strip()
+            if result.returncode != 0 or err:
+                raise ToolError(err[-400:] if err else f"Checkov exited with code {result.returncode} and produced no output")
+            return []
+        starts = [p for p in (text.find("["), text.find("{")) if p >= 0]
+        if not starts:
+            err = (result.stderr or text).strip()
+            raise ToolError(err[-400:])
+        data, _ = json.JSONDecoder().raw_decode(text[min(starts):])
         findings = []
         for rep in data if isinstance(data, list) else [data]:
             for c in (rep.get("results") or {}).get("failed_checks", []):  # no IaC files: bare summary dict, no "results"

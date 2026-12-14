@@ -13,8 +13,12 @@ from backend.server import create_app
 
 # URLs: only api.github.com and pypi.org, built from fixed names, never from a request
 assert latest.source_url("trivy") == "https://api.github.com/repos/aquasecurity/trivy/releases/latest"
+assert latest.source_url("zap") == "https://api.github.com/repos/zaproxy/zaproxy/releases/latest"
 assert latest.source_url("semgrep") == "https://pypi.org/pypi/semgrep/json"
-assert latest.source_url("nmap") is None and latest.source_url("not-a-tool") is None
+assert latest.source_url("sslyze") == "https://pypi.org/pypi/sslyze/json"
+assert latest.source_url("mcp-scanner") == "https://pypi.org/pypi/cisco-ai-mcp-scanner/json"
+assert latest.source_url("guarddog") is None and latest.source_url("skillspector") is None
+assert latest.source_url("nmap") is None and latest.source_url("npm") is None and latest.source_url("not-a-tool") is None
 try:
     latest.fetch("http://evil.example/x")
     raise SystemExit("FAIL: an unknown host must be refused")

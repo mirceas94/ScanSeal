@@ -12,6 +12,7 @@ mkdir dist\_keep 2>nul
 for %%D in (bin pytools) do if exist dist\ScanSeal\%%D move /y dist\ScanSeal\%%D dist\_keep\%%D >nul
 if exist dist\ScanSeal\installed-tools.txt move /y dist\ScanSeal\installed-tools.txt dist\_keep >nul
 .venv-build\Scripts\python.exe -m PyInstaller packaging\desktop.spec --noconfirm || goto fail
+dist\ScanSeal\scanseal-cli.exe --help >nul || goto fail
 REM Third-party notices (plan 10.5): read from the packages just bundled, shipped by the installer
 .venv-build\Scripts\python.exe packaging\gen_notices.py || goto fail
 REM Installer (plan 8.3): needs Inno Setup 6 (winget install JRSoftware.InnoSetup); skipped when it is missing

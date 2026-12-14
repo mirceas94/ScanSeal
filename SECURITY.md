@@ -12,7 +12,7 @@ ScanSeal is a security tool, so its own security matters. Thank you for helping 
    - what you did (steps to reproduce),
    - what you expected to happen,
    - what actually happened,
-   - the ScanSeal version (shown in **Settings → About & Updates**, or in the installer's file name).
+   - the ScanSeal version (shown in **Settings → About & updates**, from `scanseal-cli.exe --version`, or in the installer's file name).
 
 Only you and the maintainer can see the report.
 
@@ -35,10 +35,10 @@ Please allow a reasonable time for a fix to be released before you disclose the 
 
 ## What counts as a vulnerability
 
-- A web page, scanned target, or scanned repository that makes the app run code, read files, or send data it should not. Everything ScanSeal scans is treated as untrusted input.
-- A way around the consent gate: an active scan that starts without the user's confirmation, or that reaches a host outside the allowed scope.
+- A web page, scanned target, or scanned repository (including its `.scanseal.toml`) that makes the app run code, read files, or send data it should not. Everything ScanSeal scans is treated as untrusted input.
+- A way around the consent gate: an active scan (desktop or CLI) that starts without the user's confirmation, or that reaches a host outside the allowed scope.
 - A flaw in how the app downloads, verifies, or removes tools, for example a wrong checksum being accepted, or a path outside the app's folders being deleted.
-- A leak of the local API token, or a request to the local API that is accepted without it.
+- A leak of the local API token or scan auth credentials (in logs, history, events, or exported reports), or a request to the local API that is accepted without the token.
 
 ## What does not count
 

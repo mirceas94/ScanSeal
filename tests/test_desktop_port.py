@@ -53,14 +53,6 @@ def test_toast_click_opens_the_scan_only_for_a_real_id():
     assert calls == ["scanseal:scans/12", "", ""]
 
 
-if __name__ == "__main__":
-    test_port_is_reused_while_free_and_replaced_when_busy()
-    test_garbage_port_file_gives_a_free_port()
-    test_notification_link_lets_only_a_scan_number_through()
-    test_toast_click_opens_the_scan_only_for_a_real_id()
-    print("all ok")
-
-
 def test_saved_window_is_restored_and_a_bad_or_offscreen_one_is_ignored():
     desktop.WINDOW_FILE = Path(tempfile.mkdtemp()) / "window.json"
     assert desktop.load_window() == {}                      # nothing saved yet
@@ -70,3 +62,37 @@ def test_saved_window_is_restored_and_a_bad_or_offscreen_one_is_ignored():
     assert desktop.load_window() == {"width": 420, "height": 560, "maximized": False}   # off screen: no position, size kept at the minimum
     desktop.WINDOW_FILE.write_text("garbage")
     assert desktop.load_window() == {}
+
+
+def test_bring_to_front_preserves_maximized_window():
+    """SW_RESTORE must only run when minimized (IsIconic), otherwise it un-maximizes a maximized window."""
+    calls = []
+
+    class FakeUser32:
+        def __init__(self, iconic: bool):
+            self._iconic = iconic
+
+        def IsIconic(self, hwnd):
+            return self._iconic
+
+        def ShowWindow(self, hwnd, cmd):
+            calls.append(("show", hwnd, cmd))
+
+        def SetForegroundWindow(self, hwnd):
+            calls.append(("fg", hwnd))
+
+    desktop._bring_to_front(42, FakeUser32(iconic=False))
+    assert calls == [("fg", 42)], calls
+    calls.clear()
+    desktop._bring_to_front(42, FakeUser32(iconic=True))
+    assert calls == [("show", 42, 9), ("fg", 42)], calls
+
+
+if __name__ == "__main__":
+    test_port_is_reused_while_free_and_replaced_when_busy()
+    test_garbage_port_file_gives_a_free_port()
+    test_notification_link_lets_only_a_scan_number_through()
+    test_toast_click_opens_the_scan_only_for_a_real_id()
+    test_saved_window_is_restored_and_a_bad_or_offscreen_one_is_ignored()
+    test_bring_to_front_preserves_maximized_window()
+    print("all ok")

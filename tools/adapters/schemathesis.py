@@ -26,6 +26,7 @@ class SchemathesisAdapter(ToolAdapter):
     default_on = False                   # sends many requests and can change data on a non-read-only API: explicit opt-in
     ok_codes = (0, 1)                    # 1 = failures found; 2 = the run itself broke
     env = {"PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+    uses_header_auth = True
 
     @property
     def deep(self):
@@ -46,7 +47,12 @@ class SchemathesisAdapter(ToolAdapter):
                "--max-examples", "100" if self.deep else "25", "--max-failures", "100",     # not --max-time: it is a budget the run fills
                "--request-timeout", "10", "--rate-limit", "20/s", "--workers", "1", "--generation-database", "none", "--no-color",
                "--report", "junit", "--report-junit-path", self._xml]
-        return cmd if self.deep else cmd + ["--include-method-regex", _SAFE_METHODS]
+        if not self.deep:
+            cmd += ["--include-method-regex", _SAFE_METHODS]
+        header = self._auth_header()
+        if header:
+            cmd += ["-H", header]
+        return cmd
 
     def parse(self, result, workdir):
         if not os.path.isfile(self._xml):

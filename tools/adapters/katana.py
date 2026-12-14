@@ -6,6 +6,7 @@ crawl-time limit, a rate limit, and a cap on the number of URLs kept. Runs witho
 
 import json
 import os
+import re
 from urllib.parse import urlsplit, urlunsplit
 
 from scanners.auth_gate import in_scope
@@ -40,6 +41,7 @@ def keep_urls(urls, target: str, scope, cap: int) -> list:
 class KatanaAdapter(ToolAdapter):
     name = "katana"
     ok_codes = (0,)
+    uses_header_auth = True
 
     @property
     def limits(self):
@@ -53,8 +55,18 @@ class KatanaAdapter(ToolAdapter):
         depth, _, secs = self.limits
         self._target = target
         self._out = os.path.join(workdir, "katana.jsonl")
-        return [exe, "-u", target, "-jsonl", "-o", self._out, "-silent", "-nc", "-duc", "-fs", "fqdn",
-                "-d", str(depth), "-c", "5", "-rl", "50", "-timeout", "5", "-retry", "0", "-ct", f"{secs}s", "-ef", _STATIC]
+        cmd = [exe, "-u", target, "-jsonl", "-o", self._out, "-silent", "-nc", "-duc", "-fs", "fqdn",
+               "-d", str(depth), "-c", "5", "-rl", "50", "-timeout", "5", "-retry", "0", "-ct", f"{secs}s", "-ef", _STATIC]
+        header = self._auth_header()
+        if header:
+            hdr_path = os.path.join(workdir, "katana-headers.txt")
+            with open(hdr_path, "w", encoding="utf-8") as fh:
+                fh.write(header + "\n")
+            cmd += ["-H", hdr_path, "-dr"]
+            logout_rx = self._auth_logout_regex()
+            if logout_rx:
+                cmd += ["-cos", logout_rx]
+        return cmd
 
     def parse(self, result, workdir):
         found = []
@@ -70,7 +82,20 @@ class KatanaAdapter(ToolAdapter):
                     if line:
                         found.append(line)
         urls = keep_urls(found, self._target, getattr(self.config, "scope", None), self.limits[1])
+        logout_rx = self._auth_logout_regex() if self._auth_header() else ""
+        if logout_rx:
+            try:
+                rx = re.compile(logout_rx)
+                urls = [u for u in urls if not rx.search(u)]
+            except re.error:
+                pass
         if self.config is not None:
             self.config.crawled = urls
+        param_urls = sum(1 for u in urls if "?" in u)
+        if self.ctx and hasattr(self.ctx, "log"):
+            self.ctx.log(
+                f"Crawled {len(urls)} unique in-scope URL(s) ({param_urls} with query parameters) for downstream web scanners",
+                tool="katana",
+            )
         self._progress(100, f"Katana: {len(urls)} URLs for Dalfox, SQLMap and Nuclei")
         return []

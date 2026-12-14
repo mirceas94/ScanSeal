@@ -53,10 +53,16 @@ class SkillSpectorAdapter(MultiJobAdapter):
         start = text.find("{")
         if start < 0:
             self._errored += 1
+            err = (result.stderr or text).strip()
+            if err and not self._error_detail:
+                self._error_detail = err[-240:]
             return []
         report, _ = json.JSONDecoder().raw_decode(text[start:])
         if not report.get("execution_successful", True):
             self._errored += 1
+            err = str(report.get("error") or result.stderr or "").strip()
+            if err and not self._error_detail:
+                self._error_detail = err[-240:]
         findings = []
         for i in report.get("issues") or []:
             loc = i.get("location") or {}

@@ -183,4 +183,20 @@ tick_ctx.cancel.cancel()
 asyncio.run(_two_ticks())     # ticker hits the cancel checkpoint: must not raise out of the block
 
 assert ScopedContext  # exported for the scanners
+
+# 10. Adapter command log formatter scrubs secrets, auth headers, local binary paths, and temp workdirs
+from tools.adapters.base import format_cmd_for_log
+
+wd = r"C:\Temp\sa-nuclei-xyz123"
+formatted = format_cmd_for_log(
+    [r"C:\App\bin\nuclei\nuclei.exe", "-u", "https://user:pw123@example.com", "-H", "Authorization: Bearer supersecret",
+     "-config", wd + r"\nuclei-auth.yaml", "-o", wd + r"\nuclei.jsonl"],
+    workdir=wd,
+    secrets=["supersecret"],
+)
+assert formatted.startswith("nuclei.exe "), formatted
+assert r"C:\App" not in formatted and r"C:\Temp" not in formatted, formatted
+assert "supersecret" not in formatted and "pw123" not in formatted, formatted
+assert "<workdir>" in formatted and "-H ***" in formatted, formatted
+
 print("events: ok")
