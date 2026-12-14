@@ -70,6 +70,27 @@ def test_profiles():
     assert std.timeout == 900 and deep.timeout == 3600
 
 
+def test_detected_tech_tags_standard_only():
+    logs = []
+    ctx = SimpleNamespace(log=logs.append)
+    # Standard: unions _STANDARD_TAGS with valid detected_tech and logs
+    std_cfg = SimpleNamespace(profile="standard", detected_tech=["nginx", "wordpress", "cve", "-evil", "foo;bar"])
+    cs = NucleiAdapter(std_cfg, ctx=ctx).build_cmd("nuclei", "http://h", ".")
+    tags = cs[cs.index("-tags") + 1].split(",")
+    assert tags == ["exposure", "misconfig", "cve", "takeover", "default-login", "tech", "nginx", "wordpress"], tags
+    assert any("nginx" in m and "wordpress" in m for m in logs), logs
+
+    # Deep: NEVER passes -tags even when detected_tech is populated
+    deep_cfg = SimpleNamespace(profile="deep", detected_tech=["nginx", "wordpress"])
+    cd = NucleiAdapter(deep_cfg, ctx=ctx).build_cmd("nuclei", "http://h", ".")
+    assert "-tags" not in cd, cd
+
+    # Empty fallback: unchanged _STANDARD_TAGS
+    empty_cfg = SimpleNamespace(profile="standard", detected_tech=[])
+    ce = NucleiAdapter(empty_cfg).build_cmd("nuclei", "http://h", ".")
+    assert ce[ce.index("-tags") + 1] == "exposure,misconfig,cve,takeover,default-login,tech"
+
+
 def test_no_templates_says_where_to_get_them():
     """Found in the VM test: a clean install has no templates and nuclei failed with "no templates provided for scan"."""
     nuclei_mod.has_templates = lambda: False
@@ -102,6 +123,7 @@ def test_has_templates_looks_for_yaml_files():
 
 if __name__ == "__main__":
     for t in (test_parse, test_no_matches_means_no_output_file, test_missing_csp_header_merges_with_header_check,
-              test_profiles, test_no_templates_says_where_to_get_them, test_has_templates_looks_for_yaml_files):
+              test_profiles, test_detected_tech_tags_standard_only, test_no_templates_says_where_to_get_them,
+              test_has_templates_looks_for_yaml_files):
         t()
     print("all ok")
