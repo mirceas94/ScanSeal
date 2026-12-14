@@ -52,7 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Tools sat at 0% until they finished** — every scanner now shows a rising progress estimate while it runs, including the built-in Nmap, Semgrep, Gitleaks, Trivy, npm audit and pip-audit runs. The estimate is time-based and stops at 90%; a finished tool shows 100%.
 - The severity and scanner coverage cards on the scan results screen are now the same width, and the findings list and finding details below them split the screen at the same point.
-- **The installer could not install zizmor, WAFW00F and checkdmarc** ("code 1") when a folder on the user's PATH was a link Windows does not trust inside Setup (for example `%USERPROFILE%\.lmstudio\bin`). pip now runs with only Windows' own folders on PATH, and the setup log keeps pip's error text when an install fails.
+- **The installer could not install zizmor, WAFW00F and checkdmarc** ("code 1") when a folder on the user's PATH was a junction or symlink Windows does not trust inside Setup. pip now runs with only Windows' own folders on PATH, and the setup log keeps pip's error text when an install fails.
 - The "these tools could not be installed" message no longer interrupts a silent install (`/SUPPRESSMSGBOXES`).
 
 ### Documentation

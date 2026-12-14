@@ -587,7 +587,7 @@ end;
 
 // Each pip tool gets its own venv in {app}\pytools\<id> (plan 10.7): its dependencies cannot clash with another tool's
 // or the user's packages, and uninstalling deletes the folder with all of them. A half-made venv is removed.
-// pip walks every PATH folder; under Setup a user-made junction on PATH (e.g. %USERPROFILE%\.lmstudioin) fails with
+// pip walks every PATH folder; under Setup a user-made junction on PATH fails with
 // WinError 448 "untrusted mount point" and the whole install with it. pip needs no PATH, so it gets only Windows' own.
 const
   PIP_PATH = 'set "PATH=%SystemRoot%\System32;%SystemRoot%"&& ';
