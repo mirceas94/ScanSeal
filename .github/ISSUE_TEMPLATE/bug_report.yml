@@ -21,6 +21,7 @@ body:
         - History & Compare / SARIF Import
         - Tools / Install / Update / Remove
         - Settings / AI Help
+        - CLI (scanseal-cli) / .scanseal.toml
         - Windows Installer / Uninstaller
         - Other
     validations:

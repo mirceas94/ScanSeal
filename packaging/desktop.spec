@@ -11,6 +11,10 @@ hidden = (
     + collect_submodules("uvicorn") + collect_submodules("webview")
     + ["websockets", "requests", "h11", "anyio", "clr_loader", "pythonnet"]
 )
+hidden_cli = (
+    collect_submodules("scanners") + collect_submodules("tools")
+    + ["backend", "backend.cli", "backend.enrich", "backend.scan_lock", "backend.tls", "requests"]
+)
 datas = [
     ("../ui/dist", "ui/dist"),                                     # the built UI, served by the backend
     ("../configs", "configs"),                                     # semgrep rules
@@ -32,8 +36,9 @@ a_cli = Analysis(
     pathex=[".."],
     binaries=[],
     datas=[],
-    hiddenimports=hidden,
-    excludes=["tkinter", "pytest", "matplotlib", "numpy", "pandas"],
+    hiddenimports=hidden_cli,
+    excludes=["tkinter", "pytest", "matplotlib", "numpy", "pandas",
+              "webview", "uvicorn", "fastapi", "starlette", "pydantic", "websockets", "clr_loader", "pythonnet"],
     noarchive=False,
 )
 MERGE((a, "ScanSeal", "ScanSeal"), (a_cli, "scanseal-cli", "scanseal-cli"))

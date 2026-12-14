@@ -189,7 +189,7 @@ Next to the severity counts, **Scanner coverage** shows one pill per tool:
 | **Standard** (21) | Everything in Quick, plus Nmap, WAFW00F, Checkov, TruffleHog, Grype, active ZAP with a 3-minute AJAX spider, Katana, Nuclei, ffuf |
 | **Deep** (23) | Everything in Standard, plus recursive feroxbuster, Dalfox XSS testing, and longer ZAP (10-minute AJAX spider), Nuclei and Katana runs |
 
-Every profile also runs the three built-in checks: HTTP security headers, secret patterns in code, and a GraphQL audit when you give a GraphQL URL.
+Every profile also runs the built-in checks: HTTP security headers, secret patterns in code, sensitive-data response check, and a GraphQL audit when you give a GraphQL URL.
 
 **Off unless you switch them on:** SQLMap, Schemathesis, OSV-Scanner, GuardDog, SkillSpector, MCP Scanner. You can switch any tool on or off for one scan on the **New scan** screen. Only installed tools appear there.
 
@@ -229,7 +229,7 @@ You can give a URL **and** a folder in the same scan, for example your local dev
 
 | Screen | What you do there |
 |---|---|
-| **New scan** | Enter the target, pick a profile, switch individual tools on or off, and add optional settings: an OpenAPI or GraphQL URL, or a login for scanning pages behind sign-in. Recent targets are remembered. |
+| **New scan** | Enter the target, pick a profile, switch individual tools on or off, apply a repo's `.scanseal.toml` if detected, and add optional settings: an OpenAPI or GraphQL URL, or a login (origin-scoped header auth across all web/API scanners, or form login in ZAP). Recent targets are remembered. |
 | **Live scan** | Watch a running scan: overall progress, each stage and tool with its own progress bar, findings as they arrive, and the engine log. Cancel at any time. |
 | **Scans** | All past scans. Open one to see the verdict, the fix list, and the details of each finding. **Export** a report, or switch to **Compare** to see what changed since an earlier scan. You can also import SARIF files from other tools, such as GitHub CodeQL. |
 | **Tools** | See which scanners are installed; install, update or remove them; refresh the vulnerability databases (Trivy, Grype, EPSS, CISA KEV). |
@@ -276,14 +276,14 @@ Tools marked **Active** send attack-like traffic. They never run without your co
 
 | Tool | What it checks | Stage | Active | Installed with |
 |---|---|---|:---:|---|
-| [Nuclei](https://github.com/projectdiscovery/nuclei) | Known CVEs and misconfigurations from templates (uses Katana's URLs) | Web app | **Yes** | Checked download |
+| [Nuclei](https://github.com/projectdiscovery/nuclei) | Known CVEs and misconfigurations from templates (uses Katana's URLs and httpx's detected tech tags in Standard) | Web app | **Yes** | Checked download |
 | [Bandit](https://bandit.readthedocs.io) | Python security issues | Source code | — | Own Python environment |
 | [Grype](https://github.com/anchore/grype) | Vulnerable dependencies | Dependencies | — | winget |
 | [Syft](https://github.com/anchore/syft) | Builds the SBOM export (not a scanner) | Dependencies | — | winget |
 | [sslyze](https://github.com/nabla-c0d3/sslyze) | TLS setup and certificates | Network | — | Own Python environment |
 | [ffuf](https://github.com/ffuf/ffuf) | Hidden pages and files | Web app | **Yes** | winget |
 | [feroxbuster](https://github.com/epi052/feroxbuster) | Hidden pages and files, recursively | Web app | **Yes** | winget |
-| [httpx](https://github.com/projectdiscovery/httpx) | Web server and technology fingerprint | Network | — | Checked download |
+| [httpx](https://github.com/projectdiscovery/httpx) | Web server and technology fingerprint (feeds detected tech tags to Nuclei in Standard) | Network | — | Checked download |
 | [WAFW00F](https://github.com/EnableSecurity/wafw00f) | Detects a web application firewall, which can hide problems from active tests | Network | **Yes** | Own Python environment |
 | [checkdmarc](https://github.com/domainaware/checkdmarc) | Email-domain protection: SPF, DMARC, MTA-STS, DNSSEC (skipped for localhost and IP addresses) | Network | — | Own Python environment |
 
@@ -295,7 +295,7 @@ Tools marked **Active** send attack-like traffic. They never run without your co
 | [Hadolint](https://github.com/hadolint/hadolint) | Dockerfiles | Source code | — | winget |
 | [ShellCheck](https://www.shellcheck.net/) | Shell scripts (`.sh`, `.bash`, `.ksh`, `.dash`) | Source code | — | winget |
 | [zizmor](https://github.com/zizmorcore/zizmor) | GitHub Actions workflows | Source code | — | Own Python environment |
-| [TruffleHog](https://github.com/trufflesecurity/trufflehog) | Secrets, checked against the real service | Source code | — | Checked download |
+| [TruffleHog](https://github.com/trufflesecurity/trufflehog) | Secrets in code and git history (runs offline with `--no-verification`; never contacts external services) | Source code | — | Checked download |
 | [Katana](https://github.com/projectdiscovery/katana) | Crawls pages and parameters for Dalfox, SQLMap and Nuclei | Web app | **Yes** | Checked download |
 | [Dalfox](https://github.com/hahwul/dalfox) | Cross-site scripting (XSS) | Web app | **Yes** | Checked download |
 | [SQLMap](https://sqlmap.org) | SQL injection, at its lowest risk level (**Opt-in**) | Web app | **Yes** | Own Python environment |
@@ -328,7 +328,7 @@ Tools marked **Active** send attack-like traffic. They never run without your co
 - **Quick only looks.** It never sends attack traffic.
 - **You confirm first.** Standard, Deep, or any active tool opens a dialog listing every active scanner. For anything other than your own PC, you must tick *"I own this host or have written permission to test it."*
 - **Same host only.** OpenAPI and GraphQL URLs must be on the same host as the target.
-- **Logins stay private.** Login details for authenticated scans go only to the target. They are masked in findings, and never saved or logged.
+- **Logins stay private.** Header auth is sent origin-scoped to ZAP and all web/API scanners (via auto-deleted temp config files wherever supported, never followed off-host, with logout URLs excluded); form login is used by ZAP only. Credentials are centrally masked in findings, events, errors, history, and exports, and never saved or logged.
 - **Scanned content is treated as hostile.** Text that comes from a target (titles, URLs, evidence) is escaped everywhere it is shown or exported. Raw evidence is left out of SARIF files.
 - **Nothing is left running.** Cancelling a scan or closing the app stops every scanner process.
 
@@ -346,7 +346,7 @@ ScanSeal has **no telemetry**. Network traffic happens only when you do one of t
 | Check for tool updates | `api.github.com`, `pypi.org` | Public tool names |
 | Click **Check for app updates** | `api.github.com` | Nothing about you (a public release lookup) |
 | Refresh vulnerability databases | Trivy, Grype and Nuclei publishers | Nothing (a download) |
-| Download EPSS and CISA KEV data | `epss.empiricalsecurity.com`, `www.cisa.gov` | Nothing (a download) |
+| Download EPSS and CISA KEV data (Tools screen or CLI `--refresh-enrichment`) | `epss.empiricalsecurity.com`, `www.cisa.gov` | Nothing (a download) |
 | Use **Explain with AI** *(off by default)* | The AI service you set up | One finding's title, location, CWE and fix advice, never raw evidence |
 | Switch on OSV-Scanner or GuardDog *(opt-in)* | `osv.dev`, `pypi.org`, `npmjs.org` | Dependency names and versions |
 | Add Semgrep registry rules *(optional)* | Semgrep registry | A rule download |
@@ -373,6 +373,7 @@ scanseal-cli scan --target https://staging.example.com --profile standard --auth
 
 | Option | Meaning |
 |---|---|
+| `--version` | Print the ScanSeal version and exit |
 | `--target URL` | Web target (`http` or `https`) |
 | `--source DIR` | Source folder |
 | `--repo URL` | Public GitHub repository (`https://github.com/owner/repo`); add `--shallow` for latest commit only |
@@ -403,7 +404,7 @@ profile = "standard"
 fail_on = "high"
 licenses = false
 scope = ["staging.example.com"]
-exclude_paths = ["tests/fixtures/**", "vendor/**"]
+exclude_paths = ["tests/fixtures/**", "vendor/**"]   # validated now; path filtering arrives in v0.5.0
 
 [tools]
 osv-scanner = true
@@ -484,7 +485,9 @@ Copy your system details from **Settings → About & Updates → Copy diagnostic
 | What | Where |
 |---|---|
 | Scan history | `%USERPROFILE%\.scanseal\history.db` (deleted scans are overwritten, not just unlinked) |
-| Saved reports | `%USERPROFILE%\.scanseal\output` |
+| Temporary scan output | `%USERPROFILE%\.scanseal\output` (working JSON deleted when a scan ends; exported reports save wherever you choose) |
+| ZAP working directory | `%USERPROFILE%\.scanseal\zap` |
+| Reused local API port | `%USERPROFILE%\.scanseal\port` |
 | EPSS and CISA KEV data | `%USERPROFILE%\.scanseal\enrich.db` |
 | AI help settings (no keys) | `%USERPROFILE%\.scanseal\ai.json` |
 | Window settings (theme, recent targets) | `%USERPROFILE%\.scanseal\webview` |
@@ -573,17 +576,17 @@ npm --prefix ui audit --omit=dev --audit-level=high
 packaging\build.bat
 ```
 
-This creates `dist\ScanSeal\ScanSeal.exe`, plus `dist\ScanSeal-Setup.exe` when [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed. Tools you installed into `dist\ScanSeal` are kept across rebuilds.
+This creates `dist\ScanSeal\ScanSeal.exe` and `dist\ScanSeal\scanseal-cli.exe`, plus `dist\ScanSeal-Setup.exe` when [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed. Tools you installed into `dist\ScanSeal` are kept across rebuilds.
 
 ### Project layout
 
 | Path | What it holds |
 |---|---|
-| `backend/` | Local FastAPI server on `127.0.0.1`, live scan stream, history and compare API, report exports, tool installer and remover, the `pywebview` desktop window, the command-line scan |
-| `scanners/` | Scan orchestrator, stages, profiles, consent gate, de-duplication, SQLite history, HTML/PDF/JSON/SARIF/SBOM exporters |
+| `backend/` | Local FastAPI server on `127.0.0.1`, live scan stream, cross-process scan lock, history and compare API, report exports, tool installer and remover, the `pywebview` desktop window, the command-line scan |
+| `scanners/` | Scan orchestrator, stages, profiles, `.scanseal.toml` loader, consent gate, centralized secret scrubbing, de-duplication, SQLite history, HTML/PDF/JSON/SARIF/SBOM exporters |
 | `tools/` | Registry of the 30 tools (`tools/registry.py`), binary lookup (`tools/binpath.py`), one adapter per tool in `tools/adapters/` |
 | `ui/` | React 19, TypeScript, Vite 8, Tailwind CSS 4, Radix UI |
-| `packaging/` | PyInstaller spec, Inno Setup script, `build.bat`, version check, icon and license-notice generators |
+| `packaging/` | PyInstaller spec (`ScanSeal.exe` + `scanseal-cli.exe`), CLI entry point, Inno Setup script, `build.bat`, version check, icon and license-notice generators |
 | `configs/` | Built-in Semgrep rules |
 | `tests/` | Python tests (`pytest`) |
 | `docs/` | Brand guidelines ([docs/brand/GUIDELINES.md](docs/brand/GUIDELINES.md)), README poster, icons |

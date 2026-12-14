@@ -195,7 +195,9 @@ class ToolAdapter:
     def _done(self, status: str, count: int, detail: str = "") -> List[Finding]:
         detail = scrub(detail, self._auth_secrets())
         self.status = {"tool": self.name, "status": status, "findings": count, "detail": detail}
-        if status != "ok":
+        if status == "skipped":
+            logging.info(f"{self.name}: {status} {detail}")
+        elif status != "ok":
             logging.warning(f"{self.name}: {status} {detail}")
         if self.ctx:
             self.ctx.emit("tool_status", tool=self.name, message=status, data=dict(self.status))

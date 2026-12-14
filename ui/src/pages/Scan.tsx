@@ -153,7 +153,7 @@ function ToolLine({ t, scanRunning }: { t: ToolRow; scanRunning: boolean }) {
         </span>
       </div>
       {working && <Bar pct={t.pct} label={`${t.tool} progress`} />}
-      {t.detail && t.status !== "ok" && <p className="text-label text-mute">{t.detail}</p>}
+      {t.detail && <p className="break-words text-label text-mute">{t.detail}</p>}
     </li>
   )
 }

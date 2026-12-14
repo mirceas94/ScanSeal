@@ -15,7 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tech-aware Nuclei scanning in Standard profile** — technologies fingerprinted by `httpx` in the network phase are normalized and appended to Nuclei's `-tags` list in `Standard` mode, while `Deep` mode keeps running all non-intrusive templates without `-tags`.
 - **Standalone `scanseal-cli.exe` & full CLI/CI parity** — the Windows installer now ships a console binary (`scanseal-cli.exe`) alongside `ScanSeal.exe`. Added `--repo`, `--shallow`, `--api-spec`, `--graphql-url`, `--licenses`, `--enable`/`--disable`, `--auth-header-env`, `--json`, `--html`, `--pdf`, `--sbom` (exported before cloned repos are deleted), `--no-history`, `--ignore-suppressions`, `--refresh-enrichment`, and offline-safe EPSS/KEV enrichment on CLI reports.
 - **Cross-process scan lock** — a Windows named mutex (`Local\ScanSeal.ScanLock`, with `flock` fallback off Windows) prevents desktop scans, CLI scans, and database refreshes from colliding on ZAP, tool databases, or `history.db`.
-- **Repo-local `.scanseal.toml` configuration** — zero-dependency TOML (`tomllib`) configuration auto-loaded by the CLI (including inside cloned `--repo` targets, with authorization re-gating) and previewed on **New scan** with an explicit **Apply repo settings** banner. Enforces a 64 KB limit, symlink containment, and a strict key allowlist (never allows `authorized` or credentials).
+- **Repo-local `.scanseal.toml` configuration** — zero-dependency TOML (`tomllib`) configuration auto-loaded by the CLI (including inside cloned `--repo` targets, with authorization re-gating) and previewed on **New scan** with an explicit **Apply repo settings** banner and visible, clearable scope chips. Enforces a 64 KB limit, symlink containment, and a strict key allowlist (never allows `authorized` or credentials; `exclude_paths` is validated and reserved for `v0.5.0`).
+
+### Fixed
+- **Scanner coverage pills for skipped tools** — tools that were cleanly skipped (not applicable to the target) now show in neutral styling instead of an amber warning triangle and are counted separately from tools that actually ran.
+- **Live scan tool notes** — non-empty status notes on completed tools (such as form-login-only or non-applicable auth reminders) now appear on **Live scan** as well as the Results coverage dialog, and skipped adapters no longer emit warning logs in CLI output.
+- Corrected the `README.md` description of TruffleHog to reflect that it always runs offline (`--no-verification`).
 
 ## [0.3.9] - 2026-12-04
 

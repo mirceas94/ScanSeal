@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, ChevronRight, FileCode2, FolderOpen, GitBranch, Globe, Play, Shield, ShieldAlert } from "lucide-react"
+import { AlertTriangle, Check, ChevronRight, FileCode2, FolderOpen, GitBranch, Globe, Play, Shield, ShieldAlert, X } from "lucide-react"
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ConsentDialog } from "@/components/ConsentDialog"
@@ -171,7 +171,12 @@ export default function NewScan() {
     }
   }, [profiles, form.profile])
 
-  const set = (patch: Partial<ScanForm>) => setForm((f) => ({ ...f, ...patch }))
+  const set = (patch: Partial<ScanForm>) => {
+    if ("licenses" in patch || "scope" in patch || "profile" in patch || "tools" in patch) {
+      setRepoCfgApplied(false)
+    }
+    setForm((f) => ({ ...f, ...patch }))
+  }
   const setAuth = (patch: Partial<AuthState>) => setForm((f) => ({ ...f, auth: { ...f.auth, ...patch } }))
 
   const switchCodeMode = (next: CodeMode) => {
@@ -275,6 +280,35 @@ export default function NewScan() {
                 />
               </Field>
 
+              {form.scope.length > 0 && (
+                <div className="well flex flex-wrap items-center gap-2 px-3 py-2 text-label">
+                  <span className="font-semibold text-mute">Allowed scope:</span>
+                  {form.scope.map((host) => (
+                    <span
+                      key={host}
+                      className="inline-flex items-center gap-1 rounded border border-line-strong bg-surface px-2 py-0.5 font-mono text-[11.5px] text-paper"
+                    >
+                      {host}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${host} from allowed scope`}
+                        onClick={() => set({ scope: form.scope.filter((h) => h !== host) })}
+                        className="cursor-pointer rounded text-mute hover:text-paper"
+                      >
+                        <X className="size-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => set({ scope: [] })}
+                    className="ml-auto cursor-pointer text-[11.5px] font-semibold text-primary-ink hover:underline"
+                  >
+                    Clear scope
+                  </button>
+                </div>
+              )}
+
               <div className="border-t border-line pt-4">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-label font-semibold text-paper">Code target</span>
@@ -343,7 +377,7 @@ export default function NewScan() {
                         className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-primary/35 bg-select/60 px-3.5 py-2.5 text-label"
                       >
                         <FileCode2 className="size-4 shrink-0 text-primary-ink" aria-hidden="true" />
-                        <div className="min-w-0 flex-1 text-paper">
+                        <div className="min-w-0 flex-1 break-words text-paper">
                           <span className="font-semibold">Found </span>
                           <code className="font-mono text-[12px]">.scanseal.toml</code>
                           <span className="text-mute">
@@ -353,6 +387,7 @@ export default function NewScan() {
                               repoCfg.config.tools ? `${Object.keys(repoCfg.config.tools).length} tool toggle(s)` : "",
                               repoCfg.config.licenses !== undefined ? `licenses ${repoCfg.config.licenses ? "on" : "off"}` : "",
                               repoCfg.config.scope?.length ? `scope: ${repoCfg.config.scope.join(", ")}` : "",
+                              repoCfg.config.exclude_paths?.length ? "exclude_paths (reserved for v0.5.0)" : "",
                             ]
                               .filter(Boolean)
                               .join(" · ") || "repo scan settings"}
@@ -385,7 +420,7 @@ export default function NewScan() {
                         className="mt-3 flex items-start gap-2.5 rounded-lg border border-caution/35 bg-caution/10 px-3.5 py-2.5 text-label text-paper"
                       >
                         <AlertTriangle className="mt-0.5 size-4 shrink-0 text-caution-ink" aria-hidden="true" />
-                        <span>
+                        <span className="min-w-0 break-words">
                           Ignoring invalid <code className="font-mono text-[12px]">.scanseal.toml</code>: {repoCfg.error}
                         </span>
                       </div>
@@ -432,7 +467,14 @@ export default function NewScan() {
 
           <Section title="Scan profile" hint="Passive profiles only observe. Active profiles send test payloads and ask for confirmation.">
             {profiles ? (
-              <ProfileCards profiles={profiles} value={form.profile} onChange={(id) => setForm((f) => withProfile(f, id, toolList))} />
+              <ProfileCards
+                profiles={profiles}
+                value={form.profile}
+                onChange={(id) => {
+                  setRepoCfgApplied(false)
+                  setForm((f) => withProfile(f, id, toolList))
+                }}
+              />
             ) : (
               <p className="text-mute">{profileError ? `Profiles could not be loaded: ${profileError}` : "Loading profiles…"}</p>
             )}
@@ -590,7 +632,14 @@ export default function NewScan() {
 
             <div className="max-h-[34rem] overflow-y-auto pr-1">
               {tools ? (
-                <ToolToggles tools={tools} form={form} onToggle={(t, on) => setForm((f) => withTool(f, t, on))} />
+                <ToolToggles
+                  tools={tools}
+                  form={form}
+                  onToggle={(t, on) => {
+                    setRepoCfgApplied(false)
+                    setForm((f) => withTool(f, t, on))
+                  }}
+                />
               ) : toolsError ? (
                 <p className="text-mute">
                   Tool status is unavailable ({toolsError}). Profile defaults apply.{" "}

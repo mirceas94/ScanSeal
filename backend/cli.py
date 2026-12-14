@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
-from backend import enrich
+from backend import APP_VERSION, enrich
 from backend.scan_lock import ScanLock, ScanLockBusy
 from scanners.auth_gate import AuthorizationError, check_scan_allowed
 from scanners.config_file import ConfigFileError, apply_repo_config, discover_config, load_config_file
@@ -31,6 +31,7 @@ LEVELS = [s.value.lower() for s in Severity]        # critical, high, medium, lo
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="scanseal-cli scan", description="Run a scan without the UI.")
+    p.add_argument("--version", action="version", version=f"ScanSeal {APP_VERSION}")
     p.add_argument("--target", default="", help="web target (http or https URL)")
     p.add_argument("--source", default="", help="source folder")
     p.add_argument("--repo", default="", help="public GitHub repository URL (https://github.com/owner/repo)")
@@ -164,6 +165,11 @@ def main(argv: List[str], scan: Optional[Callable] = None, *,
         )
         if repo_cfg is not None:
             apply_repo_config(config, repo_cfg, explicit_fields=explicit_fields, explicit_tools=tools_override)
+            if repo_cfg.exclude_paths:
+                print(
+                    "Note: exclude_paths in .scanseal.toml is validated and reserved for v0.5.0 (path exclusion filtering is not applied yet).",
+                    file=sys.stderr,
+                )
         check_scan_allowed(config)      # refuse before any tool starts, with the UI's own message
     except (AuthorizationError, ConfigFileError, ValueError) as e:
         print(f"Refused: {scrub(str(e), secrets)}", file=sys.stderr)
@@ -198,6 +204,11 @@ def main(argv: List[str], scan: Optional[Callable] = None, *,
 
     if cloned_repo_cfgs:
         repo_cfg = cloned_repo_cfgs[0]
+        if repo_cfg.exclude_paths:
+            print(
+                "Note: exclude_paths in .scanseal.toml is validated and reserved for v0.5.0 (path exclusion filtering is not applied yet).",
+                file=sys.stderr,
+            )
     fail_on = a.fail_on or (repo_cfg.fail_on if repo_cfg and repo_cfg.fail_on else "high")
 
     if state != "complete":

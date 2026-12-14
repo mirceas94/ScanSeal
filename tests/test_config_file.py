@@ -128,6 +128,7 @@ def test_disallowed_keys_and_bad_values_rejected():
         'exclude_paths = ["--flag"]\n',
         '[tools]\nmadeup-tool = true\n',
         '[tools]\nsemgrep = false\n',  # non-switchable wired tool
+        '[tools]\nsyft = true\n',      # SBOM exporter, not a toggleable scan tool
         '[tools]\nnuclei = "yes"\n',
         'not valid toml ===\n',
     ]
@@ -205,15 +206,19 @@ def test_cloned_repo_config_reruns_authorization_gate():
         with mock.patch.object(repo_mod, "clone", fake_clone), \
              mock.patch("tools.binpath.which", lambda n: "git.exe" if n == "git" else None):
             cfg = ScanConfig(target_url="https://example.com", repo_url="https://github.com/octocat/hello-world", profile="quick")
+            hdb = Path(d) / "h.db"
             orch = SecurityAgentOrchestrator(
-                config=cfg, output_dir=Path(d) / "out", history_db=Path(d) / "h.db",
-                record_history=False, auto_repo_config=True,
+                config=cfg, output_dir=Path(d) / "out", history_db=hdb,
+                record_history=True, auto_repo_config=True,
             )
             try:
                 asyncio.run(orch.run_full_scan())
                 raise AssertionError("cloned repo enabling active tool on remote host without authorization must fail closed")
             except Exception as e:
                 assert "Confirm you own it" in str(e) or "actively probes" in str(e), e
+            from scanners.history import ScanHistory
+            row = ScanHistory(hdb).get_scan(orch.scan_id)
+            assert row is not None and row["status"] == "failed", f"history row must not stay stuck running: {row}"
 
 
 def test_api_config_preview_endpoint():

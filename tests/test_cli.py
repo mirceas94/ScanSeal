@@ -203,4 +203,6 @@ assert "--fail-on" in subprocess.run([sys.executable, "-m", "backend", "scan", "
 assert "--port" in subprocess.run([sys.executable, "-m", "backend", "--help"], cwd=ROOT, capture_output=True, text=True, timeout=120).stdout, "no argument: still the API server"
 r_entry = subprocess.run([sys.executable, os.path.join(ROOT, "packaging", "cli_entry.py"), "--help"], cwd=ROOT, capture_output=True, text=True, timeout=120)
 assert r_entry.returncode == 0 and "--auth-header-env" in r_entry.stdout and "--sbom" in r_entry.stdout, r_entry.stdout
+r_ver = subprocess.run([sys.executable, os.path.join(ROOT, "packaging", "cli_entry.py"), "--version"], cwd=ROOT, capture_output=True, text=True, timeout=120)
+assert r_ver.returncode == 0 and "ScanSeal" in r_ver.stdout, (r_ver.returncode, r_ver.stdout)
 print("ok")

@@ -166,7 +166,7 @@ def _parse_and_validate(raw: bytes, path: str) -> RepoConfig:
         for name, val in tmap.items():
             if not isinstance(name, str) or name not in BY_NAME:
                 raise ConfigFileError(f"{CONFIG_FILENAME}: unknown tool {name!r} in [tools].")
-            if BY_NAME[name].wired and name not in SWITCHABLE_WIRED and name not in ADAPTERS:
+            if name not in SWITCHABLE_WIRED and name not in ADAPTERS:
                 raise ConfigFileError(f"{CONFIG_FILENAME}: tool {name!r} cannot be switched on/off.")
             if not isinstance(val, bool):
                 raise ConfigFileError(f"{CONFIG_FILENAME}: tools.{name} must be a boolean.")

@@ -34,11 +34,15 @@ def auth_headers(auth) -> Dict[str, str]:
     return {pair[0]: pair[1]} if pair else {}
 
 
+_REDIRECT_CODES = (301, 302, 303, 307, 308)
+
+
 def origin_scoped_get(url: str, auth=None, timeout: float = 10, max_redirects: int = 5) -> requests.Response:
     """GET `url`, sending `auth.header` only while on the initial URL's exact origin.
 
-    Follows up to `max_redirects` redirects manually using `requests.get(..., allow_redirects=False)`.
-    If a redirect points to a different origin, the auth header is dropped before following.
+    Follows up to `max_redirects` HTTP redirects manually using `requests.get(..., allow_redirects=False)`.
+    Once a redirect leaves the initial origin, the auth header is permanently dropped for the rest of
+    the chain. Non-http(s) redirect schemes are never followed.
     """
     hdrs = auth_headers(auth)
     if not hdrs:
@@ -46,11 +50,18 @@ def origin_scoped_get(url: str, auth=None, timeout: float = 10, max_redirects: i
 
     target_origin = _origin(url)
     current = url
+    still_same_origin = True
     for _ in range(max_redirects + 1):
-        req_headers = hdrs if _origin(current) == target_origin else {}
+        req_headers = hdrs if (still_same_origin and _origin(current) == target_origin) else {}
         resp = requests.get(current, headers=req_headers, timeout=timeout, allow_redirects=False)
-        if 300 <= resp.status_code < 400 and resp.headers.get("Location"):
-            current = urljoin(current, resp.headers["Location"])
+        loc = resp.headers.get("Location") if resp.status_code in _REDIRECT_CODES else None
+        if loc:
+            next_url = urljoin(current, loc)
+            if urlsplit(next_url).scheme.lower() not in ("http", "https"):
+                return resp
+            if _origin(next_url) != target_origin:
+                still_same_origin = False
+            current = next_url
             continue
         return resp
     return resp

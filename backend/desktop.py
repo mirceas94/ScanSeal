@@ -90,7 +90,7 @@ TOAST_PS = (
 # again. That second process hands the scan to the open window through OPEN_FILE and exits.
 LINK_RE = re.compile(r"scanseal:(?://)?(scans/\d{1,9})/?", re.IGNORECASE)
 OPEN_FILE = Path.home() / ".scanseal" / "open"
-INSTANCE_MUTEX = "Local\ScanSeal.App.window"
+INSTANCE_MUTEX = r"Local\ScanSeal.App.window"
 
 
 def link_target(link: Optional[str]) -> Optional[str]:

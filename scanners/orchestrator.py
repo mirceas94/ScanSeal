@@ -212,6 +212,9 @@ class SecurityAgentOrchestrator:
         except repo.RepoError as e:
             self._history_finish([], "failed", ctx)
             raise RuntimeError(str(e))
+        except Exception:
+            self._history_finish([], "failed", ctx)
+            raise
         finally:
             self._sbom_path = None
             if folder:

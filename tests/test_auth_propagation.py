@@ -196,6 +196,10 @@ def test_origin_scoped_get_strips_auth_on_cross_origin_redirect():
                 self.send_response(302)
                 self.send_header("Location", f"http://127.0.0.1:{evil_port}/steal")
                 self.end_headers()
+            elif self.path == "/badscheme":
+                self.send_response(302)
+                self.send_header("Location", "file:///etc/passwd")
+                self.end_headers()
             else:
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html")
@@ -220,6 +224,10 @@ def test_origin_scoped_get_strips_auth_on_cross_origin_redirect():
         assert r_evil.status_code == 200
         assert len(received_evil) == 1
         assert "authorization" not in received_evil[0], f"secret leaked cross-origin: {received_evil[0]}"
+
+        # Non-http(s) redirect schemes are never followed
+        r_bad = origin_scoped_get(f"http://127.0.0.1:{target_port}/badscheme", auth=auth, timeout=5)
+        assert r_bad.status_code == 302
 
         # Built-in NetworkScanner & DASTScanner send auth header on target origin
         ns = NetworkScanner(f"http://127.0.0.1:{target_port}/final")
