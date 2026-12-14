@@ -23,9 +23,11 @@ The base does everything else, the same way for every tool:
 """
 
 import logging
+import os
 import re
 import subprocess
 import tempfile
+import time
 from typing import Iterable, List, Optional, Sequence, Tuple
 
 from scanners.data_types import Finding, Severity
@@ -42,6 +44,43 @@ _SEVERITY = {
 }
 # cmd.exe metacharacters: list2cmdline does not quote these, so a .bat/.cmd wrapper would run them
 _CMD_META = re.compile(r'[&|<>^%"!\r\n]')
+# Flags whose following value may carry an inline auth header/cookie; masked as defense-in-depth in logs
+_SENSITIVE_FLAGS = {"-h", "--header", "--headers", "--cookie", "-b", "--auth", "--authorization"}
+
+
+def format_cmd_for_log(cmd: Sequence[str], workdir: str = "", secrets: Sequence[str] = ()) -> str:
+    """Format a subprocess command for the live Engine log: basename-only binary, <workdir> placeholder,
+    and every auth header/secret scrubbed so credentials and temp paths never appear in the log."""
+    if not cmd:
+        return ""
+    parts: List[str] = []
+    wd_norm = os.path.normpath(workdir) if workdir else ""
+    mask_next = False
+    for idx, raw in enumerate(cmd):
+        arg = str(raw)
+        if idx == 0:
+            arg = os.path.basename(arg) or arg
+        elif idx == 1 and parts[0].lower() in ("python", "python.exe", "python3", "python3.exe") and os.path.sep in arg:
+            arg = os.path.basename(arg) or arg
+        else:
+            if wd_norm:
+                norm_arg = os.path.normpath(arg)
+                if norm_arg == wd_norm:
+                    arg = "<workdir>"
+                elif norm_arg.startswith(wd_norm + os.path.sep):
+                    arg = "<workdir>" + norm_arg[len(wd_norm):]
+                elif workdir in arg:
+                    arg = arg.replace(workdir, "<workdir>")
+            if mask_next:
+                mask_next = False
+                if not arg.startswith("<workdir>") and (":" in arg or "=" in arg):
+                    arg = "***"
+            elif arg.lower() in _SENSITIVE_FLAGS:
+                mask_next = True
+        if " " in arg and not (arg.startswith('"') and arg.endswith('"')):
+            arg = f'"{arg}"'
+        parts.append(arg)
+    return scrub(" ".join(parts), secrets)
 
 
 def severity_from(value, default: Severity = Severity.MEDIUM) -> Severity:
@@ -134,11 +173,15 @@ class ToolAdapter:
             return self._done("missing", 0, f"{self.spec.title} is not installed")
         self._progress(0, f"{self.spec.title}: starting")
         secrets = self._auth_secrets()
+        t0 = time.monotonic()
         with tempfile.TemporaryDirectory(prefix=f"sa-{self.name}-", ignore_cleanup_errors=True) as wd:
             try:
                 cmd = self.build_cmd(exe, target, wd)
                 self._check_args(exe, cmd)
                 cmd = launch(cmd[0]) + cmd[1:]      # a venv's checkov.cmd: run its script with the venv's python
+                if self.ctx:
+                    safe_cmd = format_cmd_for_log(cmd, wd, secrets)
+                    self._log(f"Running {self.spec.title} (timeout {int(self.timeout)}s): {safe_cmd}")
                 # env only when the adapter sets some: it is added to child_env(), which keeps the git hardening
                 extra = {"env": {**child_env(), **self.env}} if self.env else {}
                 async with ticking(self.ctx, self.name, self.timeout):
@@ -158,9 +201,10 @@ class ToolAdapter:
                 return self._done("missing", 0, scrub(str(e), secrets))
             except ToolError as e:
                 return self._done("failed", 0, scrub(str(e), secrets))
+            elapsed = time.monotonic() - t0
             if result.returncode not in self.ok_codes:
                 tail = scrub((result.stderr or result.stdout or "").strip()[-400:], secrets)
-                return self._done("failed", 0, f"exit code {result.returncode}: {tail}")
+                return self._done("failed", 0, f"exit code {result.returncode} after {elapsed:.1f}s: {tail}")
             try:
                 findings = self.parse(result, wd)
             except Exception as e:  # unknown/broken output format
@@ -178,6 +222,11 @@ class ToolAdapter:
                 detail = "ran without form login (only ZAP submits login forms)"
             elif not self.uses_header_auth:
                 detail = "ran without the scan's login (not applicable to this check)"
+        if self.ctx:
+            note = f" ({detail})" if detail else ""
+            self._log(
+                f"Finished in {elapsed:.1f}s (exit {result.returncode}) — {len(findings)} finding(s){note}"
+            )
         self._done("ok", len(findings), detail)
         return findings
 
@@ -191,6 +240,10 @@ class ToolAdapter:
     def _progress(self, pct: float, message: str) -> None:
         if self.ctx:
             self.ctx.progress(pct, message, tool=self.name)
+
+    def _log(self, message: str) -> None:
+        if self.ctx and hasattr(self.ctx, "log"):
+            self.ctx.log(message, tool=self.name)
 
     def _done(self, status: str, count: int, detail: str = "") -> List[Finding]:
         detail = scrub(detail, self._auth_secrets())
@@ -266,13 +319,19 @@ class MultiJobAdapter(ToolAdapter):
         jobs = self.jobs(target)
         if not jobs:
             return self._done("skipped", 0, self.none_found)
+        if self.ctx:
+            self._log(f"Found {len(jobs)} {self.item}(s) to scan")
         found, worst = [], None
         self._quiet = True
         try:
-            for job in jobs:
+            for idx, job in enumerate(jobs, 1):
                 self._job, self._errored = job, 0
+                if self.ctx and len(jobs) > 1:
+                    self._log(f"Scanning {self.item} {idx}/{len(jobs)}")
                 got = await super().run(target)
                 if self.status["status"] == "failed" and self.retry(self.status):
+                    if self.ctx:
+                        self._log(f"Retrying {self.item} {idx}/{len(jobs)} after transient error")
                     self._errored = 0
                     got = await super().run(target)
                 found += got

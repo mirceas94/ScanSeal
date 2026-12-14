@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import logging
+import time
 from typing import List
 
 from scanners.data_types import Finding, Severity
@@ -78,6 +79,9 @@ class DependencyScanner:
             if not trivy_scanner.is_installed():
                 tool_status(ctx, "trivy", "missing", 0, "not installed; ran npm audit and pip-audit instead")
             else:
+                if ctx:
+                    ctx.log("Running Trivy filesystem vulnerability & secret scan (timeout 900s)", tool="trivy")
+                t0 = time.monotonic()
                 try:
                     logging.info("Using Trivy tool for dependency scanning")
                     trivy_findings = await trivy_scanner.scan_all()
@@ -91,8 +95,19 @@ class DependencyScanner:
                         tool_status(ctx, "trivy", "failed", 0, trivy_scanner.error)
                     else:
                         logging.info(f"Trivy scan complete: {len(trivy_findings)} findings")
+                        if ctx:
+                            ctx.log(
+                                f"Finished Trivy in {time.monotonic() - t0:.1f}s — {len(trivy_findings)} finding(s)",
+                                tool="trivy",
+                            )
                         tool_status(ctx, "trivy", "ok", len(trivy_findings))
-                        notes = await self._license_notes(trivy_scanner, ctx) if self.licenses else []
+                        notes = []
+                        if self.licenses:
+                            if ctx:
+                                ctx.log("Running Trivy dependency license check", tool="trivy")
+                            notes = await self._license_notes(trivy_scanner, ctx)
+                            if ctx:
+                                ctx.log(f"Trivy license check complete — {len(notes)} license note(s)", tool="trivy")
                         return list(trivy_findings) + notes
         else:
             tool_status(ctx, "trivy", "missing", 0, "the Trivy module could not be loaded")
@@ -127,6 +142,9 @@ class DependencyScanner:
         sev = {'critical': Severity.CRITICAL, 'high': Severity.HIGH, 'moderate': Severity.MEDIUM,
                'low': Severity.LOW, 'info': Severity.INFO}
         findings = []
+        if ctx:
+            ctx.log("Running npm audit --json (timeout 300s)", tool="npm")
+        t0 = time.monotonic()
         try:
             async with ticking(getattr(self, 'ctx', None), 'npm', 300):
                 result = await self._run_command([npm, 'audit', '--json'])  # exit 1 when vulns found
@@ -152,6 +170,8 @@ class DependencyScanner:
             logging.error(f"npm dependency scan failed: {e}")
             tool_status(ctx, "npm", "failed", 0, str(e))
             return []
+        if ctx:
+            ctx.log(f"Finished npm audit in {time.monotonic() - t0:.1f}s — {len(findings)} finding(s)", tool="npm")
         tool_status(ctx, "npm", "ok", len(findings))
         return findings
 
@@ -168,6 +188,9 @@ class DependencyScanner:
             tool_status(ctx, "pip-audit", "missing", 0, "not installed")
             return []
         findings = []
+        if ctx:
+            ctx.log("Running pip-audit on requirements.txt (--no-deps, timeout 300s)", tool="pip-audit")
+        t0 = time.monotonic()
         try:
             # --no-deps --disable-pip: without them pip-audit lets pip resolve the file, which downloads and builds
             # whatever the file names (code execution). The price: only requirements pinned with == are audited.
@@ -199,6 +222,8 @@ class DependencyScanner:
             logging.error(f"pip dependency scan failed: {e}")
             tool_status(ctx, "pip-audit", "failed", 0, str(e))
             return []
+        if ctx:
+            ctx.log(f"Finished pip-audit in {time.monotonic() - t0:.1f}s — {len(findings)} finding(s)", tool="pip-audit")
         tool_status(ctx, "pip-audit", "ok", len(findings))
         return findings
 

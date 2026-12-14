@@ -15,6 +15,7 @@ import os
 import json
 import asyncio
 import logging
+import time
 from pathlib import Path
 from typing import List, Optional
 
@@ -254,22 +255,43 @@ class SecurityAgentOrchestrator:
         self.scanners["network"].use_nmap = self.config.tools.get("nmap", st["nmap"])  # explicit toggle wins
         self.scanners["dast"].use_zap = self.config.tools.get("zap", True)
         tool_registry.clear_cache()  # tools may have been installed since the last scan
-        ctx.log(f"Profile: {self.config.profile}; phases: {', '.join(todo) or 'none'}")
+        secrets = [s for s in self.config.auth.secrets() if s]
+        scan_t0 = time.monotonic()
+        target_parts = []
+        if is_web:
+            target_parts.append(f"web={scrub(self.target_url, secrets)}")
+        if self.config.repo_url:
+            target_parts.append(f"repo={self.config.repo_url}" + (" (shallow)" if self.config.shallow else ""))
+        elif is_dir:
+            target_parts.append(f"source={source}")
+        if self.config.api_spec:
+            target_parts.append(f"api_spec={scrub(self.config.api_spec, secrets)}")
+        if self.config.graphql_url:
+            target_parts.append(f"graphql={scrub(self.config.graphql_url, secrets)}")
+        auth_desc = "none"
+        if self.config.auth.enabled:
+            auth_desc = "header auth (origin-scoped)" if self.config.auth.header else "form login (ZAP only)"
+        scope_desc = f"; scope: {', '.join(self.config.scope)}" if self.config.scope else ""
+        lic_desc = "; license notes: on" if self.config.licenses else ""
+        ctx.log(f"Target: {', '.join(target_parts) or 'none'}")
+        ctx.log(f"Profile: {self.config.profile}; auth: {auth_desc}{scope_desc}{lic_desc}; phases: {', '.join(todo) or 'none'}")
         ctx.plan([(k, self.PHASES[k][2]) for k in todo])
         # the UI's stage stepper needs every planned phase before the first one starts
         ctx.emit("plan", data={"phases": [{"key": k, "label": self.PHASES[k][0]} for k in todo]})
 
-        secrets = [s for s in self.config.auth.secrets() if s]
         norm = FindingNormalizer(source if is_dir else "", strip_root=bool(self.config.repo_url))  # one per scan: duplicates cross phases
         if self.scan_id is None:
             self._history_start()
         try:
-            for key in todo:
+            for idx, key in enumerate(todo, 1):
                 label, tools, _ = self.PHASES[key]
+                phase_t0 = time.monotonic()
                 ctx.start_phase(key, f"{label}: {tools}")
                 self.logger.info(f"Phase: {label} ({targets[key]})")
                 # the built-in scanner and each enabled adapter get a slice of the phase bar
                 adapters = adapters_for(key, self.config)
+                adapter_names = ", ".join(a.name for a in adapters) if adapters else "none"
+                ctx.log(f"Stage {idx}/{len(todo)} ({label}) — running built-in checks, then adapters: {adapter_names}")
                 weights = [self.BUILTIN_WEIGHT.get(key, 1.0)] + [a.weight for a in adapters]
                 edges = [100 * sum(weights[:i]) / sum(weights) for i in range(len(weights) + 1)]
                 scanner = self.scanners[key]
@@ -283,6 +305,7 @@ class SecurityAgentOrchestrator:
                     ctx.emit("error", message=f"{label} failed: {msg}")
                     # the built-in tools of this phase may not have reported: never let that read as clean
                     tool_status(ctx, key, "failed", 0, f"the built-in {label} check crashed: {msg}")
+                raw_count = len(found)
                 new = self._add_findings(norm, found, key, ctx, secrets=secrets)
                 for a, lo, hi in zip(adapters, edges[1:], edges[2:]):
                     a.ctx = ctx.scope(lo, hi, a.name)
@@ -294,8 +317,12 @@ class SecurityAgentOrchestrator:
                         a.ctx.emit("tool_status", message="failed",
                                    data={"tool": a.name, "status": "failed", "findings": 0, "detail": msg})
                         found = []
+                    raw_count += len(found)
                     new += self._add_findings(norm, found, key, ctx, secrets=secrets)
                 self._save_findings(norm.findings)  # progressive save
+                merged = max(0, raw_count - new)
+                merge_note = f", {merged} duplicate(s) merged" if merged else ""
+                ctx.log(f"Finished {label} in {time.monotonic() - phase_t0:.1f}s — {new} new finding(s){merge_note}")
                 ctx.end_phase(new)
         except ScanCancelled:
             self.cancelled = True
@@ -313,10 +340,24 @@ class SecurityAgentOrchestrator:
             from scanners.sbom import SbomError, write_sbom
             if not is_dir:
                 raise SbomError("SBOM export requires a source folder or repository.")
+            ctx.log("Generating CycloneDX SBOM with Syft...", tool="syft")
             await asyncio.to_thread(write_sbom, source, sbom_path, ctx)
 
         self._generate_final_report(findings)
         self._history_finish(findings, "complete", ctx)
+        sev_counts = {s: 0 for s in ("Critical", "High", "Medium", "Low", "Info")}
+        for f in findings:
+            key_s = f.severity.value if hasattr(f.severity, "value") else str(f.severity)
+            if key_s in sev_counts:
+                sev_counts[key_s] += 1
+        statuses = list((getattr(ctx, "tool_statuses", None) or {}).values())
+        ok_n = sum(1 for t in statuses if t.get("status") == "ok")
+        skip_n = sum(1 for t in statuses if t.get("status") == "skipped")
+        bad_n = sum(1 for t in statuses if t.get("status") in ("missing", "failed", "timeout"))
+        sev_line = ", ".join(f"{k}: {v}" for k, v in sev_counts.items())
+        ctx.log(
+            f"Summary ({time.monotonic() - scan_t0:.1f}s) — {sev_line} | scanners: {ok_n} ok, {skip_n} skipped, {bad_n} issue(s)"
+        )
         ctx.emit("complete", message=f"Scan complete - {len(findings)} findings")
         self.logger.info("Scan complete!")
         return findings

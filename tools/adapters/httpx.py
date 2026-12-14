@@ -163,5 +163,11 @@ class HttpxAdapter(FingerprintAdapter):
                 if f:
                     findings.append(f)
         if self.config is not None and hasattr(self.config, "detected_tech"):
-            self.config.detected_tech = normalize_tech_tags(raw_detected)
+            tags = normalize_tech_tags(raw_detected)
+            self.config.detected_tech = tags
+            if self.ctx and hasattr(self.ctx, "log"):
+                if tags:
+                    self.ctx.log(f"Detected technologies: {', '.join(tags)}", tool="httpx")
+                else:
+                    self.ctx.log("No known technology tags fingerprinted", tool="httpx")
         return findings

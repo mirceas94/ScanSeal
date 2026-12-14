@@ -49,10 +49,13 @@ export interface FindingRow {
   tool: string
 }
 
+export type LogLevel = "info" | "ok" | "warn" | "error"
+
 export interface LogLine {
   ts: number
   tool: string
   message: string
+  level: LogLevel
 }
 
 export interface LiveState {
@@ -65,6 +68,7 @@ export interface LiveState {
   severity: Record<string, Severity> // finding id -> severity (an update can change it)
   slot: Record<string, number> // finding id -> index in `findings`
   log: LogLine[]
+  lastProgressLog: Record<string, string> // dedup consecutive milestone progress messages per tool
   overall: number
   elapsed: number
   clockTs: number // server time (s) at which `elapsed` and `eta` were measured
@@ -73,12 +77,12 @@ export interface LiveState {
   historyId: number | null
 }
 
-export const LOG_CAP = 1000
+export const LOG_CAP = 2500
 
 export function emptyLive(): LiveState {
   return {
     count: 0, state: "running", ended: false, phases: [], tools: [], findings: [], severity: {}, slot: {}, log: [],
-    overall: 0, elapsed: 0, clockTs: 0, message: "", error: "", historyId: null,
+    lastProgressLog: {}, overall: 0, elapsed: 0, clockTs: 0, message: "", error: "", historyId: null,
   }
 }
 
@@ -120,8 +124,22 @@ function toolOf(s: LiveState, tool: string, phase: string): ToolRow {
   return t
 }
 
-function log(s: LiveState, ev: ScanEvent, message: string, tool = ev.tool ?? ""): void {
-  s.log.push({ ts: ev.ts ?? 0, tool, message })
+const TICK_RE = /:\s*running\s*\(\d+\s*s\)$/i
+const ZAP_PCT_RE = /^ZAP .+:\s*(\d+)%$/
+
+function shouldLogProgress(msg: string): boolean {
+  if (!msg || TICK_RE.test(msg)) return false
+  const m = ZAP_PCT_RE.exec(msg)
+  if (m) {
+    const pct = Number(m[1])
+    return pct === 25 || pct === 50 || pct === 75 || pct === 100
+  }
+  return true
+}
+
+function log(s: LiveState, ev: ScanEvent, message: string, tool = ev.tool ?? "", level: LogLevel = "info"): void {
+  if (!message) return
+  s.log.push({ ts: ev.ts ?? 0, tool, message, level })
   if (s.log.length > LOG_CAP) s.log.splice(0, s.log.length - LOG_CAP)
 }
 
@@ -148,7 +166,7 @@ function apply(s: LiveState, ev: ScanEvent): void {
       const p = phaseOf(s, ev.phase ?? "", ev.message || ev.phase)
       p.state = "running"
       s.message = ev.message ?? ""
-      log(s, ev, ev.message ?? "")
+      log(s, ev, ev.message ?? "", "", "info")
       break
     }
     case "progress": {
@@ -158,11 +176,19 @@ function apply(s: LiveState, ev: ScanEvent): void {
         if (t.status === "running") t.pct = num(ev.tool_pct)
         t.message = ev.message ?? ""
       }
-      if (ev.message) s.message = ev.message
+      const msg = (ev.message ?? "").trim()
+      if (msg) {
+        s.message = msg
+        const key = ev.tool || ev.phase || ""
+        if (shouldLogProgress(msg) && s.lastProgressLog[key] !== msg) {
+          s.lastProgressLog[key] = msg
+          log(s, ev, msg, ev.tool ?? "", "info")
+        }
+      }
       break
     }
     case "log":
-      log(s, ev, ev.message ?? "")
+      log(s, ev, ev.message ?? "", ev.tool ?? "", "info")
       break
     case "finding":
     case "finding_updated": {
@@ -181,14 +207,21 @@ function apply(s: LiveState, ev: ScanEvent): void {
       t.status = str(d.status) || ev.message || "ok"
       t.findings = num(d.findings)
       t.detail = str(d.detail)
-      if (t.status === "ok") t.pct = 100
-      else log(s, ev, `${t.status}${t.detail ? ` - ${t.detail}` : ""}`, name) // the log line shows the tool name
+      if (t.status === "ok") {
+        t.pct = 100
+        const n = t.findings ?? 0
+        const note = t.detail ? ` (${t.detail})` : ""
+        log(s, ev, `ok — ${n} ${n === 1 ? "finding" : "findings"}${note}`, name, "ok")
+      } else {
+        const level: LogLevel = t.status === "skipped" ? "info" : t.status === "failed" ? "error" : "warn"
+        log(s, ev, `${t.status}${t.detail ? ` - ${t.detail}` : ""}`, name, level) // the log line shows the tool name
+      }
       break
     }
     case "error": {
       const p = ev.phase ? phaseOf(s, ev.phase) : s.phases.find((x) => x.state === "running")
       p?.errors.push(ev.message ?? "")
-      log(s, ev, ev.message ?? "")
+      log(s, ev, ev.message ?? "", ev.tool ?? "", "error")
       break
     }
     case "phase_done": {
@@ -196,17 +229,27 @@ function apply(s: LiveState, ev: ScanEvent): void {
       p.state = p.errors.length ? "errors" : "done"
       p.pct = 100
       p.findings = num(d.findings)
+      const n = p.findings ?? 0
+      log(
+        s,
+        ev,
+        `Stage done: ${p.label} — ${n} new ${n === 1 ? "finding" : "findings"}`,
+        "",
+        p.errors.length ? "warn" : "ok",
+      )
       break
     }
     case "complete":
     case "cancelled":
-    case "failed":
+    case "failed": {
       s.state = ev.type
       s.message = ev.message ?? ""
       if (ev.type === "failed") s.error = ev.message ?? ""
       if (ev.type === "complete") s.overall = 100
-      log(s, ev, ev.message ?? "")
+      const level: LogLevel = ev.type === "complete" ? "ok" : ev.type === "failed" ? "error" : "warn"
+      log(s, ev, ev.message ?? "", "", level)
       break
+    }
   }
 }
 
@@ -223,6 +266,7 @@ export function applyBatch(prev: LiveState, batch: [number, ScanEvent][]): LiveS
     severity: { ...prev.severity },
     slot: { ...prev.slot },
     log: [...prev.log],
+    lastProgressLog: { ...prev.lastProgressLog },
   }
   let changed = false
   for (const [index, ev] of batch) {

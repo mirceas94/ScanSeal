@@ -14,6 +14,7 @@ from urllib.parse import urlparse
 import os
 import subprocess
 import logging
+import time
 from typing import List, Optional
 
 from scanners.data_types import Finding, Severity
@@ -66,20 +67,27 @@ class NetworkScanner:
             tool_status(ctx, "nmap", "missing", 0, "not installed")
             return []
         host = urlparse(target_url if '://' in target_url else f"//{target_url}").hostname or target_url
+        ports = f"1-1024,{self.port}"
+        if ctx:
+            ctx.log(f"Running Nmap TCP service scan on {host} ports {ports} (timeout 300s)", tool="nmap")
+        t0 = time.monotonic()
         try:
             async with ticking(getattr(self, 'ctx', None), 'nmap', 300):
-                result = await self._run_command([nmap, '-sT', '-Pn', '-sV', '-T4', '-p', f'1-1024,{self.port}', '-oX', '-', host])
+                result = await self._run_command([nmap, '-sT', '-Pn', '-sV', '-T4', '-p', ports, '-oX', '-', host])
         except subprocess.TimeoutExpired:
             tool_status(ctx, "nmap", "timeout", 0, "no result within 300 s")
             return []
         except Exception as e:  # ScanCancelled is a BaseException and passes through
             tool_status(ctx, "nmap", "failed", 0, str(e))
             return []
+        elapsed = time.monotonic() - t0
         if result.returncode != 0:
             logging.error(f"Nmap scan failed: {result.stderr[:300]}")
             tool_status(ctx, "nmap", "failed", 0, (result.stderr or f"exit code {result.returncode}").strip())
             return []
         found = self._parse_nmap_output(result.stdout, host)
+        if ctx:
+            ctx.log(f"Finished Nmap scan in {elapsed:.1f}s — {len(found)} open port finding(s)", tool="nmap")
         tool_status(ctx, "nmap", "ok", len(found))
         return found
 
@@ -225,9 +233,13 @@ class NetworkScanner:
         url = target_url or self.target_url
         auth = getattr(self, "auth", None)
         secrets = auth.secrets() if auth is not None and hasattr(auth, "secrets") else ()
-        
+        ctx = getattr(self, "ctx", None)
+
         findings = []
-        
+        if ctx:
+            ctx.log(f"Checking HTTP security headers on {scrub(url, secrets)}", tool="headers")
+        t0 = time.monotonic()
+
         try:
             response = origin_scoped_get(url, auth=auth, timeout=10)
             
@@ -273,7 +285,12 @@ class NetworkScanner:
             # e.g. a TLS certificate that does not verify: reported, never a silent "no findings"
             tool_status(getattr(self, 'ctx', None), "headers", "failed", 0, msg)
             return findings
-        tool_status(getattr(self, 'ctx', None), "headers", "ok", len(findings))
+        if ctx:
+            ctx.log(
+                f"Received HTTP {response.status_code} in {time.monotonic() - t0:.1f}s — {len(findings)} missing security header(s)",
+                tool="headers",
+            )
+        tool_status(ctx, "headers", "ok", len(findings))
         return findings
     
     async def check_exposed_directories(self) -> List[Finding]:

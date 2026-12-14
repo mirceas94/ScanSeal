@@ -476,34 +476,57 @@ class ZAPDASTScanner:
                     self.ctx.cancel.raise_if_cancelled()
                 time.sleep(3)
 
+    def _log(self, message: str) -> None:
+        if self.ctx and hasattr(self.ctx, "log"):
+            self.ctx.log(message, tool="zap")
+
     def _scan_sync(self, scan_type: str, timeout_seconds: int, ajax_minutes: int = 0) -> List[Finding]:
+        t0 = time.monotonic()
         deadline = time.time() + timeout_seconds
         url = self.target_url
         active = scan_type in ("medium", "full", "deep")
         spider_hi, passive_hi = (30, 40) if active else (70, 95)
+        self._log(
+            f"ZAP daemon ready; starting {'active + passive' if active else 'passive-only'} scan "
+            f"(budget {timeout_seconds}s" + (f", AJAX spider up to {ajax_minutes} min" if ajax_minutes else "") + ")"
+        )
         # the daemon is reused across scans: a fresh session drops alerts and site tree from earlier scans,
         # otherwise old alerts come back and the history diff can never show "fixed"
         self._new_session()
+        self._log("Created fresh ZAP session")
         if self.auth:
             try:
                 self._setup_auth()
-                return self._crawl_and_scan(url, deadline, active, spider_hi, passive_hi, ajax_minutes)
+                mode = "header auth" if self.auth.header else "form login"
+                self._log(f"Configured ZAP authentication ({mode})")
+                findings = self._crawl_and_scan(url, deadline, active, spider_hi, passive_hi, ajax_minutes)
             finally:
                 self._teardown_auth()
-        return self._crawl_and_scan(url, deadline, active, spider_hi, passive_hi, ajax_minutes)
+        else:
+            findings = self._crawl_and_scan(url, deadline, active, spider_hi, passive_hi, ajax_minutes)
+        self._log(f"ZAP finished in {time.monotonic() - t0:.1f}s — {len(findings)} alert(s) collected")
+        return findings
 
     def _crawl_and_scan(self, url, deadline, active, spider_hi, passive_hi, ajax_minutes) -> List[Finding]:
         self._import_apis()
+        if self.notes:
+            for note in self.notes:
+                self._log(note)
         ajax_hi = 5
         browser = headless_browser() if ajax_minutes else ""
         if browser:
             ajax_hi = spider_hi / 2
+            self._log(f"Running AJAX spider ({browser}, max {ajax_minutes} min)")
             self.client.ajax_spider(url, deadline, ajax_minutes, browser, self._stage("AJAX spider", 5, ajax_hi))
         elif ajax_minutes:
             self.notes.append("AJAX spider skipped: no Firefox or Chrome found")
+            self._log("AJAX spider skipped: no Firefox or Chrome found")
+        self._log("Running ZAP traditional spider")
         done = self.client.spider(url, deadline, self._stage("spider", ajax_hi, spider_hi))
+        self._log("Waiting for ZAP passive scan rules to finish")
         done &= self.client.passive_scan(deadline, self._stage("passive scan", spider_hi, passive_hi))
         if active:
+            self._log("Running ZAP active attack rules")
             done &= self.client.active_scan(url, deadline, self._stage("active scan", passive_hi, 95))
         self.timed_out = not done
         findings = [a.to_finding() for a in self.client.get_alerts(url)]

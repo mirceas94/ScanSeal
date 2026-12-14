@@ -91,5 +91,11 @@ class KatanaAdapter(ToolAdapter):
                 pass
         if self.config is not None:
             self.config.crawled = urls
+        param_urls = sum(1 for u in urls if "?" in u)
+        if self.ctx and hasattr(self.ctx, "log"):
+            self.ctx.log(
+                f"Crawled {len(urls)} unique in-scope URL(s) ({param_urls} with query parameters) for downstream web scanners",
+                tool="katana",
+            )
         self._progress(100, f"Katana: {len(urls)} URLs for Dalfox, SQLMap and Nuclei")
         return []

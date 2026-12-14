@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Repo-local `.scanseal.toml` configuration** — zero-dependency TOML (`tomllib`) configuration auto-loaded by the CLI (including inside cloned `--repo` targets, with authorization re-gating) and previewed on **New scan** with an explicit **Apply repo settings** banner and visible, clearable scope chips. Enforces a 64 KB limit, symlink containment, and a strict key allowlist (never allows `authorized` or credentials; `exclude_paths` is validated and reserved for `v0.5.0`).
 
 ### Changed
+- **Transparent live Engine log** — the **Engine log** tab on **Live scan** now streams full execution details: target/profile/auth-mode summary, scheduled stages & scanners, sanitized tool commands (binary basename only, temp workdirs masked, all credentials scrubbed), technology & crawl handoffs (`httpx` → `nuclei`, `katana` → web scanners), ZAP stage transitions, per-tool timings & exit codes, phase dedup counts, and a final severity/coverage summary — plus live text search, **All / Issues** filtering, **Copy**, and **Jump to latest** controls.
 - **Balanced New scan layout** — on wide desktop screens (`xl+`), the right-hand **Scanners** panel now matches the exact height of the left column (**Target**, **Scan profile**, and **API & authentication**) and automatically shrinks its scroll area whenever a stale-database notification appears above it or the left column resizes.
 
 ### Fixed

@@ -1,5 +1,5 @@
-import { CircleCheck, CircleDashed, LoaderCircle, ShieldAlert, Square, Terminal, TriangleAlert } from "lucide-react"
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { ArrowDown, Check, CircleCheck, CircleDashed, Copy, LoaderCircle, Search, ShieldAlert, Square, Terminal, TriangleAlert } from "lucide-react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { SignalBand } from "@/components/SignalBand"
 import { Dotted, Tag } from "@/components/Tag"
@@ -8,7 +8,7 @@ import { api, getToken } from "@/lib/api"
 import { useConnection } from "@/lib/connection"
 import {
   applyBatch, clock, countsOf, duration, emptyLive, forgetScan, rememberScan, SEVERITIES, storedScan, worstOf,
-  type LiveState, type PhaseRow, type ScanEvent, type ToolRow,
+  type LiveState, type LogLevel, type PhaseRow, type ScanEvent, type ToolRow,
 } from "@/lib/live"
 import { TOOL_TAG } from "@/lib/results"
 import { SEV_BAR, SEV_INK, SEV_LEVEL, SEV_SOFT, SEV_WORD } from "@/lib/severity"
@@ -238,34 +238,139 @@ function Feed({ live, running }: { live: LiveState; running: boolean }) {
   )
 }
 
+const LOG_TONE: Record<LogLevel, string> = {
+  info: "text-paper",
+  ok: "text-safe-ink",
+  warn: "text-caution-ink",
+  error: "text-danger-ink",
+}
+
 function LogPanel({ live }: { live: LiveState }) {
   const box = useRef<HTMLDivElement>(null)
-  const pinned = useRef(true)
+  const [pinned, setPinned] = useState(true)
+  const pinnedRef = useRef(true)
+  const [query, setQuery] = useState("")
+  const [issuesOnly, setIssuesOnly] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  const issueCount = useMemo(
+    () => live.log.filter((l) => l.level === "warn" || l.level === "error").length,
+    [live.log],
+  )
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return live.log.filter((l) => {
+      if (issuesOnly && l.level !== "warn" && l.level !== "error") return false
+      if (q && !l.message.toLowerCase().includes(q) && !l.tool.toLowerCase().includes(q)) return false
+      return true
+    })
+  }, [live.log, query, issuesOnly])
+
   useLayoutEffect(() => {
     const el = box.current
-    if (el && pinned.current) el.scrollTop = el.scrollHeight
-  }, [live.log])
+    if (el && pinnedRef.current) el.scrollTop = el.scrollHeight
+  }, [visible])
+
+  async function copyLog() {
+    const text = visible
+      .map((l) => {
+        const ts = new Date(l.ts * 1000).toLocaleTimeString([], { hour12: false })
+        return `${ts} ${l.tool ? `[${l.tool}] ` : ""}${l.message}`
+      })
+      .join("\n")
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  function jumpToLatest() {
+    pinnedRef.current = true
+    setPinned(true)
+    if (box.current) box.current.scrollTop = box.current.scrollHeight
+  }
+
   return (
-    <div
-      ref={box}
-      tabIndex={0}
-      role="log"
-      aria-label="Scan log"
-      aria-live="off"
-      onScroll={(e) => {
-        const el = e.currentTarget
-        pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24
-      }}
-      className="h-full max-h-96 min-h-[20rem] overflow-auto bg-well px-4 py-3 font-mono text-label leading-relaxed lg:max-h-none"
-    >
-      {live.log.length === 0 && <p className="text-mute">Waiting for scanner output…</p>}
-      {live.log.map((l, i) => (
-        <p key={i} className="whitespace-pre-wrap break-words">
-          <span className="text-mute">{new Date(l.ts * 1000).toLocaleTimeString([], { hour12: false })} </span>
-          {l.tool && <span className="font-semibold text-primary-ink">[{l.tool}] </span>}
-          <span className="text-paper">{l.message}</span>
-        </p>
-      ))}
+    <div className="flex h-full min-h-0 flex-col bg-well">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-ground/60 px-3 py-2 text-label">
+        <div className="relative min-w-[10rem] flex-1">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-mute" aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter log by tool or text…"
+            aria-label="Filter engine log"
+            className="h-7 w-full rounded-md border border-line-strong bg-surface pl-8 pr-2.5 text-label text-paper placeholder:text-mute/75 focus:border-primary focus:outline-none"
+          />
+        </div>
+        <div role="group" aria-label="Log severity filter" className="inline-flex rounded-md border border-line-strong bg-surface p-0.5">
+          <button
+            type="button"
+            aria-pressed={!issuesOnly}
+            onClick={() => setIssuesOnly(false)}
+            className={cn(
+              "cursor-pointer rounded px-2 py-0.5 text-[11px] font-semibold transition-colors",
+              !issuesOnly ? "bg-select text-primary-ink" : "text-mute hover:text-paper",
+            )}
+          >
+            All ({live.log.length})
+          </button>
+          <button
+            type="button"
+            aria-pressed={issuesOnly}
+            onClick={() => setIssuesOnly(true)}
+            className={cn(
+              "cursor-pointer rounded px-2 py-0.5 text-[11px] font-semibold transition-colors",
+              issuesOnly ? "bg-select text-caution-ink" : "text-mute hover:text-paper",
+            )}
+          >
+            Issues ({issueCount})
+          </button>
+        </div>
+        <Button type="button" variant="secondary" size="sm" className="h-7 px-2 text-[11px]" onClick={copyLog} disabled={visible.length === 0}>
+          {copied ? <Check className="size-3" aria-hidden="true" /> : <Copy className="size-3" aria-hidden="true" />}
+          {copied ? "Copied" : "Copy"}
+        </Button>
+        {!pinned && (
+          <Button type="button" variant="secondary" size="sm" className="h-7 px-2 text-[11px]" onClick={jumpToLatest}>
+            <ArrowDown className="size-3" aria-hidden="true" />
+            Latest
+          </Button>
+        )}
+      </div>
+      <div
+        ref={box}
+        tabIndex={0}
+        role="log"
+        aria-label="Scan log"
+        aria-live="off"
+        onScroll={(e) => {
+          const el = e.currentTarget
+          const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 24
+          pinnedRef.current = atBottom
+          setPinned(atBottom)
+        }}
+        className="min-h-[20rem] max-h-96 flex-1 overflow-auto px-4 py-3 font-mono text-label leading-relaxed lg:max-h-none"
+      >
+        {live.log.length === 0 ? (
+          <p className="text-mute">Waiting for scanner output…</p>
+        ) : visible.length === 0 ? (
+          <p className="text-mute">No log lines match your filter.</p>
+        ) : (
+          visible.map((l, i) => (
+            <p key={i} className="whitespace-pre-wrap break-words py-[1px]">
+              <span className="text-mute">{new Date(l.ts * 1000).toLocaleTimeString([], { hour12: false })} </span>
+              {l.tool && <span className="font-semibold text-primary-ink">[{l.tool}] </span>}
+              <span className={LOG_TONE[l.level]}>{l.message}</span>
+            </p>
+          ))
+        )}
+      </div>
     </div>
   )
 }
@@ -484,7 +589,7 @@ export default function Scan() {
               <span className="font-mono text-[11px] tabular-nums opacity-85">{live.log.length}</span>
             </button>
           </div>
-          <div className="min-h-0 flex-1 lg:overflow-y-auto">
+          <div className={cn("min-h-0 flex-1", rightTab === "findings" ? "lg:overflow-y-auto" : "overflow-hidden")}>
             {rightTab === "findings" ? <Feed live={live} running={isRunning} /> : <LogPanel live={live} />}
           </div>
         </section>
