@@ -10,206 +10,222 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.4.0] - 2026-12-14
 
 ### Added
-- **Authenticated scanning across all web & API tools** — header authentication (`Name: value`) now propagates origin-scoped to `httpx`, `katana`, `nuclei`, `feroxbuster`, `ffuf`, `dalfox`, `schemathesis`, `sqlmap`, and built-in HTTP header, sensitive-data, and GraphQL checks. Tools that support config/header files (`nuclei`, `katana`, `feroxbuster`, `ffuf`, `sqlmap`, `httpx`) load headers from auto-deleted temp files inside the scan workdir so secrets stay off process `argv`, and crawlers/fuzzers exclude `logout_regex` endpoints so stateful sessions stay alive.
-- **Centralized secret scrubbing** — every `Finding`, `ScanEvent`, tool status detail, and subprocess error/timeout message is scrubbed of auth credentials and URL userinfo before reaching history, exports, or UI streams.
-- **Tech-aware Nuclei scanning in Standard profile** — technologies fingerprinted by `httpx` in the network phase are normalized and appended to Nuclei's `-tags` list in `Standard` mode, while `Deep` mode keeps running all non-intrusive templates without `-tags`.
-- **Standalone `scanseal-cli.exe` & full CLI/CI parity** — the Windows installer now ships a console binary (`scanseal-cli.exe`) alongside `ScanSeal.exe` in the app folder (`%LOCALAPPDATA%\Programs\ScanSeal` by default; `PATH` is not modified). Added `--version`, `--repo`, `--shallow`, `--api-spec`, `--graphql-url`, `--licenses`, `--enable`/`--disable`, `--auth-header-env`, `--json`, `--html`, `--pdf`, `--sbom` (exported before cloned repos are deleted), `--no-history`, `--ignore-suppressions`, `--refresh-enrichment`, and offline-safe EPSS/KEV enrichment on CLI reports.
-- **Cross-process scan lock** — a Windows named mutex (`Local\ScanSeal.ScanLock`, with `flock` fallback off Windows) prevents desktop scans, CLI scans, and database refreshes from colliding on ZAP, tool databases, or `history.db`.
-- **Repo-local `.scanseal.toml` configuration** — zero-dependency TOML (`tomllib`) configuration auto-loaded by the CLI (including inside cloned `--repo` targets, with authorization re-gating) and previewed on **New scan** with an explicit **Apply repo settings** banner and visible, clearable scope chips. Enforces a 64 KB limit, symlink containment, and a strict key allowlist (never allows `authorized` or credentials; `exclude_paths` is validated and reserved for `v0.5.0`).
+- **Scan sites that need a login** — the authentication header you enter (for example `Authorization: Bearer …`) is now sent by every web and API scanner: httpx, Katana, Nuclei, feroxbuster, ffuf, Dalfox, Schemathesis, SQLMap, and the built-in header, sensitive-data and GraphQL checks. The header is only ever sent to the target's own address. Where a tool supports it (Nuclei, Katana, feroxbuster, ffuf, SQLMap, httpx), the header is passed in a temporary file that is deleted after the scan, so it never appears in the Windows process list. Crawlers and fuzzers stay away from the logout address you set, so they don't end your session mid-scan.
+- **Command-line app: `scanseal-cli.exe`** — the installer now puts a console version next to `ScanSeal.exe` (in `%LOCALAPPDATA%\Programs\ScanSeal` by default; it is not added to `PATH`). It can do what the desktop app does, so you can use it in scripts and CI:
+  - What to scan: `--repo` (with `--shallow`), `--api-spec`, `--graphql-url`
+  - Which scanners: `--enable`, `--disable`, `--licenses`
+  - Logging in: `--auth-header-env` (reads the header from an environment variable, so it stays out of your shell history)
+  - Reports: `--json`, `--html`, `--pdf`, `--sbom` (also works for `--repo` scans)
+  - Other: `--version`, `--no-history`, `--ignore-suppressions`, `--refresh-enrichment`
+
+  CLI reports now include EPSS and CISA KEV risk data too, and still work offline.
+- **Per-project settings with `.scanseal.toml`** — save a project's scan settings in a `.scanseal.toml` file in its folder. The CLI loads it automatically, including from repositories cloned with `--repo`. On **New scan**, ScanSeal shows what the file contains and only uses it after you click **Apply repo settings**; the applied scope appears as chips you can clear. For safety, the file cannot mark a target as authorized or hold credentials, is limited to 64 KB, and only accepts known settings. `exclude_paths` is already accepted but will take effect in v0.5.0.
+- **Smarter Nuclei scans in the Standard profile** — Standard now adds Nuclei templates that match the technologies httpx detected on the site (for example a web server or CMS). Deep still runs all non-intrusive templates.
+- **One scan at a time** — the desktop app, the CLI and database updates can no longer run on top of each other. If one is already running, the other stops with a "busy" message instead of clashing over ZAP, the tool databases or your scan history.
 
 ### Changed
-- **Transparent live Engine log** — the **Engine log** tab on **Live scan** now streams full execution details: target/profile/auth-mode summary, scheduled stages & scanners, sanitized tool commands (binary basename only, temp workdirs masked, all credentials scrubbed), technology & crawl handoffs (`httpx` → `nuclei`, `katana` → web scanners), ZAP stage transitions, per-tool timings & exit codes, phase dedup counts, and a final severity/coverage summary — plus live text search, **All / Issues** filtering, **Copy**, and **Latest** jump controls.
-- **Balanced New scan layout** — on wide desktop screens (`xl+`), the right-hand **Scanners** panel now matches the exact height of the left column (**Target**, **Scan profile**, and **API & authentication**) and automatically shrinks its scroll area whenever a stale-database notification appears above it or the left column resizes.
-- **Lean `scanseal-cli.exe` packaging & release verification** — excluded desktop-only packages (`webview`, `fastapi`, `uvicorn`, `starlette`, `pydantic`) from the CLI PyInstaller build and added `--version` / `--help` smoke checks for `scanseal-cli.exe` to the automated Windows release workflow.
-
-### Security
-- **Origin-scoped redirect hardening** — built-in authenticated HTTP requests (`scanners/http_auth.py`) resolve relative redirects safely, cap redirect hops, reject non-`http(s)` redirect schemes, and strip auth headers on any cross-origin redirect.
+- **Engine log shows what the scan is doing** — the **Engine log** tab on **Live scan** now shows the whole run: the target, profile and login mode; the stages and scanners that will run; each tool's command (with credentials and temporary folders hidden); what one tool hands to the next (httpx → Nuclei, Katana → the web scanners); ZAP's stages; how long each tool took and how it exited; how many duplicates were merged; and a summary at the end. You can search the log, show only problems (**All / Issues**), **Copy** it, and jump to the **Latest** line.
+- **Tidier New scan layout on wide screens** — the **Scanners** panel is now exactly as tall as the left column (**Target**, **Scan profile**, **API & authentication**) and adjusts when an "out-of-date databases" notice appears or the left column changes size.
+- `scanseal-cli.exe` is smaller (desktop-only components are left out), and every release build now checks that it starts.
+- **Documentation** — the README, `SECURITY.md`, issue templates and release notes now cover `scanseal-cli.exe` (how to run it from PowerShell and Command Prompt, and where it is installed), `.scanseal.toml`, scanning with a login header, Nuclei's technology matching, the new Engine log, the grey "skipped" scanner pills, fixing broken tool installs, and the exact names of Settings options. TruffleHog's description is corrected: it always runs offline and never tests found secrets against live services.
 
 ### Fixed
-- **Notification click preserves window size and maximized state** — clicking a scan-finished Windows notification while ScanSeal is open now only calls `SW_RESTORE` when the window is actually minimized (`IsIconic`), instead of un-maximizing or resetting an open window to its default size.
-- **Version detection & update checks for OWASP ZAP, sslyze, and MCP Scanner** — ZAP now reads its installed version from `zap-<ver>.jar` (zero JVM startup), `sslyze` and `mcp-scanner` read their installed package metadata (`sslyze` / `cisco-ai-mcp-scanner`), and **Tools → Check for updates** now checks `cisco-ai-mcp-scanner` on PyPI and compares ZAP & `sslyze` versions properly.
-- **Checkov `.cmd` launcher & JSON output handling** — `tools/binpath.py` now resolves `..\python.exe` for standard Python `Scripts\checkov.cmd` installs (not only venv `Scripts\python.exe`), fixing `ModuleNotFoundError` crashes when a different Python version is first on `PATH`. Checkov and Bandit adapters also handle empty stdout cleanly on exit `0` and surface real `stderr` errors on exit `1` instead of `Expecting value: line 1 column 1 (char 0)`.
-- **Broken external tool shims detected cleanly** — `tools/registry.py` now rejects orphaned/broken `uv` or `pip` launchers (such as `uv trampoline` errors or Python import tracebacks during version probes) and falls through to working copies or marks the tool Missing so **Tools** can install a working copy. `MultiJobAdapter` / SkillSpector also preserve real `stderr` error details when a job fails.
-- **Scanner coverage pills for skipped tools** — tools that were cleanly skipped (not applicable to the target) now show in neutral styling instead of an amber warning triangle and are counted separately from tools that actually ran.
-- **Live scan tool notes** — non-empty status notes on completed tools (such as form-login-only or non-applicable auth reminders) now appear on **Live scan** as well as the Results coverage dialog, and skipped adapters no longer emit warning logs in CLI output.
-- **Cloned-repo config failure cleanup** — if a cloned repository's `.scanseal.toml` fails validation or authorization re-gating, its scan history row is cleanly marked `failed` instead of staying `running`, while the temporary clone is still removed.
-- **`.scanseal.toml` tool allowlist** — rejected non-scanner utility `syft` in `[tools]` toggles so `.scanseal.toml` validates cleanly against actual runnable scanners.
+- **Clicking a notification resized the window** — clicking a scan-finished notification while ScanSeal was open un-maximized it or reset it to its default size. Now the window is only restored when it was minimized.
+- **Wrong versions and missed updates for OWASP ZAP, sslyze and MCP Scanner** — their installed versions are now detected correctly (for ZAP, without starting Java), and **Tools → Check for updates** now finds new versions of all three.
+- **Checkov crashed with `ModuleNotFoundError`** when a different Python version came first on `PATH`; it now always runs with the Python it was installed with. When Checkov or Bandit fail or print nothing, you now see the real error instead of `Expecting value: line 1 column 1 (char 0)`.
+- **Broken tool installs showed as installed** — a leftover or broken launcher (from `uv` or `pip`) no longer counts as an installed tool. ScanSeal uses another working copy, or shows the tool as *Missing* so you can reinstall it from **Tools**. When a SkillSpector job fails, its real error message is now kept.
+- **Skipped scanners looked like warnings** — scanners that don't apply to the target now appear in neutral grey instead of with an amber warning triangle, and are counted separately from the scanners that ran.
+- **Tool notes were missing on Live scan** — notes on finished tools (for example, that a tool could not use your login settings) now appear on **Live scan** as well as in the Results coverage dialog. Skipped scanners no longer print warnings in CLI output.
+- A scan of a cloned repository whose `.scanseal.toml` was rejected stayed *running* in the scan history forever. It is now marked *failed*, and the temporary clone is still deleted.
+- `.scanseal.toml` no longer accepts `syft` under `[tools]`: Syft creates SBOMs and is not a scanner you can switch on or off.
 
-### Documentation
-- Updated `README.md`, `SECURITY.md`, issue templates, and the release-notes template for `scanseal-cli.exe` (Windows PowerShell and Command Prompt invocation and non-`PATH` install location), `.scanseal.toml`, origin-scoped header auth, `httpx` → Nuclei tech tags, the upgraded **Live scan → Engine log**, skipped-tool coverage pills, broken-shim troubleshooting, exact Settings labels, and corrected TruffleHog's description to reflect that it always runs offline (`--no-verification`).
+### Security
+- **Secrets are kept out of results and logs** — login headers, tokens and passwords in addresses (`https://user:password@host`) are removed from findings, live scan events, tool status messages and error messages before they reach the scan history, exports or the screen.
+- **Login headers stay on the target site** — ScanSeal's built-in checks drop the login header if a redirect leads to a different site, refuse redirects to anything other than `http`/`https`, and limit how many redirects they follow.
 
 ## [0.3.9] - 2026-12-04
 
 ### Added
-- **ScanSeal remembers its window** — size, position and maximized state are restored on the next start. If the saved position is off every screen (a monitor was unplugged), Windows places the window instead.
+- **ScanSeal remembers its window** — size, position and maximized state are restored on the next start. If the saved position is off every screen (for example, a monitor was unplugged), Windows places the window instead.
 
 ### Changed
-- **AI help connection errors say what went wrong** — "Test connection" and "Explain with AI" now tell a timeout (the provider did not answer within 30 seconds) and a failed secure connection (a proxy or antivirus may be intercepting HTTPS) apart from a provider that cannot be reached at all. Before, all three showed "Could not reach …".
+- **AI help connection errors say what went wrong** — **Test connection** and **Explain with AI** now tell apart a timeout (the provider did not answer within 30 seconds), a failed secure connection (a proxy or antivirus may be intercepting HTTPS), and a provider that cannot be reached at all. Before, all three showed "Could not reach …".
 
 ## [0.3.8] - 2026-12-04
 
 ### Fixed
-- **Clicking the scan-finished notification did nothing** — it now opens that scan's results. An open ScanSeal window comes to the front and shows the scan; when ScanSeal is closed, it starts on that scan. The installer registers a `scanseal:` link for this, which accepts nothing but a scan number.
+- **Clicking the scan-finished notification did nothing** — it now opens that scan's results. An open ScanSeal window comes to the front and shows the scan; if ScanSeal is closed, it starts on that scan. For this, the installer registers a `scanseal:` link, which accepts nothing but a scan number.
 
-## [0.3.7] - 2026-12-03
+## [0.3.7] - 2026-12-04
 
 ### Added
-- **Scan-finished notification** — when a scan ends while the ScanSeal window is in the background, Windows shows a notification ("Scan complete: 12 findings", or "Scan failed" / "Scan stopped"), the taskbar button flashes and the system sound plays. It works from every screen. The notification needs the installed app; a run from source only flashes. Turn it off in **Settings → Scan defaults → Notify me when a scan finishes**.
+- **Scan-finished notification** — when a scan ends while ScanSeal is in the background, Windows shows a notification ("Scan complete: 12 findings", "Scan failed" or "Scan stopped"), the taskbar button flashes and the system sound plays. This works from every screen. Notifications need the installed app; when run from source, the taskbar button only flashes. Turn it off in **Settings → Scan defaults → Notify me when a scan finishes**.
 
 ### Changed
-- The window, the Start menu shortcut and the desktop shortcut now share one Windows app id (`ScanSeal.App`), so a pinned ScanSeal and the open window are one taskbar button and notifications are labelled ScanSeal.
+- The window, the Start menu shortcut and the desktop shortcut now share one Windows app ID (`ScanSeal.App`), so a pinned ScanSeal and the open window use one taskbar button, and notifications are labelled ScanSeal.
+- **README rewritten for first-time users** — grouped contents, a 5-minute start, how to read the verdict and the fix list, a comparison of the scan profiles, troubleshooting, how to update and uninstall, where your data is stored, and a glossary.
+- The command-line scan for scripts and CI (`python -m backend scan`, with `--fail-on`, `--sarif` and exit codes) is now documented.
+- Documentation corrected: Semgrep uses ScanSeal's built-in rules by default, not the Semgrep registry (`--config auto`). To add registry rules, set the `SEMGREP_RULES` environment variable.
+- `SECURITY.md` now lists the supported versions and what happens after you report a problem. Release notes link to the getting-started guide and say that updating keeps your scans.
+
+### Removed
+- `DESIGN.md` and `PRODUCT.md` (internal design notes) are no longer published.
 
 ### Fixed
-- **Tools sat at 0% until they finished** — every scanner now shows a rising progress estimate while it runs, including the built-in Nmap, Semgrep, Gitleaks, Trivy, npm audit and pip-audit runs. The estimate is time-based and stops at 90%; a finished tool shows 100%.
-- The severity and scanner coverage cards on the scan results screen are now the same width, and the findings list and finding details below them split the screen at the same point.
-- **The installer could not install zizmor, WAFW00F and checkdmarc** ("code 1") when a folder on the user's PATH was a junction or symlink Windows does not trust inside Setup. pip now runs with only Windows' own folders on PATH, and the setup log keeps pip's error text when an install fails.
+- **Tools sat at 0% until they finished** — every scanner now shows a rising progress estimate while it runs, including the built-in Nmap, Semgrep, Gitleaks, Trivy, npm audit and pip-audit runs. The estimate is based on time and stops at 90%; a finished tool shows 100%.
+- On the scan results screen, the severity and scanner coverage cards are now the same width, and the findings list and finding details below them split the screen at the same point.
+- **The installer could not install zizmor, WAFW00F and checkdmarc** ("code 1") when a folder on your `PATH` was a junction or symlink that Windows does not trust during Setup. pip now runs with only Windows' own folders on `PATH`, and the setup log keeps pip's error text when an install fails.
 - The "these tools could not be installed" message no longer interrupts a silent install (`/SUPPRESSMSGBOXES`).
-
-### Documentation
-- **README rewritten for first-time users** — grouped contents, a 5-minute start, how to read the verdict and the fix list, a profile comparison, troubleshooting, update and uninstall steps, where data is stored, and a glossary.
-- The command-line scan for scripts and CI (`python -m backend scan`, with `--fail-on`, `--sarif` and exit codes) is now documented.
-- Corrected: Semgrep uses ScanSeal's built-in rules by default, not the Semgrep registry (`--config auto`). Registry rules are added with the `SEMGREP_RULES` environment variable.
-- `SECURITY.md` now lists supported versions and what happens after a report. Release notes link to the getting-started guide and say that updating keeps your scans.
-- `DESIGN.md` and `PRODUCT.md` (internal design notes) are no longer published.
 
 ## [0.3.6] - 2026-12-03
 
 ### Fixed
-- The window forgot its theme, default scan profile and recent targets on every launch: it used a new local port each time and the browser storage belongs to the port. It now reuses the last port when it is free.
-- `packaging/build.bat` no longer deletes the tools installed into `dist\ScanSeal` (`bin`, `pytools`, `installed-tools.txt`): it sets them aside while PyInstaller rebuilds the folder and puts them back at the end. The installer still ships without them.
-- The AI explanation in the finding details showed raw Markdown (`**bold**`, backticks, `1.` lists). Bold, inline code and lists are now rendered; anything else, including HTML, stays plain text.
+- **Theme, default scan profile and recent targets were forgotten on every start** — the window used a new local port each time, and saved preferences belong to the port. ScanSeal now reuses the last port when it is free.
+- `packaging/build.bat` no longer deletes the tools installed into `dist\ScanSeal` (`bin`, `pytools`, `installed-tools.txt`): it sets them aside while PyInstaller rebuilds the folder and puts them back afterwards. The installer still ships without them.
+- **AI explanations showed raw Markdown** (`**bold**`, backticks, `1.` lists). Bold text, inline code and lists are now formatted; anything else, including HTML, stays plain text.
 
 ## [0.3.5] - 2026-12-03
 
-### Fixed
-- **`packaging/build.bat` failed on Python 3.12+ when `.venv-build` already existed** — an old venv kept setuptools 65.5.0, whose `pkgutil.ImpImporter` call crashes PyInstaller's setuptools hook. The build venv is now recreated on every run (`python -m venv --clear`). A failed step now prints *BUILD FAILED* and, when the script was double-clicked, keeps the window open.
-- A tool check that was still running when an install finished could store its old "missing" answer after the install cleared the tool cache, so a freshly installed tool kept showing *Missing* until ScanSeal was restarted. Such a check no longer caches its answer.
-- **Small leftovers after uninstalling** — the uninstaller now also removes Nuclei's `nuclei<digits>` and Semgrep's `semgrep-mcp` scratch folders in `%TEMP%`, Bandit's entry-point cache files in `%LOCALAPPDATA%\Python Entry Points` (only those written by ScanSeal's own tool environments; the folder goes when nothing else is in it), and the empty `%LOCALAPPDATA%\Programs` folder (only when nothing else is in it).
-- **Built-in secret check reported names as secrets** — any `password =` / `api_key:` line was a High finding, so a scan of ScanSeal's own source reported 38, all false (field names, types, `api_key = api_key.strip()`, empty defaults). In code a value now counts only as a quoted literal of 6+ characters; `.env`, YAML, INI and similar files still match unquoted values.
-- Finding IDs are hashed with `sha1(..., usedforsecurity=False)`: they are identifiers, and Bandit no longer reports them as weak crypto (B324).
-- **The SBOM export disappeared from the Export menu** for scans of a GitHub address, with no hint why (ScanSeal deletes the clone when the scan ends, and Syft needs the source folder). The *CycloneDX SBOM* item now always shows and, for such a scan, is greyed out with "Needs a scan of a local folder, not a GitHub address".
-- **OSV-Scanner reported invented Critical findings** — for a `requirements.txt` it resolved the dependencies itself and guessed old versions (`bottle 0.9.8`, `h11 0.9.0`, `anyio 4.9.0`, `certifi 2026.7.22`) that the app does not use. It now checks only the versions the manifest states (`--no-resolve`).
-- The Settings screen no longer stops at about 1000 px when the window is maximized: it fills the width like the other screens.
-- The live scan's findings list shows the newest 200; it now says so when a scan has more, instead of looking complete.
-
 ### Changed
-- The UI build no longer warns about the 548 kB bundle: the desktop app loads it from disk, so the warning limit is 700 kB.
-- Tests use `httpx2` (2.16.2) for Starlette's `TestClient`, which deprecated `httpx`.
-- `THIRD_PARTY_NOTICES.md` regenerated from a fresh build venv: the previous list came from a stale one (setuptools 65.5.0, now 84.2.1) and several bundled packages moved up a patch version.
+- The UI build no longer warns about the 548 kB bundle: the desktop app loads it from disk, so the warning limit is now 700 kB.
+- Tests use `httpx2` (2.16.2) for Starlette's `TestClient`, because `httpx` support is deprecated there.
+- `THIRD_PARTY_NOTICES.md` is regenerated from a fresh build environment. The previous list came from an outdated one (setuptools 65.5.0, now 84.2.1), and several bundled packages moved up a patch version.
+
+### Fixed
+- **`packaging/build.bat` failed on Python 3.12+ when `.venv-build` already existed** — an old build environment kept setuptools 65.5.0, which crashes PyInstaller. The build environment is now recreated on every run (`python -m venv --clear`). A failed step now prints *BUILD FAILED* and, if the script was double-clicked, keeps the window open.
+- **A freshly installed tool could keep showing *Missing* until ScanSeal was restarted** — a tool check still running when the install finished could save its old answer. Such a check no longer saves its answer.
+- **Small leftovers after uninstalling** — the uninstaller now also removes Nuclei's `nuclei<digits>` and Semgrep's `semgrep-mcp` scratch folders in `%TEMP%`, Bandit's cache files in `%LOCALAPPDATA%\Python Entry Points` (only the ones created by ScanSeal's own tools; the folder is removed if nothing else is in it), and the `%LOCALAPPDATA%\Programs` folder if it is empty.
+- **The built-in secret check reported names as secrets** — every `password =` or `api_key:` line was a High finding, so a scan of ScanSeal's own source code reported 38 false findings (field names, types, `api_key = api_key.strip()`, empty defaults). In code, a value now only counts if it is a quoted text of 6 or more characters; `.env`, YAML, INI and similar files still match unquoted values.
+- Bandit no longer reports finding IDs as weak cryptography (B324): they are identifiers, now hashed with `sha1(..., usedforsecurity=False)`.
+- **The SBOM export disappeared from the Export menu** for scans of a GitHub address, with no hint why (ScanSeal deletes the cloned repository when the scan ends, and Syft needs the source folder). The *CycloneDX SBOM* option now always shows and, for such a scan, is greyed out with "Needs a scan of a local folder, not a GitHub address".
+- **OSV-Scanner reported made-up Critical findings** — for a `requirements.txt`, it worked out the dependencies itself and guessed old versions (`bottle 0.9.8`, `h11 0.9.0`, `anyio 4.9.0`, `certifi 2026.7.22`) that the project does not use. It now only checks the versions the file actually lists (`--no-resolve`).
+- The Settings screen no longer stops at about 1000 px wide when the window is maximized: it fills the width like the other screens.
+- The live scan's findings list shows the newest 200 findings; it now says so when a scan has more, instead of looking complete.
 
 ## [0.3.4] - 2026-12-03
 
 ### Fixed
-- **SkillSpector install blocked by Windows Defender** — the pinned GitHub source archive is flagged (`Trojan:MacOS/Multiverze!rfn`, a false positive on bundled sample payloads) and removed while pip unpacks it, which surfaced as `Errno 22 ... pip-unpack`. SkillSpector now installs from its PyPI wheel (2.13.8, SHA-256 pinned) instead.
-- A pip install that fails with that antivirus signature now says Windows Security probably removed the download and how to allow it, instead of a bare `Errno 22`.
-- **Leftovers after removing a tool or uninstalling ScanSeal** — SQLMap's history (`%LOCALAPPDATA%\sqlmap`), Syft's cache (`%LOCALAPPDATA%\cache\syft`) and ZAP's home (`~\.scanseal\zap`) stayed behind. Removing the tool from the Tools screen (with *Also delete this tool's data*) and the uninstaller now delete them, and the Tools screen also offers ZAP's GraalVM and Selenium caches, which only the uninstaller removed before.
-- A scan could start while a tool was still being installed, removed, or its database updated, and then fail in confusing ways. It now waits with a clear message (*ScanSeal is busy*).
-- When a tool's data folder cannot be deleted (a file in use), the Tools screen names the folder instead of showing a server error, and the tool shows as removed.
-- **Deleted scans left their findings on disk** — SQLite kept deleted rows (secret evidence included) in free pages of `history.db`; they are now overwritten (`secure_delete`). Each scan also left a full JSON copy of its findings in `~\.scanseal\output\scan_results.json`, which nothing reads and which outlived the scan in history; it is now deleted when the scan ends.
-- Scans list: a double-clicked **Delete** no longer shows a false *Not deleted* error, and the count says *of the newest 200* when the list is capped.
-- Finding details: the suppress form now starts from its defaults for each finding instead of keeping the previous finding's status and days.
+- **SkillSpector install blocked by Windows Defender** — Defender wrongly flags the GitHub source download (`Trojan:MacOS/Multiverze!rfn`, a false alarm caused by sample files inside it) and deletes it during the install, which showed up as `Errno 22 ... pip-unpack`. SkillSpector now installs from PyPI instead (version 2.13.8, checksum-pinned).
+- If a pip install fails because of that antivirus alert, ScanSeal now explains that Windows Security probably removed the download and how to allow it, instead of showing a bare `Errno 22`.
+- **Leftovers after removing a tool or uninstalling ScanSeal** — SQLMap's history (`%LOCALAPPDATA%\sqlmap`), Syft's cache (`%LOCALAPPDATA%\cache\syft`) and ZAP's home folder (`~\.scanseal\zap`) stayed behind. Removing the tool on the **Tools** screen (with *Also delete this tool's data*) and the uninstaller now delete them. The Tools screen also offers to delete ZAP's GraalVM and Selenium caches, which before only the uninstaller removed.
+- **A scan could start while a tool was being installed, removed or updated**, and then fail in confusing ways. It now waits and shows *ScanSeal is busy*.
+- When a tool's data folder cannot be deleted (for example, a file is in use), the Tools screen names the folder instead of showing a server error, and the tool shows as removed.
+- **Deleted scans left their findings on disk** — the scan history database kept deleted data (including secret evidence) until it was overwritten; it is now wiped immediately (`secure_delete`). Each scan also left an unused JSON copy of its findings in `~\.scanseal\output\scan_results.json`, which stayed even after the scan was deleted from history; it is now removed when the scan ends.
+- Scans list: double-clicking **Delete** no longer shows a false *Not deleted* error, and the count says *of the newest 200* when the list is capped.
+- Finding details: the suppress form now starts from its defaults for each finding, instead of keeping the previous finding's status and number of days.
 
 ## [0.3.3] - 2026-12-03
 
 ### Changed
-- **Smarter tiered scan profile defaults** — separated **Quick** (13 fast passive scanners), **Standard** (21 balanced release-gate scanners: adds Nmap, WAFW00F, Checkov, TruffleHog, Grype, ZAP active, Katana, Nuclei & flat `ffuf`), and **Deep** (23 exhaustive scanners: adds recursive `feroxbuster` & deep `Dalfox` XSS fuzzing) so Quick stays fast and Standard no longer duplicates recursive brute-forcing (`feroxbuster` on top of `ffuf`).
-- Counted all 30 tools (including SBOM exporter Syft) in the Tools screen **Scanners & tools** tab badge (`30/30`).
-- Automated release notes (`packaging/extract_release_notes.py`) now include the **Good to know** section (SmartScreen notice, unbundled scanners, authorized-targets warning, and license/README links).
+- **Clearer scan profiles** — **Quick** runs 13 fast, passive scanners. **Standard** (21 scanners, the recommended check before a release) adds Nmap, WAFW00F, Checkov, TruffleHog, Grype, ZAP active scanning, Katana, Nuclei and ffuf. **Deep** (23 scanners, the most thorough) adds recursive directory discovery with feroxbuster and in-depth XSS testing with Dalfox. Quick stays fast, and Standard no longer runs feroxbuster and ffuf together, which did the same work twice.
+- The **Scanners & tools** tab on the Tools screen now counts all 30 tools, including the SBOM exporter Syft (`30/30`).
+- Release notes on GitHub now include a **Good to know** section: the Windows SmartScreen notice, that scanners are downloaded separately, the authorized-targets warning, and links to the licenses and README.
 
 ### Security
-- Resolved all 21 GitHub CodeQL code scanning alerts (0 open): replaced `<script>` regex with stdlib `HTMLParser` in `backend/ui_files.py`, hardened static file path checks with `os.path.realpath` prefix validation, enforced canonical registry names at installer/uninstaller allowlist boundaries, and scoped CodeQL via `.github/codeql/codeql-config.yml`.
+- Fixed all 21 issues reported by GitHub CodeQL code scanning (none open), including safer HTML parsing in `backend/ui_files.py`, stricter checks on the file paths the app serves, and only accepting known tool names in the installer and uninstaller.
 
 ## [0.3.2] - 2026-12-03
 
 ### Added
-- **One-click automatic Python 3.13 prerequisite install** — clicking **Install** on any Python-based scanner (including Python 3.12+ tools like **MCP Scanner** and **SkillSpector**) now automatically installs Python 3.13 per-user when missing or older than required, without asking for admin rights or manual terminal commands.
-- **Clean uninstall tracking** — any Python 3.13 prerequisite auto-installed by ScanSeal is recorded in `installed-tools.txt` so uninstalling removes it along with `{app}\pytools` and `{app}\bin`, leaving nothing behind.
+- **Python is installed for you when needed** — clicking **Install** on a Python-based scanner now installs Python 3.13 for your user account first if Python is missing or too old (MCP Scanner and SkillSpector need 3.12 or newer). No admin rights or terminal commands needed.
+- **Clean uninstall** — a Python installed this way is removed when you uninstall ScanSeal, together with the tools ScanSeal downloaded (`{app}\pytools` and `{app}\bin`).
 
 ### Changed
-- Python 3.13 installs (both in-app and in `ScanSeal-Setup.exe`) now run strictly per-user (`--scope user --override "/quiet InstallAllUsers=0 InstallLauncherAllUsers=0 Include_launcher=0 Include_test=0 PrependPath=0"`), eliminating Windows UAC prompts and avoiding global `PATH` changes.
+- Python 3.13 is now installed for the current user only, both by the app and by `ScanSeal-Setup.exe`: no Windows admin (UAC) prompt, and no change to the system `PATH`.
 
 ### Fixed
-- **Tools screen live & partial-batch refresh** — scanners now flip from `Missing` to `Installed` live as each item in a batch completes, and partial batches (where some tools succeed and one fails) always refresh the inventory on completion.
+- **The Tools screen updates live** — during a batch install, each scanner switches from *Missing* to *Installed* as soon as it is done, and the list refreshes at the end even if one of the installs fails.
 
 ## [0.3.1] - 2026-12-03
 
 ### Added
-- **Unified Scans workbench (`/scans` & `/scans/:id`)** — consolidated the separate Results and History sidebar screens into one **Scans** archive with live search, clickable scan rows, a header **Scan Switcher** (`#id target ▾`), and a segmented **`Findings | Compare`** mode toggle (with automatic redirects from legacy `/results` and `/history` URLs).
-- **Rebuilt inline Compare workbench** — Baseline Picker with coverage-loss alerts, interactive 5-tab Delta Filter Strip (`All`, `+ New`, `Changed`, `− Fixed / − Gone`, `Same`), search and severity filter pills, `↑`/`↓` and `J`/`K` keyboard stepping, and clickable severity-changed findings paired with full details and a diff-context banner inside the docked Finding Inspector.
-- **Per-target-type recent history dropdowns** on **New scan** (Web app address, Local folder, GitHub repository) with live substring filtering, keyboard navigation, and individual dismiss controls.
+- **One Scans screen** — the Results and History screens are merged into a single **Scans** screen. Search your past scans, click one to open it, switch to another scan from the header (`#id target ▾`), and flip between **Findings** and **Compare**. Old `/results` and `/history` links still work.
+- **New Compare view** — pick a scan to compare against (with a warning if it covered fewer scanners), filter by **All**, **New**, **Changed**, **Fixed / Gone** or **Same**, search and filter by severity, and step through findings with `↑`/`↓` or `J`/`K`. Any finding, including one whose severity changed, opens in the Finding Inspector with a note explaining what changed.
+- **Recent targets on New scan** — the web address, local folder and GitHub repository fields each remember recent entries, which you can filter by typing, pick with the keyboard, or remove one by one.
 
 ### Changed
-- **Scalloped 16-lobe Inspection Seal** — redesigned the Release Gate verdict badge into a stamped rosette medallion (`✓` / `✕` / `!`) overlapping a double-ruled `SCANSEAL` plate.
-- **Installed-only scanner checklist on New scan** — uninstalled scanners are no longer shown as toggleable checkboxes; they are summarized in a compact footer linking to **Tools** (with a brief profile-coverage notice if needed) and excluded from active-tool counts and consent checks.
+- **New verdict seal** — the Release Gate verdict is now a stamped rosette seal (`✓` / `✕` / `!`) over a `SCANSEAL` plate.
+- **New scan only lists installed scanners** — scanners that are not installed are no longer shown as checkboxes. A short note at the bottom links to **Tools** (and mentions it if your profile is missing some). They are not counted as active and don't trigger the consent check.
+
+### Removed
+- Unused internal code: old placeholder scanners and helper modules that nothing called anymore.
 
 ### Fixed
-- **OWASP ZAP first-run `RemoteDisconnected` failures** — disabled automatic add-on/update hot-reloads in the managed ZAP daemon (`checkForUpdates=false`, `checkAddonUpdates=false`, `installAddonUpdates=false`, `installScannerRules=false`, `callhome.enabled=false`) and added transient startup `ConnectionError` retries.
-- Fixed a literal backspace character in `backend/ui_files.py`'s CSP inline-script regex (`\bsrc=`).
-- Fixed a stale `localStorage` edge case on **New scan** where both folder and GitHub repository values could load together and block submission behind an inactive tab.
-- Removed dead Python modules/helpers (`scanners/clear_cache.py`, `tools/semgrep_tool.py`, `ZAPMockScanner`, `TrivyContainerScanner`, `ScanResult`, `check_hardcoded_secrets`, and unused DAST/dependency/network placeholders), removed unused UI exports (`SEV_FILL`), and cleaned up Ruff/escape warnings across tests and E2E scripts.
+- **OWASP ZAP failed on first run with `RemoteDisconnected`** — the ZAP that ScanSeal manages no longer downloads updates or add-ons while it starts, no longer contacts ZAP's servers, and retries if it is not ready yet.
+- Fixed a stray backspace character in the pattern that checks inline scripts against the app's Content Security Policy (`backend/ui_files.py`).
+- **New scan could not be submitted** when both an old saved folder and an old GitHub repository loaded at the same time, leaving a hidden tab blocking the form.
+- Cleaned up code-quality (Ruff) warnings in the tests and end-to-end scripts.
 
 ## [0.3.0] - 2026-12-03
 
 ### Added
-- **Rebranded to ScanSeal** with the Scope Seal mark and a double-ruled **Inspection Seal** Release Gate verdict stamp (`READY` / `NOT READY` / `INCOMPLETE`) on Results.
-- **Midnight Blueprint UI & Alabaster Blueprint light mode** — dark-first indigo-slate workbench with a split-pane Results triage view, pinned Release Gate Inspection Seal, clickable Dual Telemetry Strip (severity counters + scanner coverage pills), numbered Priority Spine (`01`, `02`…) with `↑`/`↓` and `J`/`K` keyboard stepping, and a docked Finding Inspector.
-- **Collapsible navigation rail** — smoothly switches between expanded (`220px`) and collapsed (`64px`) on desktop (`lg+`), persisted locally and synced with Settings, with a pulsing live-scan indicator dot when collapsed and a stacked app version footer.
-- **Expanded Settings screen**:
-  - **About & Updates** — displays app version (`v0.3.0`), runtime mode, OS/Python/scanner summary, an on-click **Check for app updates** button (`POST /api/app/latest`), and **Copy diagnostics** (zero tokens or scan data).
-  - **Scan Defaults** — persisted default scan profile (`Quick` / `Standard` / `Deep`), default sidebar layout, and default Trivy license notes toggle.
-  - **Storage & Data** — local data directory path with **Open data folder** (`POST /api/system/open-data-dir`) and **Copy path**, SQLite scan count & size (`GET /api/system`), **Re-run guided setup**, and age-based **Prune old scans** (`POST /api/history/prune`) with dry-run count confirmation.
-  - **Keyboard Shortcuts** — reference card for built-in triage shortcuts (`↓`/`J`, `↑`/`K`, `Esc`).
-- **4 new scanners + built-in GraphQL audit** (30 total tools):
-  - **WAFW00F** — Web Application Firewall fingerprinting (warns when a WAF may suppress active DAST probes).
-  - **checkdmarc** — passive DNS audit of SPF, DMARC, MTA-STS, and DNSSEC records.
-  - **ShellCheck** — static analysis for `.sh`, `.bash`, `.ksh`, and `.dash` shell scripts.
-  - **Cisco MCP Scanner** — static offline YARA & schema audit for MCP tool/prompt/resource/config JSON files.
-  - **Built-in GraphQL Endpoint Audit** — zero-install checks for introspection, GraphiQL/Playground exposure, field suggestions, tracing/verbose errors, GET queries, batching, form-encoded CSRF, and alias/directive limits.
-- **CI, security & automated release pipelines** — Ruff bug/security linting (`ruff.toml`), Gitleaks secret scanning (`.gitleaks.toml`), `pip-audit`, `npm audit`, `zizmor` workflow auditing (SHA-pinned actions), CodeQL (`security-extended`), YAML GitHub Issue Forms, and tag-driven Windows installer releases (`release.yml` + `SHA256SUMS.txt` + `packaging/check_version.py`).
+- **Collapsible sidebar** — switch between a full (`220px`) and an icon-only (`64px`) sidebar on desktop-sized windows. Your choice is remembered and also available in Settings. When collapsed, a pulsing dot shows that a scan is running, and the app version is shown at the bottom.
+- **More in Settings**:
+  - **About & updates** — app version, how ScanSeal is running, a summary of your system and scanners, a **Check for app updates** button (only checks when you click it), and **Copy diagnostics** (never includes tokens or scan data).
+  - **Scan defaults** — default scan profile (**Quick** / **Standard** / **Deep**), default sidebar layout, and whether Trivy reports license notes by default.
+  - **Storage & data** — where your data is stored, with **Open data folder** and **Copy path**; how many scans are stored and how much space they use; **Re-run guided setup**; and **Prune old scans** by age, which tells you how many scans will be deleted before it deletes them.
+  - **Keyboard shortcuts** — a list of the shortcuts for working through findings (`↓`/`J`, `↑`/`K`, `Esc`).
+- **4 new scanners and a built-in GraphQL check** (30 tools in total):
+  - **WAFW00F** — detects a Web Application Firewall, and warns when one may block active web scans.
+  - **checkdmarc** — checks a domain's email security DNS records (SPF, DMARC, MTA-STS) and DNSSEC, without touching the server.
+  - **ShellCheck** — finds bugs in shell scripts (`.sh`, `.bash`, `.ksh`, `.dash`).
+  - **Cisco MCP Scanner** — checks MCP tool, prompt, resource and config JSON files offline.
+  - **Built-in GraphQL check** — no install needed. Looks for exposed introspection, GraphiQL/Playground, field suggestions, tracing or verbose errors, queries over GET, batching, form-based CSRF, and missing alias/directive limits.
+- **Automated checks and releases** — every change is checked for bugs, leaked secrets, vulnerable dependencies and unsafe GitHub workflows (Ruff, Gitleaks, pip-audit, npm audit, zizmor, CodeQL), issue reports use forms, and pushing a version tag builds the Windows installer with a `SHA256SUMS.txt` checksum file.
 
 ### Changed
-- Regenerated Scope Seal brand assets, app icons, installer wizard bitmaps, README hero poster, and `THIRD_PARTY_NOTICES.md`.
-- Updated `README.md`, `DESIGN.md`, and `PRODUCT.md` for `v0.3.0`.
-- Bumped bundled dependencies (`uvicorn` 0.55.0, `lucide-react` 1.83.0, `react-router-dom` 7.18.7, `vite` 8.4.0).
+- **Renamed to ScanSeal**, with a new Scope Seal logo and an **Inspection Seal** stamp on Results that shows the Release Gate verdict: `READY`, `NOT READY` or `INCOMPLETE`.
+- **New look** — a dark indigo theme ("Midnight Blueprint") with a matching light theme ("Alabaster Blueprint"). Results are now split into two panes: a list of numbered findings in priority order (`01`, `02`…, step through with `↑`/`↓` or `J`/`K`) and a docked Finding Inspector. Severity counts and scanner coverage are shown in a clickable bar at the top, with the verdict seal pinned beside them.
+- New brand artwork for the app icons, installer and README, and a regenerated `THIRD_PARTY_NOTICES.md`.
+- Updated `README.md`, `DESIGN.md` and `PRODUCT.md` for v0.3.0.
+- Updated bundled dependencies (`uvicorn` 0.55.0, `lucide-react` 1.83.0, `react-router-dom` 7.18.7, `vite` 8.4.0).
 
 ### Security
-- Enforced strict SHA-pinned GitHub Actions, read-only default workflow permissions, Ruff Bandit security rules, and zero-secret diagnostics export.
+- GitHub workflows now pin every action to an exact commit and run with read-only permissions by default; Ruff's Bandit security rules are enforced; and the diagnostics export never contains secrets.
 
 ## [0.2.3] - 2026-11-27
 
 ### Changed
-- Logged cleanup of temporary cloned repositories after GitHub repo scans.
-- Polished the README hero poster, documentation, and issue templates.
+- The log now records when the temporary copy of a GitHub repository is deleted after a scan.
+- Polished the README poster, documentation and issue templates.
 - Updated UI and Python development dependencies (`lucide-react`, `tailwind-merge`, `react-router-dom`, `ruff`).
 
 ## [0.2.2] - 2026-11-19
 
 ### Added
-- Introduced the Scope Seal logo across the desktop app, Windows installer, README poster, and brand kit.
+- New Scope Seal logo in the desktop app, the Windows installer and the README.
 
 ### Changed
-- Tidied the Tools screen layout and visual grouping.
+- Tidied the layout and grouping of the Tools screen.
 
 ## [0.2.1] - 2026-11-18
 
 ### Added
-- Wide-screen two-column layout and scaling polish for 1440p and 4K displays.
+- Two-column layout and better scaling on wide 1440p and 4K screens.
 
 ## [0.2.0] - 2026-11-18
 
 ### Added
-- Optional **AI help** settings (OpenRouter or custom OpenAI-compatible provider) storing API keys in Windows Credential Manager and clearing them on uninstall.
-- **Explain with AI** in the finding drawer with one-time per-provider consent preview and zero raw evidence transmission.
-- Single elevated Windows permission prompt and responsive installer/uninstaller window; collapsible categories and folded finished installs on Tools.
+- **AI help (optional)** — connect OpenRouter or any OpenAI-compatible provider in Settings. API keys are stored in Windows Credential Manager and removed when you uninstall.
+- **Explain with AI** in the finding details. The first time you use a provider, ScanSeal shows exactly what will be sent and asks for your consent; raw evidence is never sent.
+- The installer and uninstaller ask for Windows admin permission only once, and their window stays responsive.
+- Tool categories on the Tools screen can be collapsed, and finished installs fold away.
 
 ### Fixed
-- Clearer error messages for missing Nuclei templates, unreachable `sslyze` hosts, and EPSS/CISA KEV refresh failures.
-- **Include opt-in tools** now selects every opt-in tool consistently; downloads trust `certifi` roots and `pip-audit` keeps its cache inside the app folder.
+- Clearer error messages when Nuclei templates are missing, an `sslyze` host cannot be reached, or the EPSS / CISA KEV data cannot be refreshed.
+- **Include opt-in tools** now always selects every opt-in tool.
+- Downloads now trust the `certifi` certificate list, and `pip-audit` keeps its cache inside the app folder.
 
 ## [0.1.0] - 2026-11-18
 
 ### Added
-- Initial Windows desktop release (originally named Security Agent, now ScanSeal): local-only FastAPI backend (`127.0.0.1`) with per-run bearer token, React + Vite UI inside `pywebview`, four-phase scan orchestrator, explicit active-scan consent gate, SQLite scan history & diff, HTML/PDF/JSON/SARIF/CycloneDX SBOM exports, and Inno Setup 6 Windows installer.
+- First Windows desktop release (then called Security Agent, now ScanSeal):
+  - Runs entirely on your computer: the backend only listens on `127.0.0.1` and uses a new access token every run.
+  - Desktop window built with React + Vite inside `pywebview`.
+  - Scans run in four phases, and active scans need your explicit consent first.
+  - Scan history with comparison between scans, stored in SQLite.
+  - Export to HTML, PDF, JSON, SARIF and CycloneDX SBOM.
+  - Windows installer built with Inno Setup 6.
 
 [Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.4.0...HEAD
 [0.4.0]: https://github.com/mirceas94/ScanSeal/compare/v0.3.9...v0.4.0
