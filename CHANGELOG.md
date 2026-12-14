@@ -13,14 +13,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Authenticated scanning across all web & API tools** — header authentication (`Name: value`) now propagates origin-scoped to `httpx`, `katana`, `nuclei`, `feroxbuster`, `ffuf`, `dalfox`, `schemathesis`, `sqlmap`, and built-in HTTP header, sensitive-data, and GraphQL checks. Tools that support config/header files (`nuclei`, `katana`, `feroxbuster`, `ffuf`, `sqlmap`, `httpx`) load headers from auto-deleted temp files inside the scan workdir so secrets stay off process `argv`, and crawlers/fuzzers exclude `logout_regex` endpoints so stateful sessions stay alive.
 - **Centralized secret scrubbing** — every `Finding`, `ScanEvent`, tool status detail, and subprocess error/timeout message is scrubbed of auth credentials and URL userinfo before reaching history, exports, or UI streams.
 - **Tech-aware Nuclei scanning in Standard profile** — technologies fingerprinted by `httpx` in the network phase are normalized and appended to Nuclei's `-tags` list in `Standard` mode, while `Deep` mode keeps running all non-intrusive templates without `-tags`.
-- **Standalone `scanseal-cli.exe` & full CLI/CI parity** — the Windows installer now ships a console binary (`scanseal-cli.exe`) alongside `ScanSeal.exe`. Added `--repo`, `--shallow`, `--api-spec`, `--graphql-url`, `--licenses`, `--enable`/`--disable`, `--auth-header-env`, `--json`, `--html`, `--pdf`, `--sbom` (exported before cloned repos are deleted), `--no-history`, `--ignore-suppressions`, `--refresh-enrichment`, and offline-safe EPSS/KEV enrichment on CLI reports.
+- **Standalone `scanseal-cli.exe` & full CLI/CI parity** — the Windows installer now ships a console binary (`scanseal-cli.exe`) alongside `ScanSeal.exe`. Added `--version`, `--repo`, `--shallow`, `--api-spec`, `--graphql-url`, `--licenses`, `--enable`/`--disable`, `--auth-header-env`, `--json`, `--html`, `--pdf`, `--sbom` (exported before cloned repos are deleted), `--no-history`, `--ignore-suppressions`, `--refresh-enrichment`, and offline-safe EPSS/KEV enrichment on CLI reports.
 - **Cross-process scan lock** — a Windows named mutex (`Local\ScanSeal.ScanLock`, with `flock` fallback off Windows) prevents desktop scans, CLI scans, and database refreshes from colliding on ZAP, tool databases, or `history.db`.
 - **Repo-local `.scanseal.toml` configuration** — zero-dependency TOML (`tomllib`) configuration auto-loaded by the CLI (including inside cloned `--repo` targets, with authorization re-gating) and previewed on **New scan** with an explicit **Apply repo settings** banner and visible, clearable scope chips. Enforces a 64 KB limit, symlink containment, and a strict key allowlist (never allows `authorized` or credentials; `exclude_paths` is validated and reserved for `v0.5.0`).
+
+### Changed
+- **Balanced New scan layout** — on wide desktop screens (`xl+`), the right-hand **Scanners** panel now matches the exact height of the left column (**Target**, **Scan profile**, and **API & authentication**) and automatically shrinks its scroll area whenever a stale-database notification appears above it or the left column resizes.
 
 ### Fixed
 - **Scanner coverage pills for skipped tools** — tools that were cleanly skipped (not applicable to the target) now show in neutral styling instead of an amber warning triangle and are counted separately from tools that actually ran.
 - **Live scan tool notes** — non-empty status notes on completed tools (such as form-login-only or non-applicable auth reminders) now appear on **Live scan** as well as the Results coverage dialog, and skipped adapters no longer emit warning logs in CLI output.
-- Corrected the `README.md` description of TruffleHog to reflect that it always runs offline (`--no-verification`).
+- **Cloned-repo config failure cleanup** — if a cloned repository's `.scanseal.toml` fails validation or authorization re-gating, its scan history row is cleanly marked `failed` instead of staying `running`, while the temporary clone is still removed.
+
+### Documentation
+- Updated `README.md` for `scanseal-cli.exe`, `.scanseal.toml`, origin-scoped header auth, `httpx` → Nuclei tech tags, and corrected TruffleHog's description to reflect that it always runs offline (`--no-verification`).
 
 ## [0.3.9] - 2026-12-04
 
