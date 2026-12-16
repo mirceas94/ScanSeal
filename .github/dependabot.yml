@@ -28,3 +28,7 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    groups:
+      # init and analyze must be the same version, or CodeQL fails: bump them in one PR
+      codeql-action:
+        patterns: ["github/codeql-action*"]
