@@ -174,7 +174,7 @@ try:
         time.sleep(0.05)
     assert ran == [[str(vpy), "-m", "pip", "install", "--upgrade", "--disable-pip-version-check", "--no-cache-dir", "bandit"]], ran
     pv._python = lambda: None                                          # no Python 3.10 to 3.13: a pip install is refused
-    for names, up_, code_ in ((["bandit"], False, 409), (["semgrep"], True, 404), (["bandit", "trivy"], True, 409)):
+    for names, up_, code_ in ((["bandit"], False, 409), (["semgrep"], True, 409 if os.name == "nt" else 404), (["bandit", "trivy"], True, 409)):
         try:
             pv.start_many(names, upgrade=up_)
             raise AssertionError(names)
@@ -182,6 +182,12 @@ try:
             assert e.status == code_, (names, e.status)
     if os.name == "nt":      # a pinned download is updatable: Update fetches the version this app ships
         assert "trufflehog" in pv._plan(["trufflehog"], True)
+        # the user's own pip copy (no app venv yet): Update makes the app's venv and never runs the user's pip
+        pv._python = lambda: r"C:\Py313\python.exe"
+        venv = str(app / "pytools" / "sqlmap")
+        assert pv._plan(["sqlmap"], True)["sqlmap"]["cmds"] == [
+            [r"C:\Py313\python.exe", "-m", "venv", "--clear", venv],
+            [os.path.join(venv, "Scripts", "python.exe"), "-m", "pip", "install", "--disable-pip-version-check", "--no-cache-dir", "sqlmap"]]
 finally:
     binpath.APP_DIR = None
 print("installer: ok")

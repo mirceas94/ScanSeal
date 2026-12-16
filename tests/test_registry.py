@@ -131,10 +131,21 @@ def test_zap_jar_version_and_meta_probe():
         assert r._probe(bat, r.BY_NAME["zap"]) == "2.17.0"
 
 
+def test_guarddog_version_never_runs_guarddog():
+    """`guarddog --version` crashes on a Windows code page and goes online: a good install showed as Missing."""
+    real_run, real_meta = r._run, r._pip_pkg_version
+    try:
+        r._run = lambda p, a: "Traceback (most recent call last):\nUnicodeDecodeError: 'charmap' codec can't decode byte 0x90\n"
+        r._pip_pkg_version = lambda p, dist: "2.10.0" if dist == "guarddog" else ""
+        assert r._probe("C:/x/guarddog.exe", r.BY_NAME["guarddog"]) == "2.10.0"
+    finally:
+        r._run, r._pip_pkg_version = real_run, real_meta
+
+
 if __name__ == "__main__":
     for f in (test_specs_consistent, test_hints, test_pip_hint_in_installed_app, test_health_check_shape,
               test_same_name_other_program_rejected, test_check_started_before_clear_does_not_cache_stale_answer,
               test_broken_launcher_shim_rejected, test_launch_cmd_uses_parent_python_in_standard_install,
-              test_zap_jar_version_and_meta_probe):
+              test_zap_jar_version_and_meta_probe, test_guarddog_version_never_runs_guarddog):
         f()
     print("all ok")

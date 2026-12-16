@@ -5,7 +5,7 @@ The command is built here from the tool registry (never from anything the browse
 tool, the server maps it to a fixed winget package id and runs `winget install --id <id> --exact ...` as an
 argument list, no shell. One install at a time; the result is kept in memory for the UI to poll.
 A pip tool is installed (and repaired) into the app's own venv, {app}\\pytools\\<tool>, with a Python 3.10 to 3.13 found in the
-registry, and updated with that venv's pip.
+registry, and updated with that venv's pip. Updating a copy the user installed makes that venv too and leaves theirs alone.
 A tool with no package (nuclei, httpx, trufflehog, dalfox) is downloaded from one pinned GitHub release file, checked against
 its pinned SHA-256 before the archive is opened, and only its exe is saved, as {app}\\bin\\<tool>\\<tool>.exe (plan 10.10).
 """
@@ -269,7 +269,7 @@ class Installer:
         venv_py = binpath.pytools_python(spec.pip) if spec and spec.pip else None
         if upgrade and venv_py:
             return {"cmds": [[venv_py, "-m", "pip", "install", "--upgrade", "--disable-pip-version-check", "--no-cache-dir", spec.pip_arg]], "venv": "", "record": None}
-        if spec and spec.pip and not spec.winget and not upgrade:
+        if spec and spec.pip and not spec.winget:      # an update with no venv yet (the user's own copy is in use) makes the app's copy
             venv = os.path.join(binpath.APP_DIR, "pytools", spec.pip)
             need_py = (not py) or (bool(spec.py_min) and _python_version(py) < spec.py_min)
             if need_py:
@@ -300,21 +300,20 @@ class Installer:
         canon_names = [allowed[n] for n in names]
         own_pip = {n for n in canon_names if n in BY_NAME and BY_NAME[n].pip and not BY_NAME[n].winget}
         own_dl = {n for n in canon_names if n in DOWNLOADS} if binpath.APP_DIR and os.name == "nt" else set()
-        if upgrade:     # a download is pinned: "update" fetches the version this app ships (checksum-checked), never a newer one
-            ok = {n for n in canon_names if n in ids or n in own_dl or (n in own_pip and binpath.pytools_python(BY_NAME[n].pip))}
-        else:
-            ok = {n for n in canon_names if n in ids or n in own_dl or (n in own_pip and binpath.APP_DIR and os.name == "nt")}
+        # a download is pinned: "update" fetches the version this app ships (checksum-checked), never a newer one
+        new_venv = {n for n in own_pip if not (upgrade and binpath.pytools_python(BY_NAME[n].pip))}     # the rest only need their venv's pip
+        ok = {n for n in canon_names if n in ids or n in own_dl or (n in own_pip and (n not in new_venv or (binpath.APP_DIR and os.name == "nt")))}
         if any(n not in ok for n in canon_names):
             raise InstallError(404, "ScanSeal cannot install or update one of these tools itself. Use the command shown.")
         exe = ""
         need_winget = any(n not in own_pip and n not in own_dl for n in canon_names)
-        if need_winget or (not upgrade and own_pip):
+        if need_winget or new_venv:
             exe = self._which("winget") or ""
         if need_winget and not exe:
             raise InstallError(409, "winget was not found on this computer. Install the tools by hand with the commands shown.")
         if upgrade and self._busy():
             raise InstallError(409, "A scan is running. Update after it ends: an update replaces files the scan is using.")
-        py = self._python() if not upgrade and own_pip else None      # looked up once: it runs each Python it finds
+        py = self._python() if new_venv else None      # looked up once: it runs each Python it finds
         return {n: self._steps(n, upgrade, exe, py, len(canon_names) == 1) for n in canon_names}
 
     def start(self, name: str) -> dict:

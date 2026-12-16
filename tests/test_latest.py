@@ -25,6 +25,9 @@ try:
 except ValueError:
     pass
 
+# PyPI lists every release in one answer: Checkov's is about 6 MB and was cut off at 1 MB, so it never got a tag
+assert latest.MAX_BYTES >= 20_000_000
+
 # version comparison tolerates prefixes and suffixes
 vt = latest.version_tuple
 assert vt("v0.77.0") == (0, 77, 0) and vt("Version: 0.76.2") == (0, 76, 2) and vt("2.16.1-rc1") == (2, 16, 1) and vt("") is None and vt("dev") is None

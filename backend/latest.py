@@ -23,7 +23,7 @@ GITHUB: Dict[str, str] = {
     "trufflehog": "trufflesecurity/trufflehog",
     "dalfox": "hahwul/dalfox", "osv-scanner": "google/osv-scanner", "katana": "projectdiscovery/katana", "zap": "zaproxy/zaproxy",
 }
-MAX_BYTES = 1_000_000
+MAX_BYTES = 20_000_000
 _NUM = re.compile(r"\d+(?:\.\d+)+")
 
 

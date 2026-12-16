@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
-    <img src="https://img.shields.io/badge/Version-v0.4.0-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.4.0">
+    <img src="https://img.shields.io/badge/Version-v0.4.1-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.4.1">
   </a>
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
     <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0f172a?style=flat-square&logo=windows&logoColor=38bdf8&labelColor=0b1220" alt="Windows 10 / 11">
@@ -301,7 +301,7 @@ Tools marked **Active** send attack-like traffic. They never run without your co
 | [Dalfox](https://github.com/hahwul/dalfox) | Cross-site scripting (XSS) | Web app | **Yes** | Checked download |
 | [SQLMap](https://sqlmap.org) | SQL injection, at its lowest risk level (**Opt-in**) | Web app | **Yes** | Own Python environment |
 | [OSV-Scanner](https://github.com/google/osv-scanner) | Vulnerable and malicious packages from lockfiles (**Opt-in**; sends package names and versions to `osv.dev`) | Dependencies | — | Checked download |
-| [GuardDog](https://github.com/DataDog/guarddog) | Malicious npm and PyPI packages (**Opt-in**; downloads the listed packages to inspect them) | Dependencies | — | Own Python environment |
+| [GuardDog](https://github.com/DataDog/guarddog) | Malicious npm and PyPI packages (**Opt-in**; downloads the listed packages to inspect them and compares them with their GitHub repositories) | Dependencies | — | Own Python environment |
 | [Schemathesis](https://github.com/schemathesis/schemathesis) | Fuzzes your API from its OpenAPI file (**Opt-in**; only read-only `GET`, `HEAD` and `OPTIONS` requests, except in Deep) | Web app | **Yes** | Own Python environment |
 | [SkillSpector](https://github.com/NVIDIA/SkillSpector) | AI agent skills (`SKILL.md`) and MCP servers (**Opt-in**; needs Python 3.12+) | Source code | — | Own Python environment |
 | [MCP Scanner](https://github.com/cisco-ai-defense/mcp-scanner) | MCP tool, prompt, resource and config files, offline (**Opt-in**; needs Python 3.12+) | Source code | — | Own Python environment |
@@ -315,6 +315,7 @@ Tools marked **Active** send attack-like traffic. They never run without your co
 - **winget** installs use exact package IDs.
 - **Python tools** each get their own environment in `<app>\pytools\<tool>`, so they never conflict with each other or with your own Python.
 - **Checked downloads** (Nuclei, httpx, TruffleHog, Dalfox, Katana, OSV-Scanner) come from a fixed release URL and must match a SHA-256 checksum built into ScanSeal. A file that does not match is deleted.
+- **Update** on a Python tool you installed yourself adds ScanSeal's own copy and uses that one. Yours stays as it is. A checked download updates only to the version ScanSeal has a checksum for.
 - You see the exact install command before it runs. Nothing installs during a scan. **Remove** only appears for copies ScanSeal installed itself.
 
 ---
@@ -349,7 +350,8 @@ ScanSeal has **no telemetry**. Network traffic happens only when you do one of t
 | Refresh vulnerability databases | Trivy, Grype and Nuclei publishers | Nothing (a download) |
 | Download EPSS and CISA KEV data (Tools screen or CLI `--refresh-enrichment`) | `epss.empiricalsecurity.com`, `www.cisa.gov` | Nothing (a download) |
 | Use **Explain with AI** *(off by default)* | The AI service you set up | One finding's title, location, CWE and fix advice, never raw evidence |
-| Switch on OSV-Scanner or GuardDog *(opt-in)* | `osv.dev`, `pypi.org`, `npmjs.org` | Dependency names and versions |
+| Switch on OSV-Scanner *(opt-in)* | `osv.dev` | Dependency names and versions |
+| Switch on GuardDog *(opt-in)* | `pypi.org`, `npmjs.org`, `github.com`; popular-package lists from `hugovk.github.io` and `packages.ecosyste.ms` | Dependency names and versions, and the repositories those packages name |
 | Add Semgrep registry rules *(optional)* | Semgrep registry | A rule download |
 
 ---

@@ -30,7 +30,7 @@ the programs the installer only **downloads and runs as separate programs**. Gen
 | starlette 1.10.0 | BSD-3-Clause | https://github.com/Kludex/starlette |
 | typing_extensions 4.16.0 | PSF-2.0 | https://github.com/python/typing_extensions/issues |
 | typing-inspection 0.4.5 | MIT | https://github.com/pydantic/typing-inspection |
-| urllib3 2.8.0 | MIT | https://github.com/urllib3/urllib3/blob/main/CHANGES.rst |
+| urllib3 2.8.1 | MIT | https://github.com/urllib3/urllib3/blob/main/CHANGES.rst |
 | uvicorn 0.55.0 | BSD-3-Clause | https://github.com/Kludex/uvicorn/releases |
 | websockets 17.4 | BSD-3-Clause | https://github.com/python-websockets/websockets |
 | @fontsource-variable/jetbrains-mono 5.3.0 | OFL-1.1 | https://www.npmjs.com/package/@fontsource-variable/jetbrains-mono |
@@ -1730,7 +1730,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### urllib3 2.8.0
+#### urllib3 2.8.1
 
 ```text
 MIT License
@@ -3155,9 +3155,9 @@ Not installed by the installer yet (download page only): Nuclei (MIT) https://gi
 
 - **Nmap** is under the Nmap Public Source License (NPSL), based on GPLv2 with extra terms. It is free to use; the NPSL forbids
   redistributing Nmap inside proprietary products (the maker sells an OEM license for that). ScanSeal does not redistribute it.
-- **Semgrep** (engine, LGPL-2.1) is run with `--config auto`, which downloads rules from the Semgrep registry. Those rules are under the
+- **Semgrep** (engine, LGPL-2.1) is run with ScanSeal's own rule file. Registry rules are downloaded only if you add them with `SEMGREP_RULES`; they are under the
   Semgrep Rules License v1.0: *"You may use the rules only for your own internal business purposes"*, and they may not be distributed
-  or offered to others as a service. Using ScanSeal on your own code is fine; do not host it as a scanning service or copy the rules.
+  or offered to others as a service. Using them on your own code is fine; do not host them as a scanning service or copy them.
   Full text: https://semgrep.dev/legal/rules-license
 - **sslyze** and **TruffleHog** are AGPL-3.0; **SQLMap**, **Hadolint**, **ShellCheck** and **Git** are GPL. They run as separate programs and are not part of ScanSeal.
 - **Active scanners** (ZAP, Nmap, SQLMap, ffuf, feroxbuster, Nuclei, Dalfox) send attack traffic. Use them only on systems you own or may test.

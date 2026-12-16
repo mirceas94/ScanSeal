@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-16
+
+### Changed
+- **Update button for more tools** — if you installed a Python tool such as SQLMap or sslyze yourself, **Update** on the **Tools** screen now installs ScanSeal's own up-to-date copy and uses that one. Your copy stays as it is.
+- **Newer scanner versions** — ScanSeal now installs httpx 1.13.1, Katana 1.9.0 and TruffleHog 3.100.1. When a tool has an even newer release that ScanSeal has no checksum for yet, the **Tools** screen says so.
+
+### Fixed
+- **GuardDog showed as missing right after it was installed** — GuardDog's version command crashes on many Windows PCs, and ScanSeal took that for a broken install. ScanSeal now reads the version without running GuardDog, which also stops the tool check from going online.
+- **No update status for Checkov** — **Check for updates** now shows whether Checkov is current.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added
@@ -227,7 +237,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Export to HTML, PDF, JSON, SARIF and CycloneDX SBOM.
   - Windows installer built with Inno Setup 6.
 
-[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/mirceas94/ScanSeal/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/mirceas94/ScanSeal/compare/v0.3.9...v0.4.0
 [0.3.9]: https://github.com/mirceas94/ScanSeal/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/mirceas94/ScanSeal/compare/v0.3.7...v0.3.8
