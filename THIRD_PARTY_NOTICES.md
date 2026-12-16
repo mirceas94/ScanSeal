@@ -30,7 +30,7 @@ the programs the installer only **downloads and runs as separate programs**. Gen
 | starlette 1.10.0 | BSD-3-Clause | https://github.com/Kludex/starlette |
 | typing_extensions 4.16.0 | PSF-2.0 | https://github.com/python/typing_extensions/issues |
 | typing-inspection 0.4.5 | MIT | https://github.com/pydantic/typing-inspection |
-| urllib3 2.8.0 | MIT | https://github.com/urllib3/urllib3/blob/main/CHANGES.rst |
+| urllib3 2.8.1 | MIT | https://github.com/urllib3/urllib3/blob/main/CHANGES.rst |
 | uvicorn 0.55.0 | BSD-3-Clause | https://github.com/Kludex/uvicorn/releases |
 | websockets 17.4 | BSD-3-Clause | https://github.com/python-websockets/websockets |
 | @fontsource-variable/jetbrains-mono 5.3.0 | OFL-1.1 | https://www.npmjs.com/package/@fontsource-variable/jetbrains-mono |
@@ -1730,7 +1730,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### urllib3 2.8.0
+#### urllib3 2.8.1
 
 ```text
 MIT License
