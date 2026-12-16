@@ -126,18 +126,18 @@ class Download(NamedTuple):
 
 
 # Tools with no winget or pip package (plan 10.10). Pinned by version and SHA-256: the hash is the GitHub asset digest,
-# checked on 2026-11-14 against each release's own checksum file. A new version means a new pin here.
+# checked against each release's own checksum file (last refresh 2026-12-16). A new version means a new pin here.
 DOWNLOADS: Dict[str, Download] = {
     "nuclei": Download("https://github.com/projectdiscovery/nuclei/releases/download/v3.11.1/nuclei_3.11.1_windows_amd64.zip",
                        "bb6cb9ff8939b753f6fcab06fd30a15f5bc61d8382a597871334c007a85ff9d2", 46067128, "nuclei.exe"),
-    "httpx": Download("https://github.com/projectdiscovery/httpx/releases/download/v1.12.0/httpx_1.12.0_windows_amd64.zip",
-                      "14d8ccaa2d95ce9365162682f1a2ba3f14d2000bb4bfb0924af65ec5163ae021", 18633379, "httpx.exe"),
-    "trufflehog": Download("https://github.com/trufflesecurity/trufflehog/releases/download/v3.99.9/trufflehog_3.99.9_windows_amd64.tar.gz",
-                           "da6754ea6f16be84fbda9860bdc49492edfa7a141eddc3ac900047fe88d16648", 77546391, "trufflehog.exe"),
+    "httpx": Download("https://github.com/projectdiscovery/httpx/releases/download/v1.13.1/httpx_1.13.1_windows_amd64.zip",
+                      "fcc86df0f8d72e98c9e14f2c43f8022f947edf08e90885124b1af04add69605e", 18566774, "httpx.exe"),
+    "trufflehog": Download("https://github.com/trufflesecurity/trufflehog/releases/download/v3.100.1/trufflehog_3.100.1_windows_amd64.tar.gz",
+                           "c09bf4660d3d38adb270932bb5cd58ee572867b315cf70dccfe3d217654016ea", 78370088, "trufflehog.exe"),
     "dalfox": Download("https://github.com/hahwul/dalfox/releases/download/v3.3.0/dalfox-v3.3.0-windows-x86_64.zip",
                        "b0f2b260c1f3f1a4bdfe6784c21e0029e073db7be1d9afc64642420603adbff4", 7283237, "dalfox.exe"),
-    "katana": Download("https://github.com/projectdiscovery/katana/releases/download/v1.8.0/katana_1.8.0_windows_amd64.zip",
-                       "8013253e3092e08524527a5c3f7ebd70747acc4bb51414858f8e6dffeb17f907", 17224143, "katana.exe"),
+    "katana": Download("https://github.com/projectdiscovery/katana/releases/download/v1.9.0/katana_1.9.0_windows_amd64.zip",
+                       "9e74ba15955c6dcff1548d027f0b2bbad9addffba2c6817cc2a237754d6e62bd", 16664976, "katana.exe"),
     "osv-scanner": Download("https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_windows_amd64.exe",
                             "7121dcf420aefbbf89a7f0050c4d3094e079ff93afd334dfc96f16b02ec85800", 59462656, "osv-scanner.exe"),   # a bare exe, no archive
 }
@@ -222,8 +222,10 @@ def _pip_pkg_version(path: str, dist_name: str) -> str:
     return ""
 
 
-# Tools that lack a working --version flag: probe via package metadata instead of running --version
-_META_DIST = {"sslyze": "sslyze", "mcp-scanner": "cisco-ai-mcp-scanner"}
+# Tools that lack a working --version flag: probe via package metadata instead of running --version.
+# GuardDog's --version loads every rule file with the Windows code page and crashes, so a good install showed as Missing;
+# it also refreshes its popular-package lists from the network, which a plain tool check must not do.
+_META_DIST = {"sslyze": "sslyze", "mcp-scanner": "cisco-ai-mcp-scanner", "guarddog": "guarddog"}
 
 
 def _probe(path: str, spec: ToolSpec) -> str:
@@ -353,6 +355,8 @@ def check_tool(spec: ToolSpec) -> dict:
     d["version_args"] = list(spec.version_args)
     d["venv_broken"] = bool(spec.pip) and not path and venv_broken(spec.exe)   # its venv lost its Python: the installer repairs it
     d["managed"] = bool(path) and bool(spec.pip) and path == pytools_exe(spec.exe)   # in the app's own venv: the app updates it
+    # the user's own pip copy: Update installs the app's copy beside it (found first from then on) and never touches theirs
+    d["own_copy"] = bool(path) and bool(spec.pip) and not spec.winget and not d["managed"] and bool(_binpath.APP_DIR) and os.name == "nt"
     # the app's own copy (venv or {app}\bin download, or a venv that lost its Python): the Remove button; a copy the user installed is never offered
     d["removable"] = d["managed"] or d["venv_broken"] or (bool(path) and spec.name in DOWNLOADS and path == bin_exe(spec.name))
     if path:

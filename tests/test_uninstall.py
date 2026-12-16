@@ -99,6 +99,10 @@ try:
     with mock.patch("tools.registry._detect", return_value=(str(APP / "pytools" / "bandit" / "Scripts" / "bandit.exe"), "1.8")), \
             mock.patch("tools.registry.pytools_exe", return_value=str(APP / "pytools" / "bandit" / "Scripts" / "bandit.exe")):
         assert check_tool(BY_NAME["bandit"])["removable"] is True
+        assert check_tool(BY_NAME["bandit"])["own_copy"] is False
+    with mock.patch("tools.registry._detect", return_value=(r"C:\Py\Scripts\bandit.exe", "1.8")):
+        d = check_tool(BY_NAME["bandit"])
+        assert d["own_copy"] is (os.name == "nt") and d["removable"] is False, "the user's own copy: Update adds the app's copy"
 
     # --- download tool, data kept: the folder (with a read-only file) and nothing else goes
     r = post("nuclei", {"delete_data": False})

@@ -22,6 +22,7 @@ export interface ToolInfo {
   pip_pin?: string
   venv_broken?: boolean // the app's own Python environment for this tool lost its Python: run the installer again
   managed?: boolean // a pip tool in the app's own venv ({app}\pytools): the app updates it
+  own_copy?: boolean // a pip tool the user installed: Update installs the app's own copy beside it
   removable?: boolean // the app's own copy (venv or {app}\bin download): the Remove button; never a copy the user installed
   url?: string // release page, for tools with no package
   in_scan: boolean

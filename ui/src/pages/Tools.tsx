@@ -37,7 +37,7 @@ const GROUPS: { phase: ToolInfo["phase"]; title: string }[] = [
 ]
 
 const target = (t: ToolInfo) => t.hint.target ?? ""
-const appUpdates = (t: ToolInfo) => Boolean(t.winget || t.managed)
+const appUpdates = (t: ToolInfo) => Boolean(t.winget || t.managed || t.own_copy)
 
 function updateCommand(t: ToolInfo): string {
   const pkg = t.pip_pin || t.pip
@@ -103,6 +103,13 @@ function ToolRow({
           <p className="min-w-0 flex-[1_1_16rem] text-label text-mute">
             {latest?.pinned_newer ? (
               `This app ships ${latest.pinned}, verified against a fixed SHA-256 before replacing yours.`
+            ) : t.own_copy ? (
+              "Update installs ScanSeal's own copy and uses that one. The copy you installed stays as it is."
+            ) : latest?.pinned ? (
+              <>
+                ScanSeal only installs versions it has a checksum for, so this one comes with a later ScanSeal release. Release page:{" "}
+                <code className="rounded bg-well px-1.5 py-0.5 text-primary-ink [overflow-wrap:anywhere]">{t.url}</code>
+              </>
             ) : (
               <>
                 {t.winget || t.pip ? "Update: " : "Get it: "}
