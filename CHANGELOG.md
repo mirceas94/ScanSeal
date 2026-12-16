@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **GuardDog showed as missing right after it was installed** — GuardDog's version command crashes on many Windows PCs, and ScanSeal took that for a broken install. ScanSeal now reads the version without running GuardDog, which also stops the tool check from going online.
+- **No update status for Checkov** — **Check for updates** now shows whether Checkov is current.
 
 ## [0.4.0] - 2026-12-14
 
