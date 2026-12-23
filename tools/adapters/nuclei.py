@@ -35,8 +35,8 @@ class NucleiAdapter(ToolAdapter):
     uses_header_auth = True
 
     @property
-    def timeout(self):  # whole run; a timeout reports status 'timeout' (partial results are not kept)
-        return 3600 if getattr(self.config, "profile", "standard") == "deep" else 900
+    def timeout(self):  # whole run; a timeout reports status 'timeout' (partial results are kept)
+        return 3600 if getattr(self.config, "profile", "standard") == "deep" else 1800
 
     def build_cmd(self, exe, target, workdir):
         if not has_templates():

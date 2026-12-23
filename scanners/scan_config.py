@@ -16,8 +16,8 @@ PROFILE_RANK: Dict[str, int] = {"quick": 0, "standard": 1, "deep": 2}
 PROFILES: Dict[str, dict] = {
     "quick":    {"zap_depth": "shallow", "zap_timeout": 300,  "nmap": False, "zap_ajax_minutes": 0,
                  "label": "Quick - fast passive check: headers, TLS, DNS, Semgrep, Gitleaks, Trivy & passive ZAP (~1-3 min)"},
-    "standard": {"zap_depth": "medium",  "zap_timeout": 900,  "nmap": True,  "zap_ajax_minutes": 3,
-                 "label": "Standard - release gate: adds Nmap, WAF check, Checkov, TruffleHog, Grype, ZAP active, Katana, Nuclei & ffuf (~5-15 min)"},
+    "standard": {"zap_depth": "medium",  "zap_timeout": 1800,  "nmap": True,  "zap_ajax_minutes": 3,
+                 "label": "Standard - release gate: adds Nmap, WAF check, Checkov, TruffleHog, Grype, ZAP active, Katana, Nuclei & ffuf (~5-60 min)"},
     "deep":     {"zap_depth": "deep",    "zap_timeout": 3600, "nmap": True,  "zap_ajax_minutes": 10,
                  "label": "Deep - exhaustive audit: adds recursive feroxbuster, deep Dalfox XSS fuzzing & extended ZAP/Nuclei (~20-60 min)"},
 }

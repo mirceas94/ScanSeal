@@ -176,7 +176,7 @@ Next to the severity counts, **Scanner coverage** shows one pill per tool:
 | Profile | Time | Sends attack traffic? | Use it for |
 |---|---|---|---|
 | **Quick** | 1–3 min | No, it only looks | A first look, everyday checks, scanning code |
-| **Standard** | 5–15 min | Yes, after you confirm | Checking a release before you ship it |
+| **Standard** | 5–60 min | Yes, after you confirm | Checking a release before you ship it |
 | **Deep** | 20–60 min | Yes, after you confirm | A thorough audit when you have time |
 
 <details>

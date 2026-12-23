@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Longer time limits in Standard scans** — ZAP and Nuclei now get up to 30 minutes each instead of 15, so fewer Standard scans stop before all checks have run. A Standard scan can now take up to about an hour.
+
 ## [0.4.1] - 2026-12-16
 
 ### Changed
