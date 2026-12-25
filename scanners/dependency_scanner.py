@@ -17,6 +17,7 @@ import time
 from typing import List
 
 from scanners.data_types import Finding, Severity
+from scanners.exclude import trivy_skip_args
 from tools.binpath import which
 from scanners.events import arun_cmd, ticking, tool_status
 
@@ -32,9 +33,10 @@ except ImportError:
 class DependencyScanner:
     """Software dependency vulnerability scanner."""
     
-    def __init__(self):
+    def __init__(self, exclude_paths=()):
         logging.info("Dependency Scanner initialized")
-        
+        self.exclude_paths = list(exclude_paths or ())
+
         # Package manager paths to check
         self.package_managers = {
             'npm': ['package.json', 'pnpm-lock.yaml'],
@@ -75,7 +77,8 @@ class DependencyScanner:
 
         # Trivy covers every ecosystem; the package-manager checks are the fallback when it cannot run
         if TRIVY_TOOL_AVAILABLE:
-            trivy_scanner = TrivyScanner(self.root, ctx=ctx)
+            exclude_paths = getattr(self, "exclude_paths", ()) or ()
+            trivy_scanner = TrivyScanner(self.root, ctx=ctx, exclude_paths=exclude_paths)
             if not trivy_scanner.is_installed():
                 tool_status(ctx, "trivy", "missing", 0, "not installed; ran npm audit and pip-audit instead")
             else:
@@ -242,7 +245,8 @@ class DependencyScanner:
             ]
             
             for args in scans:
-                cmd = ['trivy'] + args + ['.'] if args else ['trivy']
+                skip_args = trivy_skip_args(getattr(self, "exclude_paths", ()) or ())
+                cmd = (['trivy'] + args + skip_args + ['.']) if args else ['trivy']
                 
                 result = await self._run_command(cmd)
                 

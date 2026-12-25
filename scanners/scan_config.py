@@ -7,7 +7,7 @@ how hard (profile), and which phases run. Profiles map to concrete tool settings
 """
 
 from dataclasses import dataclass, field
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 PHASES = ("network", "sast", "dependency", "dast")
 
@@ -72,6 +72,10 @@ class ScanConfig:
     repo_url: str = ""                   # https://github.com/<owner>/<repo>: cloned for the scan, then deleted (scanners.repo)
     shallow: bool = False                # repo only: latest commit, skips the history (older leaked secrets stay hidden)
     licenses: bool = False               # Trivy license notes (Low/Info, never a vulnerability); off unless switched on
+    project_id: Optional[int] = None     # saved project (scan preset) this scan belongs to
+    exclude_paths: List[str] = field(default_factory=list)      # repo-relative glob patterns filtered from source findings
+    timeout_multiplier: Optional[float] = None                   # user setting: multiply each tool's base timeout
+    tool_timeouts: Dict[str, int] = field(default_factory=dict)  # per-tool timeout overrides in seconds
     crawled: List[str] = field(default_factory=list, init=False, repr=False, compare=False)   # set by Katana during the scan, read by Dalfox, SQLMap, Nuclei
     detected_tech: List[str] = field(default_factory=list, init=False, repr=False, compare=False)  # set by httpx (network), read by Nuclei (Standard)
 

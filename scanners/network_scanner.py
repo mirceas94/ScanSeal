@@ -68,14 +68,16 @@ class NetworkScanner:
             return []
         host = urlparse(target_url if '://' in target_url else f"//{target_url}").hostname or target_url
         ports = f"1-1024,{self.port}"
+        timeout = int(getattr(self, "nmap_timeout", 300) or 300)
         if ctx:
-            ctx.log(f"Running Nmap TCP service scan on {host} ports {ports} (timeout 300s)", tool="nmap")
+            ctx.log(f"Running Nmap TCP service scan on {host} ports {ports} (timeout {timeout}s)", tool="nmap")
         t0 = time.monotonic()
         try:
-            async with ticking(getattr(self, 'ctx', None), 'nmap', 300):
-                result = await self._run_command([nmap, '-sT', '-Pn', '-sV', '-T4', '-p', ports, '-oX', '-', host])
+            async with ticking(getattr(self, 'ctx', None), 'nmap', timeout):
+                result = await self._run_command(
+                    [nmap, '-sT', '-Pn', '-sV', '-T4', '-p', ports, '-oX', '-', host], timeout=timeout)
         except subprocess.TimeoutExpired:
-            tool_status(ctx, "nmap", "timeout", 0, "no result within 300 s")
+            tool_status(ctx, "nmap", "timeout", 0, f"no result within {timeout} s")
             return []
         except Exception as e:  # ScanCancelled is a BaseException and passes through
             tool_status(ctx, "nmap", "failed", 0, str(e))
@@ -352,12 +354,12 @@ class NetworkScanner:
         
         return findings
     
-    async def _run_command(self, cmd: List[str]) -> subprocess.CompletedProcess:
+    async def _run_command(self, cmd: List[str], timeout: int = 300) -> subprocess.CompletedProcess:
         """Run shell command."""
         
         
         try:
-            return await arun_cmd(cmd, getattr(self, 'ctx', None), timeout=300)
+            return await arun_cmd(cmd, getattr(self, 'ctx', None), timeout=timeout)
         except Exception:
             raise
     

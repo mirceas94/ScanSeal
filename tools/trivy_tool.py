@@ -14,6 +14,7 @@ import logging
 from typing import List
 
 from scanners.data_types import Finding, Severity
+from scanners.exclude import trivy_skip_args
 from tools.binpath import which
 from scanners.events import arun_cmd, ticking
 
@@ -106,9 +107,10 @@ def parse_trivy_licenses(output: str, source: str = "Trivy") -> List[Finding]:
 class TrivyScanner:
     """Runs the Trivy CLI. Returns [] (with a log line) if Trivy is missing."""
 
-    def __init__(self, target_path: str = ".", ctx=None):
+    def __init__(self, target_path: str = ".", ctx=None, exclude_paths=()):
         self.target_path = target_path
         self.ctx = ctx
+        self.exclude_paths = list(exclude_paths or ())
         self.binary = which("trivy")
         self.error = ""  # why the last run returned nothing, if it failed
 
@@ -135,14 +137,17 @@ class TrivyScanner:
         out = await self._exec(args, timeout)
         return [] if out is None else parse_trivy_json(out)
 
+    def _fs_skip_args(self) -> List[str]:
+        return trivy_skip_args(getattr(self, "exclude_paths", ()) or ())
+
     async def scan_licenses(self) -> List[Finding]:
         """License notes only: its own run, so its output never mixes with the CVE findings."""
-        out = await self._exec(["fs", "--scanners", "license", self.target_path])
+        out = await self._exec(["fs", "--scanners", "license", *self._fs_skip_args(), self.target_path])
         return [] if out is None else parse_trivy_licenses(out)
 
     async def scan_all(self) -> List[Finding]:
         """Filesystem scan: dependency vulnerabilities + secrets."""
-        return await self._run(["fs", "--scanners", "vuln,secret", self.target_path])
+        return await self._run(["fs", "--scanners", "vuln,secret", *self._fs_skip_args(), self.target_path])
 
     async def scan_docker_image(self, image_name: str) -> List[Finding]:
         return await self._run(["image", image_name])

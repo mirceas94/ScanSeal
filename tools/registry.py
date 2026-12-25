@@ -103,8 +103,8 @@ TOOLS: List[ToolSpec] = [
     ToolSpec("skillspector", "SkillSpector", "AI agent skills and MCP servers: prompt injection, data theft, supply-chain tricks. Static checks only (no AI model, no API key, "
              "no OSV.dev lookup); only runs when a folder holds a SKILL.md; needs Python 3.12 or newer; off unless switched on", "sast", "B", True,
              pip="skillspector", py_min=(3, 12), license="Apache-2.0",
-             pip_pin="skillspector @ https://files.pythonhosted.org/packages/bd/ef/5d3e1d3c0b7c8c4081eb0e350456cc88b3c15b56a51700825037f40e58a1/skillspector-2.13.8-py3-none-any.whl"
-                     "#sha256=ad3e91a23830434d798cba46d3cf7b431990f64e6b7397939713305e55da1332"),
+             pip_pin="skillspector @ https://files.pythonhosted.org/packages/2e/41/daeae520d50b40641eea81f4da62f507bd041ead1839f5dafc41e54a3494/skillspector-2.14.0-py3-none-any.whl"
+                     "#sha256=c3e5b68d1094562676cfaf2b12c15935cac06f7b9e9916498cec6b61419109af"),
     ToolSpec("wafw00f", "WAFW00F", "Web Application Firewall fingerprinting (warns when a WAF may filter active DAST probes)",
              "network", "A", True, active=True, pip="wafw00f", license="BSD-3-Clause"),
     ToolSpec("checkdmarc", "checkdmarc", "Passive DNS audit of SPF, DMARC, MTA-STS, and DNSSEC email security records (skips localhost and raw IPs)",
@@ -126,20 +126,20 @@ class Download(NamedTuple):
 
 
 # Tools with no winget or pip package (plan 10.10). Pinned by version and SHA-256: the hash is the GitHub asset digest,
-# checked against each release's own checksum file (last refresh 2026-12-16). A new version means a new pin here.
+# checked against each release's own checksum file (last refresh 2026-12-25). A new version means a new pin here.
 DOWNLOADS: Dict[str, Download] = {
     "nuclei": Download("https://github.com/projectdiscovery/nuclei/releases/download/v3.11.1/nuclei_3.11.1_windows_amd64.zip",
                        "bb6cb9ff8939b753f6fcab06fd30a15f5bc61d8382a597871334c007a85ff9d2", 46067128, "nuclei.exe"),
     "httpx": Download("https://github.com/projectdiscovery/httpx/releases/download/v1.13.1/httpx_1.13.1_windows_amd64.zip",
                       "fcc86df0f8d72e98c9e14f2c43f8022f947edf08e90885124b1af04add69605e", 18566774, "httpx.exe"),
-    "trufflehog": Download("https://github.com/trufflesecurity/trufflehog/releases/download/v3.100.1/trufflehog_3.100.1_windows_amd64.tar.gz",
-                           "c09bf4660d3d38adb270932bb5cd58ee572867b315cf70dccfe3d217654016ea", 78370088, "trufflehog.exe"),
+    "trufflehog": Download("https://github.com/trufflesecurity/trufflehog/releases/download/v3.101.0/trufflehog_3.101.0_windows_amd64.tar.gz",
+                           "e14480f3e45136492a464129217e9551bc656ae56fdca553b237b1cc6a09fbdd", 78858188, "trufflehog.exe"),
     "dalfox": Download("https://github.com/hahwul/dalfox/releases/download/v3.3.0/dalfox-v3.3.0-windows-x86_64.zip",
                        "b0f2b260c1f3f1a4bdfe6784c21e0029e073db7be1d9afc64642420603adbff4", 7283237, "dalfox.exe"),
     "katana": Download("https://github.com/projectdiscovery/katana/releases/download/v1.9.0/katana_1.9.0_windows_amd64.zip",
                        "9e74ba15955c6dcff1548d027f0b2bbad9addffba2c6817cc2a237754d6e62bd", 16664976, "katana.exe"),
-    "osv-scanner": Download("https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_windows_amd64.exe",
-                            "7121dcf420aefbbf89a7f0050c4d3094e079ff93afd334dfc96f16b02ec85800", 59462656, "osv-scanner.exe"),   # a bare exe, no archive
+    "osv-scanner": Download("https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_windows_amd64.exe",
+                            "aa70d283726977941ff7a0f227601f763b359b68d81f24e8514e7fe7b90809af", 64193024, "osv-scanner.exe"),   # a bare exe, no archive
 }
 
 _VER = re.compile(r"\d+(?:\.\d+)+(?:[-+.\w]*)?")

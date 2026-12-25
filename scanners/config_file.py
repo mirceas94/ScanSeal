@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set
 
 from scanners.data_types import Severity
+from scanners.exclude import merge_exclude_paths
 from scanners.scan_config import PROFILES, SWITCHABLE_WIRED, ScanConfig
 
 CONFIG_FILENAME = ".scanseal.toml"
@@ -241,6 +242,8 @@ def apply_repo_config(
         config.licenses = repo_cfg.licenses
     if repo_cfg.scope is not None and "scope" not in explicit:
         config.scope = list(repo_cfg.scope)
+    if repo_cfg.exclude_paths:
+        config.exclude_paths = merge_exclude_paths(config.exclude_paths, repo_cfg.exclude_paths)
     if repo_cfg.tools:
         merged = dict(repo_cfg.tools)
         merged.update(explicit_tools or config.tools)

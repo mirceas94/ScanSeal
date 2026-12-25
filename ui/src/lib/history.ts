@@ -17,6 +17,9 @@ export interface ScanRow {
   total: number
   counts: Record<string, number>
   tools?: ToolStatus[]
+  project_id?: number | null
+  exclude_paths?: string[]
+  excluded_count?: number
 }
 
 /** GET /api/history/{id}/diff */
@@ -209,6 +212,12 @@ export function filterDiffItems(items: DiffItem[], kind: "all" | DiffKind, sever
     }
     return true
   })
+}
+
+/** Filter rows to one saved project (null = all projects / ad-hoc scans). */
+export function filterScansByProject(rows: ScanRow[], projectId: number | null): ScanRow[] {
+  if (projectId === null) return rows
+  return rows.filter((r) => r.project_id === projectId)
 }
 
 export function filterScanRows(rows: ScanRow[], query: string): ScanRow[] {

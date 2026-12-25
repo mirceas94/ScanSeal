@@ -55,6 +55,9 @@ export interface StoredScan {
   suppressed?: number // how many findings carry a suppression
   enrichment?: { epss_date: string | null; kev_version: string | null } // null = that feed was never downloaded
   tools?: ToolStatus[] // [] for scans saved before tool status was stored
+  project_id?: number | null // saved project this scan ran under (absent/null = ad-hoc)
+  exclude_paths?: string[] // path exclusion patterns that were active for this scan
+  excluded_count?: number // findings filtered out by the path exclusions
   findings: FindingFull[]
 }
 

@@ -3106,7 +3106,7 @@ modify them, so their licenses do not apply to ScanSeal's code. Their terms appl
 | zizmor | MIT | pip zizmor | https://github.com/zizmorcore/zizmor |
 | GuardDog | Apache-2.0 | pip guarddog==2.10.0 | https://github.com/DataDog/guarddog |
 | Schemathesis | MIT | pip schemathesis | https://github.com/schemathesis/schemathesis |
-| SkillSpector | Apache-2.0 | pip skillspector @ https://files.pythonhosted.org/packages/bd/ef/5d3e1d3c0b7c8c4081eb0e350456cc88b3c15b56a51700825037f40e58a1/skillspector-2.13.8-py3-none-any.whl#sha256=ad3e91a23830434d798cba46d3cf7b431990f64e6b7397939713305e55da1332 | https://github.com/NVIDIA/SkillSpector |
+| SkillSpector | Apache-2.0 | pip skillspector @ https://files.pythonhosted.org/packages/2e/41/daeae520d50b40641eea81f4da62f507bd041ead1839f5dafc41e54a3494/skillspector-2.14.0-py3-none-any.whl#sha256=c3e5b68d1094562676cfaf2b12c15935cac06f7b9e9916498cec6b61419109af | https://github.com/NVIDIA/SkillSpector |
 | WAFW00F | BSD-3-Clause | pip wafw00f | https://github.com/EnableSecurity/wafw00f |
 | checkdmarc | Apache-2.0 | pip checkdmarc | https://github.com/domainaware/checkdmarc |
 | ShellCheck | GPL-3.0 | winget koalaman.shellcheck | https://www.shellcheck.net/ |

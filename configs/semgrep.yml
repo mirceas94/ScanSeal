@@ -44,3 +44,38 @@ rules:
     languages: [javascript, typescript]
     severity: ERROR
     message: "eval() on dynamic input can lead to code execution."
+
+  - id: unsafe-yaml-load-python
+    patterns:
+      - pattern: yaml.load($DATA, ...)
+      - pattern-not: yaml.load($DATA, Loader=yaml.SafeLoader, ...)
+      - pattern-not: yaml.load($DATA, Loader=yaml.CSafeLoader, ...)
+    languages: [python]
+    severity: ERROR
+    message: "Unsafe yaml.load() allows arbitrary code execution. Use yaml.safe_load() or Loader=yaml.SafeLoader."
+
+  - id: tls-verify-disabled-python
+    pattern: requests.$METHOD(..., verify=False, ...)
+    languages: [python]
+    severity: WARNING
+    message: "TLS certificate verification is disabled (verify=False), exposing traffic to man-in-the-middle attacks."
+
+  - id: xss-react-dangerously-set-innerhtml
+    pattern: "<$EL ... dangerouslySetInnerHTML={{ __html: $X }} ... />"
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Using dangerouslySetInnerHTML can introduce XSS unless the HTML is strictly sanitized."
+
+  - id: command-injection-js-exec
+    pattern-either:
+      - pattern: child_process.exec($CMD, ...)
+      - pattern: child_process.execSync($CMD, ...)
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Shell command execution via child_process.exec/execSync risks command injection. Prefer execFile/spawn with an argument array."
+
+  - id: insecure-temp-file-mktemp
+    pattern: tempfile.mktemp(...)
+    languages: [python]
+    severity: WARNING
+    message: "tempfile.mktemp() is vulnerable to race conditions (TOCTOU). Use tempfile.NamedTemporaryFile() or TemporaryDirectory()."

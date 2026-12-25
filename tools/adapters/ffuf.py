@@ -24,12 +24,13 @@ class FfufAdapter(DiscoveryAdapter):
         if header:
             cfg_path = os.path.join(workdir, "ffuf.conf")
             with open(cfg_path, "w", encoding="utf-8") as fh:
-                fh.write(f"[http]\nheaders = [{json.dumps(header)}]\nfollowredirects = false\n")
+                fh.write(f"[http]\nheaders = [{json.dumps(header, ensure_ascii=False)}]\nfollowredirects = false\n")
             extra = ["-config", cfg_path]
             wordlist = wordlist_for(workdir, self._auth_logout_regex())
+        budget = max(30, self.effective_timeout() - 30)
         return [exe, "-u", base + "/FUZZ", "-w", wordlist, "-ac", "-s", "-noninteractive",
                 "-mc", ",".join(map(str, HIT_CODES)), "-t", "20", "-rate", "50", "-timeout", "5",
-                "-maxtime", str(int(self.timeout) - 30), "-o", self._out, "-of", "json", *extra]
+                "-maxtime", str(budget), "-o", self._out, "-of", "json", *extra]
 
     def parse(self, result, workdir):
         if not os.path.exists(self._out):

@@ -29,8 +29,9 @@ class DalfoxAdapter(ToolAdapter):
     def build_cmd(self, exe, target, workdir):
         self._out = os.path.join(workdir, "dalfox.json")
         urls = url_file(self.config, target, workdir, "urls.txt", params_only=True)
+        budget = max(30, self.effective_timeout() - 60)
         cmd = [exe, "scan", *(["-i", "file", urls] if urls else [target]), "-f", "json", "-o", self._out, "-S", "--no-color", "--timeout", "5",
-               "--workers", "10", "--rate-limit", "50", "--scan-timeout", str(int(self.timeout) - 60)]
+               "--workers", "10", "--rate-limit", "50", "--scan-timeout", str(budget)]
         if self.deep:
             cmd += ["--deep-scan"]
         header = self._auth_header()

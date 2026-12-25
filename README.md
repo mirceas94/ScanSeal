@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
-    <img src="https://img.shields.io/badge/Version-v0.4.1-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.4.1">
+    <img src="https://img.shields.io/badge/Version-v0.5.0-0f172a?style=flat-square&color=38bdf8&labelColor=0b1220" alt="Version v0.5.0">
   </a>
   <a href="https://github.com/mirceas94/ScanSeal/releases/latest">
     <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0f172a?style=flat-square&logo=windows&logoColor=38bdf8&labelColor=0b1220" alt="Windows 10 / 11">
@@ -76,7 +76,8 @@ You point it at a **website**, a **folder of code**, or a **public GitHub reposi
 - **One fix list, sorted by risk.** The same problem reported by three tools shows up once, with all three named. Problems that attackers are known to exploit right now come first.
 - **Plain fix advice** for each finding. You can also copy a ready-made prompt for your AI coding assistant.
 - **Reports** you can share: HTML, PDF, JSON, SARIF (for GitHub code scanning), and a CycloneDX SBOM.
-- **Before/after comparison** of two scans of the same target: what is new, what is fixed, what changed.
+- **Before/after comparison & posture trends** across scans of the same target or Saved Project: what is new, what is fixed, and how open findings and release-gate verdicts change over time.
+- **Saved Projects & bulk triage** so repeat release-gate scans take one click and false positives can be suppressed in bulk without breaking when line numbers shift.
 
 It runs entirely on your Windows PC. There is no account, no cloud service, and no telemetry.
 
@@ -157,7 +158,7 @@ Each finding also shows its **CWE**, **CVE**, and **OWASP Top 10 (2021)** catego
 
 ### When a finding is not a real problem
 
-Open the finding and click **Suppress**. Give a reason: false positive, or accepted risk. Suppressed findings are hidden from the default view and from exports, but they are still counted, so nothing disappears silently.
+Open a finding and click **Suppress**, or tick multiple rows (with `Shift+Click` range selection) and click **Suppress selected**. Give a reason: false positive, or accepted risk, with an optional expiry. Code and secret findings carry a line-independent fingerprint, so adding lines earlier in a file keeps the suppression intact. Suppressed findings are hidden from the default view and from exports, still counted transparently, and can be reviewed or revoked anytime under **Scans → Suppressions**.
 
 ### Scanner coverage
 
@@ -230,11 +231,11 @@ You can give a URL **and** a folder in the same scan, for example your local dev
 
 | Screen | What you do there |
 |---|---|
-| **New scan** | Enter the target, pick a profile, switch individual tools on or off, apply a repo's `.scanseal.toml` if detected, and add optional settings: an OpenAPI or GraphQL URL, or a login (origin-scoped header auth across all web/API scanners, or form login in ZAP). Recent targets are remembered. |
+| **New scan** | Load or save a **Saved Project** preset, enter the target, pick a profile, switch individual tools on or off, apply a repo's `.scanseal.toml` if detected, copy the matching `scanseal-cli` command or export `.scanseal.toml`, and add optional OpenAPI/GraphQL URLs or login settings (origin-scoped header auth with dead-token preflight across web/API scanners, or form login in ZAP). Recent targets are remembered. |
 | **Live scan** | Watch a running scan: overall progress, each stage and tool with its own progress bar, findings as they arrive, and a searchable, copyable **Engine log** showing sanitized tool commands, timings, stage transitions, and handoffs. Cancel at any time. |
-| **Scans** | All past scans. Open one to see the verdict, the fix list, and the details of each finding. **Export** a report, or switch to **Compare** to see what changed since an earlier scan. You can also import SARIF files from other tools, such as GitHub CodeQL. |
+| **Scans** | All past scans (filterable by Saved Project) plus a **Suppressions** tab to inspect, filter, and revoke active or expiring suppressions. Open any scan to view **Findings** (with bulk suppress and exclusion disclosure), **Compare** regressions against an earlier run, or **Trends** (suppression-aware severity chart and verdict timeline). Also imports SARIF files from tools like GitHub CodeQL. |
 | **Tools** | See which scanners are installed; install, update or remove them; refresh vulnerability databases and templates (Trivy, Grype, Nuclei, EPSS, CISA KEV). |
-| **Settings** | Theme (dark, light, or system), default scan profile, scan-finished notification on or off, storage and clean-up of old scans, update check, optional AI help, keyboard shortcuts. |
+| **Settings** | Theme (dark, light, or system), default scan profile, **Scan timeouts & exclusions** (`timeout_multiplier`, per-tool overrides, and global `exclude_paths` globs), scan-finished notification on or off, storage and clean-up of old scans, update check, optional AI help, keyboard shortcuts. |
 
 The first time you start ScanSeal, **Set up** checks which scanners are missing and installs the ones you choose.
 
@@ -330,7 +331,7 @@ Tools marked **Active** send attack-like traffic. They never run without your co
 - **Quick only looks.** It never sends attack traffic.
 - **You confirm first.** Standard, Deep, or any active tool opens a dialog listing every active scanner. For anything other than your own PC, you must tick *"I own this host or have written permission to test it."*
 - **Same host only.** OpenAPI and GraphQL URLs must be on the same host as the target.
-- **Logins stay private.** Header auth is sent origin-scoped to ZAP and all web/API scanners (via auto-deleted temp config files wherever supported, never followed off-host, with logout URLs excluded); form login is used by ZAP only. Credentials are centrally masked in findings, events, the live Engine log, errors, history, and exports, and never saved or logged.
+- **Logins stay private.** Header auth is sent origin-scoped to ZAP and all web/API scanners (via auto-deleted temp config files wherever supported, never followed off-host, with logout URLs excluded), and a preflight probe warns if the token returns `401`/`403` or redirects to a login page; form login is used by ZAP only. Credentials are centrally masked in findings, events, the live Engine log, errors, history, and exports, and never stored in Saved Projects or logs.
 - **Scanned content is treated as hostile.** Text that comes from a target (titles, URLs, evidence) is escaped everywhere it is shown or exported. Raw evidence is left out of SARIF files.
 - **Nothing is left running.** Cancelling a scan or closing the app stops every scanner process.
 
@@ -415,7 +416,7 @@ profile = "standard"
 fail_on = "high"
 licenses = false
 scope = ["staging.example.com"]
-exclude_paths = ["tests/fixtures/**", "vendor/**"]   # validated now; path filtering arrives in v0.5.0
+exclude_paths = ["tests/fixtures/**", "vendor/**"]   # merged with Settings exclusions; disclosed in Results & reports
 
 [tools]
 osv-scanner = true
@@ -501,6 +502,7 @@ Copy your system details from **Settings → About & updates → Copy diagnostic
 | Reused local API port | `%USERPROFILE%\.scanseal\port` |
 | EPSS and CISA KEV data | `%USERPROFILE%\.scanseal\enrich.db` |
 | AI help settings (no keys) | `%USERPROFILE%\.scanseal\ai.json` |
+| Custom timeouts and path exclusions | `%USERPROFILE%\.scanseal\settings.json` |
 | Window settings (theme, recent targets) | `%USERPROFILE%\.scanseal\webview` |
 | Window size, position and maximized state | `%USERPROFILE%\.scanseal\window.json` |
 | Temporary GitHub copies | `%USERPROFILE%\.scanseal\repos` (deleted after each scan, and swept at startup) |

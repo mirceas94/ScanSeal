@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
-  buildDiffItems, comparable, compareVerdict, coverageLost, diffCounts, filterDiffItems, filterScanRows,
+  buildDiffItems, comparable, compareVerdict, coverageLost, diffCounts, filterDiffItems, filterScanRows, filterScansByProject,
   groupScansForSwitcher, labelOf, type Diff, type ScanRow,
 } from "../src/lib/history.ts"
 import type { FindingFull } from "../src/lib/results.ts"
@@ -137,4 +137,16 @@ test("filterScanRows and groupScansForSwitcher: search archive and group same ta
   const grouped = groupScansForSwitcher(rows, rows[2])
   assert.deepEqual(grouped.sameTarget.map((r) => r.id), [3, 1])
   assert.deepEqual(grouped.other.map((r) => r.id), [2])
+})
+
+test("filterScansByProject: all rows for null, otherwise only matching project_id", () => {
+  const rows = [
+    R(1, 10, { project_id: 5 }),
+    R(2, 20, { project_id: null }),
+    R(3, 30, { project_id: 7 }),
+    R(4, 40),
+  ]
+  assert.deepEqual(filterScansByProject(rows, null).map((r) => r.id), [1, 2, 3, 4])
+  assert.deepEqual(filterScansByProject(rows, 5).map((r) => r.id), [1])
+  assert.deepEqual(filterScansByProject(rows, 99), [])
 })

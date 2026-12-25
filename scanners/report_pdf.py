@@ -35,14 +35,16 @@ def find_browser() -> Optional[str]:
 
 
 def write_pdf(findings: List[dict], path: str, target: str = "", tool_status: Optional[List[dict]] = None,
-              timeout: int = 90, enrichment: Optional[dict] = None) -> None:
+              timeout: int = 90, enrichment: Optional[dict] = None,
+              exclude_paths: Optional[List[str]] = None, excluded_count: int = 0) -> None:
     browser = find_browser()
     if not browser:
         raise PdfError("No Microsoft Edge, Google Chrome or Chromium found; export HTML instead and print it to PDF.")
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:  # the browser may still hold its profile
         html = os.path.join(tmp, "report.html")
         with open(html, "w", encoding="utf-8") as fh:
-            fh.write(render_html(findings, target, tool_status, open_all=True, enrichment=enrichment))
+            fh.write(render_html(findings, target, tool_status, open_all=True, enrichment=enrichment,
+                                 exclude_paths=exclude_paths, excluded_count=excluded_count))
         out = os.path.join(tmp, "report.pdf")
         cmd = [browser, "--headless=new", "--disable-gpu", "--no-first-run", "--no-pdf-header-footer",
                f"--user-data-dir={os.path.join(tmp, 'profile')}",  # never touches the user's browser profile

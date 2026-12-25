@@ -78,8 +78,10 @@ except ImportError:
     NetworkScanner = MockNetworkScanner
 
 
+from backend.settings_store import effective_timeout
 from scanners.data_types import Finding  # single shared definition
 from scanners.events import ScanContext, ScanCancelled, tool_status
+from scanners.exclude import is_excluded
 from scanners.scan_config import ScanConfig
 from scanners import repo
 from scanners.auth_gate import check_scan_allowed
@@ -108,6 +110,7 @@ class SecurityAgentOrchestrator:
         self._explicit_overrides = explicit_overrides or {}
         self.loaded_repo_config = None
         self.scan_id = None           # row id of the current scan in the history DB
+        self._excluded_count = 0      # findings dropped by exclude_paths in this scan
         
         self.scanners = {
             'sast': SASTScanner(),
@@ -244,14 +247,17 @@ class SecurityAgentOrchestrator:
         todo = [k for k in self.PHASES if targets[k] and self.config.phase_enabled(k)]
         st = self.config.settings
         self.scanners["dast"].zap_depth = st["zap_depth"]
-        self.scanners["dast"].zap_timeout = st["zap_timeout"]
+        self.scanners["dast"].zap_timeout = effective_timeout(self.config, "zap", st["zap_timeout"])
         self.scanners["dast"].zap_ajax_minutes = st["zap_ajax_minutes"]
         self.scanners["dast"].api_spec = self.config.api_spec
         self.scanners["dast"].graphql_url = self.config.graphql_url
         self.scanners["dast"].profile = self.config.profile
         self.scanners["dast"].zap_auth = self.config.auth
         self.scanners["network"].auth = self.config.auth
+        self.scanners["network"].nmap_timeout = effective_timeout(self.config, "nmap", 300)
         self.scanners["dependency"].licenses = self.config.licenses
+        self.scanners["sast"].exclude_paths = list(self.config.exclude_paths)
+        self.scanners["dependency"].exclude_paths = list(self.config.exclude_paths)
         self.scanners["network"].use_nmap = self.config.tools.get("nmap", st["nmap"])  # explicit toggle wins
         self.scanners["dast"].use_zap = self.config.tools.get("zap", True)
         tool_registry.clear_cache()  # tools may have been installed since the last scan
@@ -273,13 +279,19 @@ class SecurityAgentOrchestrator:
             auth_desc = "header auth (origin-scoped)" if self.config.auth.header else "form login (ZAP only)"
         scope_desc = f"; scope: {', '.join(self.config.scope)}" if self.config.scope else ""
         lic_desc = "; license notes: on" if self.config.licenses else ""
+        excl_desc = (f"; exclude patterns: {', '.join(self.config.exclude_paths)}"
+                     if self.config.exclude_paths else "")
         ctx.log(f"Target: {', '.join(target_parts) or 'none'}")
-        ctx.log(f"Profile: {self.config.profile}; auth: {auth_desc}{scope_desc}{lic_desc}; phases: {', '.join(todo) or 'none'}")
+        ctx.log(f"Profile: {self.config.profile}; auth: {auth_desc}{scope_desc}{lic_desc}{excl_desc}; phases: {', '.join(todo) or 'none'}")
         ctx.plan([(k, self.PHASES[k][2]) for k in todo])
         # the UI's stage stepper needs every planned phase before the first one starts
         ctx.emit("plan", data={"phases": [{"key": k, "label": self.PHASES[k][0]} for k in todo]})
 
-        norm = FindingNormalizer(source if is_dir else "", strip_root=bool(self.config.repo_url))  # one per scan: duplicates cross phases
+        exclude_fn = (lambda p: is_excluded(p, self.config.exclude_paths, source)) \
+            if (is_dir and self.config.exclude_paths) else None
+        norm = FindingNormalizer(source if is_dir else "", strip_root=bool(self.config.repo_url),
+                                 exclude_fn=exclude_fn)  # one per scan: duplicates cross phases
+        self._excluded_count = norm.excluded_count
         if self.scan_id is None:
             self._history_start()
         try:
@@ -306,6 +318,7 @@ class SecurityAgentOrchestrator:
                     # the built-in tools of this phase may not have reported: never let that read as clean
                     tool_status(ctx, key, "failed", 0, f"the built-in {label} check crashed: {msg}")
                 raw_count = len(found)
+                excl_before = norm.excluded_count
                 new = self._add_findings(norm, found, key, ctx, secrets=secrets)
                 for a, lo, hi in zip(adapters, edges[1:], edges[2:]):
                     a.ctx = ctx.scope(lo, hi, a.name)
@@ -319,21 +332,26 @@ class SecurityAgentOrchestrator:
                         found = []
                     raw_count += len(found)
                     new += self._add_findings(norm, found, key, ctx, secrets=secrets)
+                self._excluded_count = norm.excluded_count
                 self._save_findings(norm.findings)  # progressive save
-                merged = max(0, raw_count - new)
+                excl_here = norm.excluded_count - excl_before
+                merged = max(0, raw_count - new - excl_here)
                 merge_note = f", {merged} duplicate(s) merged" if merged else ""
-                ctx.log(f"Finished {label} in {time.monotonic() - phase_t0:.1f}s — {new} new finding(s){merge_note}")
+                excl_note = f", {excl_here} excluded" if excl_here else ""
+                ctx.log(f"Finished {label} in {time.monotonic() - phase_t0:.1f}s — {new} new finding(s){merge_note}{excl_note}")
                 ctx.end_phase(new)
         except ScanCancelled:
             self.cancelled = True
             self.logger.info("Scan cancelled by user")
             findings = norm.findings
+            self._excluded_count = norm.excluded_count
             self._save_findings(findings)
             self._history_finish(findings, "cancelled", ctx)
             ctx.emit("cancelled", message=f"Cancelled - {len(findings)} findings kept")
             return findings
 
         findings = norm.findings
+        self._excluded_count = norm.excluded_count
 
         sbom_path = getattr(self, "_sbom_path", None)
         if sbom_path:
@@ -355,8 +373,11 @@ class SecurityAgentOrchestrator:
         skip_n = sum(1 for t in statuses if t.get("status") == "skipped")
         bad_n = sum(1 for t in statuses if t.get("status") in ("missing", "failed", "timeout"))
         sev_line = ", ".join(f"{k}: {v}" for k, v in sev_counts.items())
+        excl_summary = (f" | path exclusions: {len(self.config.exclude_paths)} pattern(s), "
+                        f"{self._excluded_count} finding(s) filtered") if self.config.exclude_paths else ""
         ctx.log(
             f"Summary ({time.monotonic() - scan_t0:.1f}s) — {sev_line} | scanners: {ok_n} ok, {skip_n} skipped, {bad_n} issue(s)"
+            f"{excl_summary}"
         )
         ctx.emit("complete", message=f"Scan complete - {len(findings)} findings")
         self.logger.info("Scan complete!")
@@ -371,7 +392,10 @@ class SecurityAgentOrchestrator:
         new = 0
         for f in found:
             scrub_finding(f, secrets)
+            before_ex = norm.excluded_count
             f, is_new = norm.add(f, phase)
+            if norm.excluded_count > before_ex:      # filtered by exclude_paths: never stream it
+                continue
             scrub_finding(f, secrets)
             new += is_new
             ctx.emit("finding" if is_new else "finding_updated", data=f.to_dict())
@@ -383,7 +407,8 @@ class SecurityAgentOrchestrator:
             return
         try:
             self.scan_id = ScanHistory(self.history_db).start_scan(
-                self.target_url, self.config.repo_url or self.source_path, self.config.profile)   # a repository's identity is its URL, not the temporary clone folder
+                self.target_url, self.config.repo_url or self.source_path, self.config.profile,
+                project_id=self.config.project_id)   # a repository's identity is its URL, not the temporary clone folder
         except Exception as e:
             self.scan_id = None
             self.logger.warning(f"Scan history unavailable: {e}")
@@ -392,8 +417,11 @@ class SecurityAgentOrchestrator:
         if not self.record_history or self.scan_id is None:
             return
         try:
-            ScanHistory(self.history_db).finish_scan(self.scan_id, [f.to_dict() for f in findings], status,
-                                                     tools=self._tool_statuses(ctx))
+            ScanHistory(self.history_db).finish_scan(
+                self.scan_id, [f.to_dict() for f in findings], status,
+                tools=self._tool_statuses(ctx),
+                exclude_paths=list(self.config.exclude_paths),
+                excluded_count=self._excluded_count)
         except Exception as e:
             self.logger.warning(f"Could not save scan history: {e}")
 

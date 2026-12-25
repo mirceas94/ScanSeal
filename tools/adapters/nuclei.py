@@ -66,7 +66,7 @@ class NucleiAdapter(ToolAdapter):
         if header:
             cfg_path = os.path.join(workdir, "nuclei-auth.yaml")
             with open(cfg_path, "w", encoding="utf-8") as fh:
-                fh.write(f"header:\n  - {json.dumps(header)}\nfollow-host-redirects: true\n")
+                fh.write(f"header:\n  - {json.dumps(header, ensure_ascii=False)}\nfollow-host-redirects: true\n")
             cmd += ["-config", cfg_path]
         return cmd
 

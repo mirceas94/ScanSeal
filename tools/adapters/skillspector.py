@@ -9,6 +9,7 @@ Exit 0 = risk 50 or lower, 1 = higher, 2 = error."""
 import json
 import os
 
+from scanners.exclude import is_excluded
 from tools.adapters import register, MultiJobAdapter, severity_from
 
 _SKIP = {".git", "node_modules", ".venv", "venv", "__pycache__"}
@@ -43,7 +44,15 @@ class SkillSpectorAdapter(MultiJobAdapter):
     item = "skill"
 
     def jobs(self, target):
-        return skill_dirs(target)
+        exclude_paths = getattr(self.config, "exclude_paths", ()) or ()
+        out = []
+        for d in skill_dirs(target):
+            if is_excluded(d, exclude_paths, target):
+                continue
+            if is_excluded(os.path.join(d, "SKILL.md"), exclude_paths, target):
+                continue
+            out.append(d)
+        return out
 
     def build_cmd(self, exe, target, workdir):
         return [exe, "scan", self._job, "--no-llm", "--format", "json"]

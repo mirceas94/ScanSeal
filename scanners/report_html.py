@@ -152,12 +152,25 @@ def _tool_status(statuses: Optional[List[dict]]) -> str:
             f'<th>Findings</th><th>Note</th></tr>{rows}</table></div>')
 
 
+def _exclusion_note(exclude_paths: Optional[List[str]], excluded_count: int) -> str:
+    """Disclosure line for path patterns filtered out of a source scan (all patterns escaped)."""
+    patterns = [str(p) for p in (exclude_paths or []) if str(p)]
+    if not patterns:
+        return ""
+    count = max(0, int(excluded_count or 0))
+    filtered = f", {count} finding(s) filtered" if count > 0 else ""
+    pats = ", ".join(f"<code>{_e(p)}</code>" for p in patterns)
+    return f'<div class="meta">{len(patterns)} path pattern(s) excluded{filtered}: {pats}</div>'
+
+
 def render_html(findings: List[dict], target: str = "", tool_status: Optional[List[dict]] = None,
                 generated: Optional[datetime.datetime] = None, open_all: bool = False, suppressed: int = 0,
-                enrichment: Optional[dict] = None) -> str:
+                enrichment: Optional[dict] = None, exclude_paths: Optional[List[str]] = None,
+                excluded_count: int = 0) -> str:
     """findings: Finding.to_dict() dicts. tool_status: optional `tool_status` event payloads.
     suppressed: how many findings the user suppressed (false positive / accepted risk); they are not in `findings`.
-    enrichment: {"epss_date", "kev_version"} when EPSS / KEV data was added to the findings (backend.enrich.apply)."""
+    enrichment: {"epss_date", "kev_version"} when EPSS / KEV data was added to the findings (backend.enrich.apply).
+    exclude_paths/excluded_count: path patterns filtered out of the scan and how many findings they dropped."""
     ts = (generated or datetime.datetime.now()).strftime("%Y-%m-%d %H:%M")
     # inside a severity: known exploited first, then the higher exploitation chance
     ordered = sorted(findings, key=lambda f: (_RANK[_sev(f)], not f.get("known_exploited"), -(f.get("epss") or 0)))
@@ -183,6 +196,7 @@ def render_html(findings: List[dict], target: str = "", tool_status: Optional[Li
             f'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">'
             f'<title>Security report - {_e(target or "scan")}</title><style>{_CSS}</style></head><body><main>'
             f'<h1>Security report</h1><div class="meta">Target: {_e(target or "n/a")} · {ts}</div>'
+            f'{_exclusion_note(exclude_paths, excluded_count)}'
             f'<div class="panel" style="margin-top:16px"><p>{verdict}</p>'
             f'{bar_html}</div><div class="cards">{cards}</div>'
             f'{_fix_first(ordered)}{_by_tool(ordered)}{_tool_status(tool_status)}'

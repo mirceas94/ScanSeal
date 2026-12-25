@@ -58,6 +58,43 @@ export interface ScanForm {
   api_spec: string
   graphql_url: string
   auth: AuthState
+  project_id?: number | null // saved project preset; absent/null = ad-hoc scan
+  exclude_paths?: string[] // repo-relative globs sent with the scan (merged with settings on the server)
+}
+
+/** Saved project (scan preset) from GET /api/projects. Never carries credentials. */
+export interface Project {
+  id: number
+  name: string
+  target_url: string
+  source_path: string
+  repo_url: string
+  shallow: boolean
+  profile: string
+  api_spec: string
+  graphql_url: string
+  scope: string[]
+  tools: Record<string, boolean>
+  licenses: boolean
+  created: number
+  updated: number
+  scan_count?: number
+  last_scan_at?: number | null
+}
+
+/** Body for POST/PUT /api/projects: allowlisted form fields only, never auth or authorized. */
+export interface ProjectPayload {
+  name: string
+  target_url: string
+  source_path: string
+  repo_url: string
+  shallow: boolean
+  profile: string
+  api_spec: string
+  graphql_url: string
+  scope: string[]
+  tools: Record<string, boolean>
+  licenses: boolean
 }
 
 export interface RepoConfigData {
@@ -83,7 +120,48 @@ const emptyAuth = (): AuthState => ({
 
 export const emptyForm = (): ScanForm => ({
   target_url: "", source_path: "", repo_url: "", shallow: false, licenses: false, profile: "standard", scope: [], tools: {}, api_spec: "", graphql_url: "", auth: emptyAuth(),
+  project_id: null, exclude_paths: [],
 })
+
+/** Load a saved project into the form. Auth fields are left untouched (never stored in projects). */
+export function applyProject(f: ScanForm, p: Project): ScanForm {
+  const source = (p.source_path ?? "").trim()
+  const repo = (p.repo_url ?? "").trim()
+  return {
+    ...f,
+    target_url: p.target_url ?? "",
+    // Source folder and GitHub repository are mutually exclusive in the form: prefer the folder if both exist.
+    source_path: source,
+    repo_url: source ? "" : repo,
+    shallow: !!p.shallow,
+    licenses: !!p.licenses,
+    profile: p.profile || "standard",
+    scope: Array.isArray(p.scope) ? [...p.scope] : [],
+    tools: p.tools && typeof p.tools === "object" ? { ...p.tools } : {},
+    api_spec: p.api_spec ?? "",
+    graphql_url: p.graphql_url ?? "",
+    auth: f.auth,
+    project_id: p.id,
+    exclude_paths: f.exclude_paths ?? [],
+  }
+}
+
+/** Allowlisted payload for saving a project preset: never includes auth or authorized. */
+export function projectPayload(f: ScanForm, name: string): ProjectPayload {
+  return {
+    name: name.trim(),
+    target_url: f.target_url.trim(),
+    source_path: f.source_path.trim(),
+    repo_url: f.repo_url.trim(),
+    shallow: !!f.shallow,
+    profile: f.profile,
+    api_spec: f.api_spec.trim(),
+    graphql_url: f.graphql_url.trim(),
+    scope: [...f.scope],
+    tools: { ...f.tools },
+    licenses: !!f.licenses,
+  }
+}
 
 /** Default state of a tool in a profile: the server computes it from the real orchestrator rules. */
 export function defaultOn(t: ToolInfo, profile: string): boolean {
@@ -118,6 +196,7 @@ export function applyRepoConfig(f: ScanForm, cfg: RepoConfigData, tools: ToolInf
   let next: ScanForm = cfg.profile ? withProfile(f, cfg.profile, tools) : { ...f, tools: { ...f.tools } }
   if (typeof cfg.licenses === "boolean") next = { ...next, licenses: cfg.licenses }
   if (Array.isArray(cfg.scope)) next = { ...next, scope: [...cfg.scope] }
+  if (Array.isArray(cfg.exclude_paths)) next = { ...next, exclude_paths: [...cfg.exclude_paths] }
   if (cfg.tools) {
     for (const [name, on] of Object.entries(cfg.tools)) {
       const info = tools.find((t) => t.name === name)
@@ -202,6 +281,9 @@ export function buildRequest(f: ScanForm, authorized: boolean) {
   }
   if (Object.keys(f.tools).length) body.tools = f.tools
   if (f.scope.length) body.scope = f.scope
+  if (f.project_id !== null && f.project_id !== undefined) body.project_id = f.project_id
+  const excludePaths = (f.exclude_paths ?? []).map((p) => p.trim()).filter(Boolean)
+  if (excludePaths.length) body.exclude_paths = excludePaths
   if (authorized) body.authorized = true
   const a = f.auth
   if (hasWebTarget(f) && a.mode !== "none") {

@@ -11,20 +11,24 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   RefreshCw,
   RotateCcw,
   SlidersHorizontal,
   Sun,
+  Timer,
   Trash2,
+  X,
   type LucideIcon,
 } from "lucide-react"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { AISection } from "@/components/AISection"
 import { Tag } from "@/components/Tag"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { api } from "@/lib/api"
 import {
   buildDiagnostics,
@@ -76,6 +80,17 @@ interface PruneResult {
   remaining: number
   db_bytes: number
 }
+
+interface ScanSettings {
+  timeout_multiplier: number
+  tool_timeouts: Record<string, number>
+  exclude_paths: string[]
+}
+
+const SELECT =
+  "h-9 min-w-0 rounded-md border border-line-strong bg-surface px-2.5 text-label font-medium text-paper transition-colors hover:border-field focus:border-primary"
+const MULTIPLIERS = [0.5, 1.0, 1.5, 2.0, 3.0, 4.0] as const
+const PHASE_TIMEOUT_NAMES = ["dast", "sast", "network", "dependency"] as const
 
 const THEMES: { id: Theme; label: string; icon: LucideIcon }[] = [
   { id: "dark", label: "Dark", icon: Moon },
@@ -133,6 +148,20 @@ export default function Settings() {
     busy: false,
     note: "",
   })
+
+  const [multiplier, setMultiplier] = useState("1")
+  const [toolTimeouts, setToolTimeouts] = useState<Record<string, string>>({})
+  const [excludePaths, setExcludePaths] = useState<string[]>([])
+  const [excludeInput, setExcludeInput] = useState("")
+  const [excludeError, setExcludeError] = useState("")
+  const [addTimeoutTool, setAddTimeoutTool] = useState("")
+  const [addTimeoutSeconds, setAddTimeoutSeconds] = useState("")
+  const [timeoutAddError, setTimeoutAddError] = useState("")
+  const [scanSettingsLoaded, setScanSettingsLoaded] = useState(false)
+  const [scanSettingsLoading, setScanSettingsLoading] = useState(true)
+  const [scanSettingsSaving, setScanSettingsSaving] = useState(false)
+  const [scanSettingsError, setScanSettingsError] = useState("")
+  const [scanSettingsNote, setScanSettingsNote] = useState<{ ok: boolean; text: string } | null>(null)
 
   useEffect(() => onTheme(() => setTheme(getTheme())), [])
   useEffect(
@@ -272,6 +301,151 @@ export default function Settings() {
     }
   }
 
+  const applyScanSettings = useCallback((data: ScanSettings) => {
+    setMultiplier(String(data.timeout_multiplier ?? 1))
+    setToolTimeouts(Object.fromEntries(Object.entries(data.tool_timeouts ?? {}).map(([k, v]) => [k, String(v)])))
+    setExcludePaths(Array.isArray(data.exclude_paths) ? [...data.exclude_paths] : [])
+  }, [])
+
+  const loadScanSettings = useCallback(() => {
+    setScanSettingsLoading(true)
+    setScanSettingsError("")
+    api<ScanSettings>("/api/settings").then(
+      (data) => {
+        applyScanSettings(data)
+        setScanSettingsLoaded(true)
+        setScanSettingsLoading(false)
+      },
+      (e: unknown) => {
+        setScanSettingsError(e instanceof Error && e.message ? e.message : "Could not load scan settings.")
+        setScanSettingsLoading(false)
+      },
+    )
+  }, [applyScanSettings])
+
+  useEffect(() => {
+    loadScanSettings()
+  }, [loadScanSettings])
+
+  const timeoutToolNames = useMemo(() => {
+    const names = new Set<string>(tools?.map((t) => t.name) ?? [])
+    for (const phase of PHASE_TIMEOUT_NAMES) names.add(phase)
+    return [...names].sort((a, b) => a.localeCompare(b))
+  }, [tools])
+
+  function addTimeoutOverride() {
+    setTimeoutAddError("")
+    if (!addTimeoutTool) {
+      setTimeoutAddError("Choose a tool first.")
+      return
+    }
+    const raw = addTimeoutSeconds.trim()
+    const secs = Number(raw)
+    if (!raw || !Number.isInteger(secs) || secs < 90 || secs > 7200) {
+      setTimeoutAddError("Timeout must be a whole number of seconds between 90 and 7200.")
+      return
+    }
+    setToolTimeouts((prev) => ({ ...prev, [addTimeoutTool]: String(secs) }))
+    setAddTimeoutTool("")
+    setAddTimeoutSeconds("")
+  }
+
+  function removeTimeoutOverride(name: string) {
+    setToolTimeouts((prev) => {
+      const next = { ...prev }
+      delete next[name]
+      return next
+    })
+    setTimeoutAddError("")
+  }
+
+  function addExcludePattern() {
+    const raw = excludeInput.trim()
+    let pattern = raw.replace(/\\/g, "/")
+    while (pattern.startsWith("./")) pattern = pattern.slice(2)
+    if (!pattern) {
+      setExcludeError("Enter a path pattern.")
+      return
+    }
+    if (excludePaths.length >= 100) {
+      setExcludeError("At most 100 exclude patterns are allowed.")
+      return
+    }
+    if (pattern.startsWith("-")) {
+      setExcludeError("Patterns cannot start with '-'.")
+      return
+    }
+    if (pattern.startsWith("/") || /^[A-Za-z]:/.test(pattern) || pattern.split("/").includes("..")) {
+      setExcludeError("Use a relative path: no drive letter, no leading '/', no '..'.")
+      return
+    }
+    if (/[\x00-\x1f\x7f]/.test(pattern)) {
+      setExcludeError("Pattern contains control characters.")
+      return
+    }
+    if (excludePaths.includes(pattern)) {
+      setExcludeError("That pattern is already listed.")
+      return
+    }
+    setExcludePaths((prev) => [...prev, pattern])
+    setExcludeInput("")
+    setExcludeError("")
+  }
+
+  async function saveScanSettings() {
+    setScanSettingsNote(null)
+    const mult = Number(multiplier)
+    if (!multiplier.trim() || !Number.isFinite(mult) || mult < 0.5 || mult > 4.0) {
+      setScanSettingsNote({ ok: false, text: "Timeout multiplier must be a number between 0.5 and 4.0." })
+      return
+    }
+    const parsedTimeouts: Record<string, number> = {}
+    for (const [name, raw] of Object.entries(toolTimeouts)) {
+      const secs = Number(raw)
+      if (!raw.trim() || !Number.isInteger(secs) || secs < 90 || secs > 7200) {
+        setScanSettingsNote({ ok: false, text: `Timeout for ${name} must be a whole number of seconds between 90 and 7200.` })
+        return
+      }
+      parsedTimeouts[name] = secs
+    }
+    if (excludePaths.length > 100) {
+      setScanSettingsNote({ ok: false, text: "At most 100 exclude patterns are allowed." })
+      return
+    }
+    setScanSettingsSaving(true)
+    try {
+      const saved = await api<ScanSettings>("/api/settings", {
+        method: "PUT",
+        body: JSON.stringify({ timeout_multiplier: mult, tool_timeouts: parsedTimeouts, exclude_paths: excludePaths }),
+      })
+      applyScanSettings(saved)
+      setScanSettingsNote({ ok: true, text: "Scan settings saved." })
+    } catch (e: unknown) {
+      setScanSettingsNote({ ok: false, text: e instanceof Error && e.message ? e.message : "Could not save scan settings." })
+    } finally {
+      setScanSettingsSaving(false)
+    }
+  }
+
+  async function resetScanSettings() {
+    setScanSettingsSaving(true)
+    setScanSettingsNote(null)
+    try {
+      const data = await api<ScanSettings>("/api/settings/reset", { method: "POST" })
+      applyScanSettings(data)
+      setExcludeInput("")
+      setExcludeError("")
+      setAddTimeoutTool("")
+      setAddTimeoutSeconds("")
+      setTimeoutAddError("")
+      setScanSettingsNote({ ok: true, text: "Scan settings reset to defaults." })
+    } catch (e: unknown) {
+      setScanSettingsNote({ ok: false, text: e instanceof Error && e.message ? e.message : "Could not reset scan settings." })
+    } finally {
+      setScanSettingsSaving(false)
+    }
+  }
+
   return (
     <Page title="Settings" lead="Appearance, scan defaults, local storage, version info, and optional AI assistance.">
       <div className="grid items-start gap-6 xl:grid-cols-2">
@@ -395,6 +569,268 @@ export default function Settings() {
                 </span>
               </span>
             </label>
+          </section>
+
+          <section aria-labelledby="scan-limits" className="sheet grid gap-4 p-5">
+            <div>
+              <h2 id="scan-limits" className="flex items-center gap-2 text-title font-bold text-paper">
+                <Timer className="size-4 text-primary-ink" aria-hidden="true" />
+                Scan timeouts &amp; exclusions
+              </h2>
+              <p className="mt-0.5 text-label text-mute">Applies to every scan on this machine. Per-tool overrides win over the multiplier.</p>
+            </div>
+
+            {!scanSettingsLoaded ? (
+              scanSettingsError && !scanSettingsLoading ? (
+                <div
+                  role="alert"
+                  className="well flex flex-wrap items-center justify-between gap-2 px-3.5 py-3 text-label text-danger-ink"
+                >
+                  <span>Could not load scan settings: {scanSettingsError}</span>
+                  <Button type="button" variant="secondary" size="sm" onClick={loadScanSettings} disabled={scanSettingsLoading}>
+                    Try again
+                  </Button>
+                </div>
+              ) : (
+                <p role="status" className="text-label text-mute">
+                  Loading scan settings…
+                </p>
+              )
+            ) : (
+              <>
+                <div className="grid gap-2">
+                  <span id="timeout-multiplier-label" className="text-label font-semibold text-paper">
+                    Timeout multiplier
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div
+                      role="group"
+                      aria-labelledby="timeout-multiplier-label"
+                      className="inline-flex flex-wrap rounded-md border border-line-strong bg-well p-0.5"
+                    >
+                      {MULTIPLIERS.map((m) => {
+                        const on = Number(multiplier) === m
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => setMultiplier(String(m))}
+                            className={cn(
+                              "cursor-pointer rounded px-2.5 py-1 text-label font-semibold tabular-nums transition-colors",
+                              on ? "bg-select text-primary-ink" : "text-mute hover:text-paper",
+                            )}
+                          >
+                            {m.toFixed(1)}×
+                          </button>
+                        )
+                      })}
+                    </div>
+                    <label className="inline-flex items-center gap-1.5 text-label text-mute">
+                      Custom
+                      <Input
+                        type="number"
+                        min={0.5}
+                        max={4}
+                        step={0.1}
+                        value={multiplier}
+                        onChange={(e) => setMultiplier(e.target.value)}
+                        className="h-8 w-24 tabular-nums"
+                        aria-label="Timeout multiplier value"
+                      />
+                      ×
+                    </label>
+                  </div>
+                  <p className="text-label text-mute">
+                    Multiplies default scanner timeouts (0.5 to 4.0). Per-tool overrides replace the multiplier; every tool gets at least 90 s.
+                  </p>
+                </div>
+
+                <div className="grid gap-2 border-t border-line pt-4">
+                  <span className="text-label font-semibold text-paper">Per-tool timeout overrides</span>
+                  <p className="text-label text-mute">
+                    Pin a specific tool or phase to an exact timeout in seconds (90–7200). Overrides win over the multiplier.
+                  </p>
+                  {Object.keys(toolTimeouts).length > 0 ? (
+                    <ul className="well divide-y divide-line/70 px-3.5">
+                      {Object.entries(toolTimeouts)
+                        .sort(([a], [b]) => a.localeCompare(b))
+                        .map(([name, secs]) => (
+                          <li key={name} className="flex flex-wrap items-center gap-2 py-2.5">
+                            <span className="min-w-0 flex-1 truncate font-semibold text-paper">{name}</span>
+                            <Input
+                              type="number"
+                              min={90}
+                              max={7200}
+                              step={1}
+                              value={secs}
+                              onChange={(e) => setToolTimeouts((prev) => ({ ...prev, [name]: e.target.value }))}
+                              className="h-8 w-24 font-mono tabular-nums"
+                              aria-label={`Timeout in seconds for ${name}`}
+                            />
+                            <span className="text-label text-mute">s</span>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="size-8"
+                              aria-label={`Remove timeout override for ${name}`}
+                              onClick={() => removeTimeoutOverride(name)}
+                            >
+                              <Trash2 aria-hidden="true" />
+                            </Button>
+                          </li>
+                        ))}
+                    </ul>
+                  ) : (
+                    <p className="well px-3.5 py-2.5 text-label text-mute">
+                      No per-tool overrides. All tools follow the multiplier.
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      id="timeout-tool"
+                      aria-label="Tool for timeout override"
+                      className={SELECT}
+                      value={addTimeoutTool}
+                      onChange={(e) => {
+                        setAddTimeoutTool(e.target.value)
+                        setTimeoutAddError("")
+                      }}
+                    >
+                      <option value="">Choose tool…</option>
+                      {timeoutToolNames
+                        .filter((name) => !(name in toolTimeouts))
+                        .map((name) => (
+                          <option key={name} value={name}>
+                            {name}
+                          </option>
+                        ))}
+                    </select>
+                    <Input
+                      type="number"
+                      min={90}
+                      max={7200}
+                      step={1}
+                      value={addTimeoutSeconds}
+                      onChange={(e) => {
+                        setAddTimeoutSeconds(e.target.value)
+                        setTimeoutAddError("")
+                      }}
+                      placeholder="Seconds (90–7200)"
+                      className="w-40 tabular-nums"
+                      aria-label="Timeout seconds for new override"
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={addTimeoutOverride}
+                      disabled={!addTimeoutTool || !addTimeoutSeconds.trim()}
+                    >
+                      <Plus aria-hidden="true" />
+                      Add override
+                    </Button>
+                  </div>
+                  {timeoutAddError && (
+                    <p role="alert" className="text-label font-medium text-danger-ink">
+                      {timeoutAddError}
+                    </p>
+                  )}
+                </div>
+
+                <div className="grid gap-2 border-t border-line pt-4">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-label font-semibold text-paper">Path exclusions</span>
+                    <span className="font-mono text-[11px] text-mute tabular-nums">{excludePaths.length}/100</span>
+                  </div>
+                  <p className="text-label text-mute">
+                    POSIX-relative globs such as{" "}
+                    <code className="rounded bg-well px-1 py-0.5 text-paper">tests/fixtures/**</code> or{" "}
+                    <code className="rounded bg-well px-1 py-0.5 text-paper">vendor/**</code>. These merge with any repo-local{" "}
+                    <code className="rounded bg-well px-1 py-0.5 text-paper">.scanseal.toml</code> exclusions and are recorded on each scan for audit.
+                  </p>
+                  {excludePaths.length > 0 && (
+                    <ul className="flex flex-wrap gap-1.5" aria-label="Excluded path patterns">
+                      {excludePaths.map((pattern) => (
+                        <li
+                          key={pattern}
+                          className="inline-flex max-w-full items-center gap-1 rounded border border-line-strong bg-surface px-2 py-0.5 font-mono text-[11.5px] text-paper"
+                        >
+                          <span className="min-w-0 truncate" title={pattern}>
+                            {pattern}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${pattern} from path exclusions`}
+                            onClick={() => setExcludePaths((prev) => prev.filter((p) => p !== pattern))}
+                            className="cursor-pointer rounded text-mute hover:text-paper"
+                          >
+                            <X className="size-3" aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Input
+                      value={excludeInput}
+                      onChange={(e) => {
+                        setExcludeInput(e.target.value)
+                        setExcludeError("")
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault()
+                          addExcludePattern()
+                        }
+                      }}
+                      placeholder="tests/fixtures/**"
+                      aria-label="Add path exclusion pattern"
+                      aria-invalid={!!excludeError}
+                      className="min-w-[14rem] flex-1 font-mono"
+                      spellCheck={false}
+                      autoComplete="off"
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={addExcludePattern}
+                      disabled={!excludeInput.trim() || excludePaths.length >= 100}
+                    >
+                      <Plus aria-hidden="true" />
+                      Add
+                    </Button>
+                  </div>
+                  {excludeError && (
+                    <p role="alert" className="text-label font-medium text-danger-ink">
+                      {excludeError}
+                    </p>
+                  )}
+                </div>
+
+                <div className="grid gap-2 border-t border-line pt-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button type="button" size="sm" onClick={() => void saveScanSettings()} disabled={scanSettingsSaving}>
+                      {scanSettingsSaving ? "Saving…" : "Save settings"}
+                    </Button>
+                    <Button type="button" variant="secondary" size="sm" onClick={() => void resetScanSettings()} disabled={scanSettingsSaving}>
+                      <RotateCcw aria-hidden="true" />
+                      Reset to defaults
+                    </Button>
+                  </div>
+                  {scanSettingsNote && (
+                    <p
+                      role={scanSettingsNote.ok ? "status" : "alert"}
+                      className={cn("text-label font-medium", scanSettingsNote.ok ? "text-safe-ink" : "text-danger-ink")}
+                    >
+                      {scanSettingsNote.text}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
           </section>
 
           <section aria-labelledby="storage" className="sheet grid gap-4 p-5">

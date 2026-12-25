@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, ChevronRight, FileCode2, FolderOpen, GitBranch, Globe, Play, Shield, ShieldAlert, X } from "lucide-react"
+import { AlertTriangle, Bookmark, Check, ChevronRight, Copy, Download, FileCode2, FolderOpen, GitBranch, Globe, Play, Save, Shield, ShieldAlert, Trash2, X } from "lucide-react"
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ConsentDialog } from "@/components/ConsentDialog"
@@ -8,9 +8,11 @@ import { TargetInput } from "@/components/TargetInput"
 import { ToolToggles, toolSummary } from "@/components/ToolToggles"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { api, ApiError } from "@/lib/api"
+import { api, ApiError, saveBlob } from "@/lib/api"
+import { buildCliCommand, buildTomlConfig } from "@/lib/cliCommand"
 import { useConnection } from "@/lib/connection"
 import { staleWarning } from "@/lib/databases"
 import { getDatabases } from "@/lib/databasesApi"
@@ -29,8 +31,8 @@ import {
   type TargetKind,
 } from "@/lib/recentTargets"
 import {
-  activeToolsOn, applyRepoConfig, buildRequest, consentFor, emptyForm, hasUserinfo, hasWebTarget, repoError, targetError, timeEstimate, withProfile, withTool,
-  type AuthMode, type AuthState, type RepoConfigPreview, type ScanForm,
+  activeToolsOn, applyProject, applyRepoConfig, buildRequest, consentFor, emptyForm, hasUserinfo, hasWebTarget, projectPayload, repoError, targetError, timeEstimate, withProfile, withTool,
+  type AuthMode, type AuthState, type Project, type RepoConfigPreview, type ScanForm,
 } from "@/lib/scan"
 import { useProfiles, useTools } from "@/lib/tools"
 import { cn } from "@/lib/utils"
@@ -125,6 +127,48 @@ export default function NewScan() {
   const [repoCfg, setRepoCfg] = useState<RepoConfigPreview | null>(null)
   const [repoCfgApplied, setRepoCfgApplied] = useState(false)
 
+  const [projects, setProjects] = useState<Project[] | null>(null)
+  const [projectsError, setProjectsError] = useState("")
+  const [projectsRev, setProjectsRev] = useState(0)
+  const [presetNote, setPresetNote] = useState<{ ok: boolean; text: string } | null>(null)
+  const [savePresetOpen, setSavePresetOpen] = useState(false)
+  const [presetName, setPresetName] = useState("")
+  const [presetBusy, setPresetBusy] = useState(false)
+  const [presetError, setPresetError] = useState("")
+  const [deletePresetOpen, setDeletePresetOpen] = useState(false)
+  const [cliCopied, setCliCopied] = useState<"" | "yes" | "no">("")
+  const [tomlNote, setTomlNote] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const selectedProject = useMemo(
+    () => (form.project_id !== null && form.project_id !== undefined ? projects?.find((p) => p.id === form.project_id) ?? null : null),
+    [projects, form.project_id],
+  )
+
+  useEffect(() => {
+    let dead = false
+    api<Project[]>("/api/projects").then(
+      (rows) => {
+        if (dead) return
+        setProjects(Array.isArray(rows) ? rows : [])
+        setProjectsError("")
+      },
+      (e: Error) => {
+        if (dead) return
+        setProjects([])
+        setProjectsError(e.message || "The local API did not answer.")
+      },
+    )
+    return () => {
+      dead = true
+    }
+  }, [projectsRev])
+
+  useEffect(() => {
+    if (projects && form.project_id !== null && form.project_id !== undefined && !projects.some((p) => p.id === form.project_id)) {
+      setForm((f) => ({ ...f, project_id: null }))
+    }
+  }, [projects, form.project_id])
+
   useEffect(() => {
     setRepoCfgApplied(false)
     const dir = codeMode === "folder" ? form.source_path.trim() : ""
@@ -186,7 +230,7 @@ export default function NewScan() {
   }, [profiles, form.profile])
 
   const set = (patch: Partial<ScanForm>) => {
-    if ("licenses" in patch || "scope" in patch || "profile" in patch || "tools" in patch) {
+    if ("licenses" in patch || "scope" in patch || "profile" in patch || "tools" in patch || "exclude_paths" in patch) {
       setRepoCfgApplied(false)
     }
     setForm((f) => ({ ...f, ...patch }))
@@ -224,6 +268,126 @@ export default function NewScan() {
   const web = hasWebTarget(form)
   const profile = profiles?.find((p) => p.id === form.profile)
   const canStart = !loading && !empty && !urlError && !repoMsg && !running && !busy
+
+  function apiErrorText(e: unknown): string {
+    const err = e as ApiError
+    if (err?.errors?.length) return err.errors.map((x) => `${x.field}: ${x.message}`).join("; ")
+    return e instanceof Error && e.message ? e.message : "The local API did not answer."
+  }
+
+  function reloadProjects() {
+    setProjects(null)
+    setProjectsError("")
+    setProjectsRev((x) => x + 1)
+  }
+
+  function loadProject(p: Project) {
+    const next = applyProject(form, p)
+    savedFolder.current = next.source_path
+    savedRepo.current = next.repo_url
+    setCodeMode(next.repo_url.trim() && !next.source_path.trim() ? "repo" : "folder")
+    setRepoCfgApplied(false)
+    setProblem(null)
+    setPresetNote(null)
+    setForm(next)
+  }
+
+  function openSavePreset() {
+    setPresetName("")
+    setPresetError("")
+    setPresetNote(null)
+    setSavePresetOpen(true)
+  }
+
+  async function createPreset(e: FormEvent) {
+    e.preventDefault()
+    const name = presetName.trim()
+    if (!name || presetBusy) return
+    setPresetBusy(true)
+    setPresetError("")
+    setPresetNote(null)
+    try {
+      const saved = await api<Project>("/api/projects", { method: "POST", body: JSON.stringify(projectPayload(form, name)) })
+      setForm((f) => ({ ...f, project_id: saved.id }))
+      setSavePresetOpen(false)
+      setPresetName("")
+      setPresetNote({ ok: true, text: `Saved preset “${saved.name}”.` })
+      setProjects((prev) => (prev ? [saved, ...prev.filter((p) => p.id !== saved.id)] : [saved]))
+      setProjectsRev((x) => x + 1)
+    } catch (err) {
+      setPresetError(apiErrorText(err))
+    } finally {
+      setPresetBusy(false)
+    }
+  }
+
+  async function updatePreset() {
+    if (!selectedProject || presetBusy) return
+    setPresetBusy(true)
+    setPresetNote(null)
+    try {
+      const saved = await api<Project>(`/api/projects/${selectedProject.id}`, {
+        method: "PUT",
+        body: JSON.stringify(projectPayload(form, selectedProject.name)),
+      })
+      setForm((f) => ({ ...f, project_id: saved.id }))
+      setPresetNote({ ok: true, text: `Updated preset “${saved.name}”.` })
+      setProjects((prev) => (prev ? prev.map((p) => (p.id === saved.id ? saved : p)) : prev))
+      setProjectsRev((x) => x + 1)
+    } catch (err) {
+      setPresetNote({ ok: false, text: `Not updated: ${apiErrorText(err)}` })
+    } finally {
+      setPresetBusy(false)
+    }
+  }
+
+  async function deletePreset() {
+    if (!selectedProject || presetBusy) return
+    const { id, name } = selectedProject
+    setPresetBusy(true)
+    setPresetNote(null)
+    try {
+      await api(`/api/projects/${id}`, { method: "DELETE" })
+      setForm((f) => ({ ...f, project_id: null }))
+      setDeletePresetOpen(false)
+      setPresetNote({ ok: true, text: `Deleted preset “${name}”. Scans stay in history.` })
+      setProjects((prev) => (prev ? prev.filter((p) => p.id !== id) : prev))
+      setProjectsRev((x) => x + 1)
+    } catch (err) {
+      setDeletePresetOpen(false)
+      setPresetNote({ ok: false, text: `Not deleted: ${apiErrorText(err)}` })
+    } finally {
+      setPresetBusy(false)
+    }
+  }
+
+  function copyCli() {
+    if (empty) return
+    navigator.clipboard.writeText(buildCliCommand(form, toolList)).then(
+      () => {
+        setCliCopied("yes")
+        window.setTimeout(() => setCliCopied(""), 2000)
+      },
+      () => {
+        setCliCopied("no")
+        window.setTimeout(() => setCliCopied(""), 3000)
+      },
+    )
+  }
+
+  async function saveToml() {
+    setTomlNote(null)
+    try {
+      const toml = buildTomlConfig(form, toolList, { excludePaths: form.exclude_paths })
+      const saved = await saveBlob(new Blob([toml], { type: "text/plain;charset=utf-8" }), ".scanseal.toml")
+      if (saved) {
+        setTomlNote({ ok: true, text: "Saved .scanseal.toml" })
+        window.setTimeout(() => setTomlNote(null), 3000)
+      }
+    } catch (err) {
+      setTomlNote({ ok: false, text: err instanceof Error && err.message ? err.message : "Could not save .scanseal.toml." })
+    }
+  }
 
   async function start(authorized: boolean) {
     setBusy(true)
@@ -267,6 +431,84 @@ export default function NewScan() {
         </h1>
         <p className="mt-1 max-w-[68ch] text-mute">Configure your target, depth profile, and scanners. Nothing runs until you confirm.</p>
       </header>
+
+      <section aria-label="Saved projects" className="sheet mt-5 flex flex-wrap items-center gap-2.5 px-4 py-3">
+        <Bookmark className="size-4 shrink-0 text-primary-ink" aria-hidden="true" />
+        <label htmlFor="saved-project" className="text-label font-semibold text-paper">
+          Saved project
+        </label>
+        <select
+          id="saved-project"
+          value={selectedProject ? String(selectedProject.id) : ""}
+          onChange={(e) => {
+            const value = e.target.value
+            setPresetNote(null)
+            if (!value) {
+              setForm((f) => ({ ...f, project_id: null }))
+              return
+            }
+            const picked = projects?.find((x) => x.id === Number(value))
+            if (picked) loadProject(picked)
+          }}
+          aria-describedby="saved-project-hint"
+          className="h-9 min-w-[12rem] max-w-full rounded-md border border-line-strong bg-surface px-2.5 text-label font-medium text-paper transition-colors hover:border-field focus:border-primary"
+        >
+          <option value="">Ad-hoc scan (not saved)</option>
+          {(projects ?? []).map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+        {selectedProject ? (
+          <>
+            <Button type="button" variant="secondary" size="sm" onClick={() => void updatePreset()} disabled={presetBusy}>
+              <Save aria-hidden="true" />
+              {presetBusy ? "Saving…" : "Update preset"}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setPresetNote(null)
+                setDeletePresetOpen(true)
+              }}
+              disabled={presetBusy}
+            >
+              <Trash2 aria-hidden="true" />
+              Delete preset
+            </Button>
+          </>
+        ) : (
+          <Button type="button" variant="secondary" size="sm" onClick={openSavePreset} disabled={presetBusy}>
+            <Save aria-hidden="true" />
+            Save preset
+          </Button>
+        )}
+        <span id="saved-project-hint" className="min-w-0 text-label text-mute">
+          {projects === null
+            ? "Loading saved projects…"
+            : projectsError
+              ? `Saved projects unavailable (${projectsError}).`
+              : selectedProject
+                ? `${selectedProject.scan_count ?? 0} ${(selectedProject.scan_count ?? 0) === 1 ? "scan" : "scans"} linked. Credentials are never saved.`
+                : "Presets store target, profile, tools, and scope — never credentials."}
+        </span>
+        {projectsError && projects !== null && (
+          <button type="button" onClick={reloadProjects} className="cursor-pointer text-label font-semibold text-primary-ink underline">
+            Try again
+          </button>
+        )}
+        {presetNote && (
+          <p
+            role={presetNote.ok ? "status" : "alert"}
+            className={cn("basis-full text-label font-medium", presetNote.ok ? "text-safe-ink" : "text-danger-ink")}
+          >
+            {presetNote.text}
+          </p>
+        )}
+      </section>
 
       <div className="mt-6 grid items-start gap-6 pb-6 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] xl:items-stretch">
         {/* Left column: Target, Profile, and Web Auth */}
@@ -319,6 +561,36 @@ export default function NewScan() {
                     className="ml-auto cursor-pointer text-[11.5px] font-semibold text-primary-ink hover:underline"
                   >
                     Clear scope
+                  </button>
+                </div>
+              )}
+
+              {form.exclude_paths && form.exclude_paths.length > 0 && (
+                <div className="well flex flex-wrap items-center gap-2 px-3 py-2 text-label">
+                  <span className="font-semibold text-mute">Excluded paths:</span>
+                  {form.exclude_paths.map((pattern) => (
+                    <span
+                      key={pattern}
+                      title={pattern}
+                      className="inline-flex items-center gap-1 rounded border border-line-strong bg-surface px-2 py-0.5 font-mono text-[11.5px] text-paper"
+                    >
+                      {pattern}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${pattern} from excluded paths`}
+                        onClick={() => set({ exclude_paths: (form.exclude_paths ?? []).filter((p) => p !== pattern) })}
+                        className="cursor-pointer rounded text-mute hover:text-paper"
+                      >
+                        <X className="size-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => set({ exclude_paths: [] })}
+                    className="ml-auto cursor-pointer text-[11.5px] font-semibold text-primary-ink hover:underline"
+                  >
+                    Clear excluded paths
                   </button>
                 </div>
               )}
@@ -394,14 +666,19 @@ export default function NewScan() {
                         <div className="min-w-0 flex-1 break-words text-paper">
                           <span className="font-semibold">Found </span>
                           <code className="font-mono text-[12px]">.scanseal.toml</code>
-                          <span className="text-mute">
+                          <span
+                            className="text-mute"
+                            title={repoCfg.config.exclude_paths?.length ? repoCfg.config.exclude_paths.join("\n") : undefined}
+                          >
                             {" — "}
                             {[
                               repoCfg.config.profile ? `${repoCfg.config.profile} profile` : "",
                               repoCfg.config.tools ? `${Object.keys(repoCfg.config.tools).length} tool toggle(s)` : "",
                               repoCfg.config.licenses !== undefined ? `licenses ${repoCfg.config.licenses ? "on" : "off"}` : "",
                               repoCfg.config.scope?.length ? `scope: ${repoCfg.config.scope.join(", ")}` : "",
-                              repoCfg.config.exclude_paths?.length ? "exclude_paths (reserved for v0.5.0)" : "",
+                              repoCfg.config.exclude_paths?.length
+                                ? `${repoCfg.config.exclude_paths.length} excluded path ${repoCfg.config.exclude_paths.length === 1 ? "pattern" : "patterns"}`
+                                : "",
                             ]
                               .filter(Boolean)
                               .join(" · ") || "repo scan settings"}
@@ -709,12 +986,109 @@ export default function NewScan() {
               />
             )}
           </p>
-          <Button type="submit" disabled={!canStart}>
-            <Play className="size-3.5" aria-hidden="true" />
-            {consent.needed ? "Review and start" : "Start scan"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={copyCli}
+              disabled={empty}
+              title={empty ? "Enter a target first" : buildCliCommand(form, toolList)}
+            >
+              {cliCopied === "yes" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+              {cliCopied === "yes" ? "Copied CLI" : "Copy CLI command"}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => void saveToml()}
+              title="Save the current settings as a repo-local .scanseal.toml"
+            >
+              <Download aria-hidden="true" />
+              Save as .scanseal.toml
+            </Button>
+            <Button type="submit" disabled={!canStart}>
+              <Play className="size-3.5" aria-hidden="true" />
+              {consent.needed ? "Review and start" : "Start scan"}
+            </Button>
+          </div>
         </div>
+        {cliCopied === "no" && (
+          <p role="status" className="mt-2 text-label font-medium text-danger-ink">
+            Copy failed — clipboard access is not available.
+          </p>
+        )}
+        {tomlNote && (
+          <p
+            role={tomlNote.ok ? "status" : "alert"}
+            className={cn("mt-2 text-label font-medium", tomlNote.ok ? "text-safe-ink" : "text-danger-ink")}
+          >
+            {tomlNote.ok ? tomlNote.text : `Not saved: ${tomlNote.text}`}
+          </p>
+        )}
       </div>
+
+      <Dialog open={savePresetOpen} onOpenChange={(open) => !presetBusy && setSavePresetOpen(open)}>
+        <DialogContent className="p-5">
+          <DialogTitle>Save scan preset</DialogTitle>
+          <DialogDescription className="mt-2 text-label">
+            Save the current target, profile, tools, and scope for reuse. Credentials and authorization are never stored.
+          </DialogDescription>
+          <form onSubmit={createPreset} className="mt-4 grid gap-3">
+            <div className="grid gap-1">
+              <label htmlFor="preset-name" className="text-label font-semibold text-paper">
+                Preset name
+              </label>
+              <Input
+                id="preset-name"
+                value={presetName}
+                onChange={(e) => {
+                  setPresetName(e.target.value)
+                  setPresetError("")
+                }}
+                maxLength={80}
+                placeholder="e.g. Shop API — staging"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </div>
+            {presetError && (
+              <p role="alert" className="text-label font-medium text-danger-ink">
+                {presetError}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="secondary" size="sm" disabled={presetBusy} onClick={() => setSavePresetOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={presetBusy || !presetName.trim()}>
+                {presetBusy ? "Saving…" : "Save preset"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {selectedProject && (
+        <Dialog open={deletePresetOpen} onOpenChange={(open) => !presetBusy && setDeletePresetOpen(open)}>
+          <DialogContent className="p-5">
+            <DialogTitle>Delete preset “{selectedProject.name}”?</DialogTitle>
+            <DialogDescription className="mt-2 text-label">
+              Saved scans stay in your history; they just no longer link to this preset. This cannot be undone.
+            </DialogDescription>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button type="button" variant="secondary" size="sm" disabled={presetBusy} onClick={() => setDeletePresetOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="button" variant="danger" size="sm" disabled={presetBusy} onClick={() => void deletePreset()}>
+                <Trash2 aria-hidden="true" />
+                {presetBusy ? "Deleting…" : "Delete preset"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
 
       <ConsentDialog open={consentOpen} onOpenChange={setConsentOpen} consent={consent} activeTools={activeToolsOn(form, toolList)} busy={busy} onConfirm={start} />
     </form>
