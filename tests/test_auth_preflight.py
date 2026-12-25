@@ -10,7 +10,6 @@ from pathlib import Path
 from unittest import mock
 
 import requests
-import yaml
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from scanners.dast_scanner import DASTScanner
@@ -33,6 +32,32 @@ SECRET = "super-secret-token-value"
 HEADER = f"Authorization: Bearer {SECRET}"
 COOKIE = 'Cookie: sid=abc%20def; csrf=123==; role="admin"'
 COOKIE_VALUE = 'sid=abc%20def; csrf=123==; role="admin"'
+
+
+def _parse_simple_yaml(text: str) -> dict:
+    """Zero-dependency parser for the flat key/list YAML auth configs written by nuclei/httpx."""
+    out: dict = {}
+    current_key = None
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if raw.startswith(("  - ", "- ")) and current_key is not None:
+            item = line[2:].strip()
+            out[current_key].append(json.loads(item) if item.startswith('"') else item)
+        elif ":" in line:
+            k, v = line.split(":", 1)
+            k, v = k.strip(), v.strip()
+            if not v:
+                out[k] = []
+                current_key = k
+            elif v in ("true", "false"):
+                out[k] = v == "true"
+                current_key = None
+            else:
+                out[k] = json.loads(v) if v.startswith('"') else v
+                current_key = None
+    return out
 
 
 class FakeResponse:
@@ -215,14 +240,14 @@ def test_multi_cookie_header_serialization_all_adapters():
         with mock.patch.object(nuclei_mod, "has_templates", return_value=True):
             nuc_cmd = NucleiAdapter(cfg).build_cmd("nuclei", URL, wd)
         assert COOKIE_VALUE not in " ".join(nuc_cmd)
-        nuc_data = yaml.safe_load(Path(nuc_cmd[nuc_cmd.index("-config") + 1]).read_text(encoding="utf-8"))
+        nuc_data = _parse_simple_yaml(Path(nuc_cmd[nuc_cmd.index("-config") + 1]).read_text(encoding="utf-8"))
         assert nuc_data["header"] == [COOKIE]
         assert nuc_data["follow-host-redirects"] is True
 
         # httpx: YAML round-trip
         hx_cmd = HttpxAdapter(cfg).build_cmd("httpx", URL, wd)
         assert COOKIE_VALUE not in " ".join(hx_cmd)
-        hx_data = yaml.safe_load(Path(hx_cmd[hx_cmd.index("-config") + 1]).read_text(encoding="utf-8"))
+        hx_data = _parse_simple_yaml(Path(hx_cmd[hx_cmd.index("-config") + 1]).read_text(encoding="utf-8"))
         assert hx_data["header"] == [COOKIE]
 
         # sqlmap: INI round-trip (with '%' doubled for configparser interpolation)
@@ -261,11 +286,11 @@ def test_multi_cookie_non_ascii_round_trips_in_toml_and_yaml():
 
         with mock.patch.object(nuclei_mod, "has_templates", return_value=True):
             nuc_cmd = NucleiAdapter(cfg).build_cmd("nuclei", URL, wd)
-        nuc_data = yaml.safe_load(Path(nuc_cmd[nuc_cmd.index("-config") + 1]).read_text(encoding="utf-8"))
+        nuc_data = _parse_simple_yaml(Path(nuc_cmd[nuc_cmd.index("-config") + 1]).read_text(encoding="utf-8"))
         assert nuc_data["header"] == [header]
 
         hx_cmd = HttpxAdapter(cfg).build_cmd("httpx", URL, wd)
-        hx_data = yaml.safe_load(Path(hx_cmd[hx_cmd.index("-config") + 1]).read_text(encoding="utf-8"))
+        hx_data = _parse_simple_yaml(Path(hx_cmd[hx_cmd.index("-config") + 1]).read_text(encoding="utf-8"))
         assert hx_data["header"] == [header]
         assert fx_cmd and ff_cmd and nuc_cmd  # configs generated
 
