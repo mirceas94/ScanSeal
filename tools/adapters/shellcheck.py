@@ -7,6 +7,7 @@ import logging
 import os
 
 from scanners.data_types import Severity
+from scanners.exclude import is_excluded
 from tools.adapters import register, ToolAdapter
 
 _SKIP = {".git", ".venv", "venv", "node_modules", "__pycache__", "site-packages", "build", "dist", ".tox"}
@@ -30,9 +31,12 @@ class ShellCheckAdapter(ToolAdapter):
     ok_codes = (0, 1)        # exit 1 = warnings/errors found
     timeout = 300
     env = {"PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+    _files = ()
 
     def applies(self, target):
-        self._files = find_shell_scripts(target)
+        exclude_paths = getattr(self.config, "exclude_paths", ()) or ()
+        self._files = [f for f in find_shell_scripts(target)
+                       if not is_excluded(f, exclude_paths, target)]
         return bool(self._files)
 
     def build_cmd(self, exe, target, workdir):

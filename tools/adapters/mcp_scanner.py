@@ -10,6 +10,7 @@ import os
 import re
 
 from scanners.data_types import Severity
+from scanners.exclude import is_excluded
 from tools.adapters import register, MultiJobAdapter, severity_from
 
 _SKIP = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".tox"}
@@ -129,7 +130,9 @@ class McpScannerAdapter(MultiJobAdapter):
     item = "MCP file"
 
     def jobs(self, target):
-        return find_mcp_files(target)
+        exclude_paths = getattr(self.config, "exclude_paths", ()) or ()
+        return [(kind, path) for kind, path in find_mcp_files(target)
+                if not is_excluded(path, exclude_paths, target)]
 
     def build_cmd(self, exe, target, workdir):
         kind, src_path = self._job

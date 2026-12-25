@@ -21,22 +21,24 @@ import tempfile
 from contextlib import asynccontextmanager
 from dataclasses import fields
 from pathlib import Path
-from typing import Annotated, Dict, List, Literal, Optional
+from typing import Annotated, Dict, List, Literal, Optional, Union
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StrictFloat, StrictInt, StrictStr, StringConstraints
 
 from backend import APP_LICENSE, APP_REPO, APP_VERSION, ai, databases, enrich, latest
 from backend.databases import RefreshError
 from backend.installer import Installer, InstallError
 from backend.jobs import FINAL_STATES, JobManager, ScanBusy, scrub
+from backend.settings_store import SettingsError, SettingsStore
 from backend.uninstall import Remover, RemoveError
 from scanners.auth_gate import AuthorizationError, check_scan_allowed
 from scanners.config_file import ConfigFileError, discover_config
 from scanners.data_types import Finding, Severity
+from scanners.exclude import merge_exclude_paths, validate_exclude_paths
 from scanners import sarif_import
 from scanners.history import ScanHistory
 from scanners.normalize import FindingNormalizer
@@ -108,6 +110,50 @@ class ConfigPreviewIn(BaseModel):
     source_path: Annotated[str, StringConstraints(max_length=1000)] = ""
 
 
+class ProjectIn(BaseModel):
+    """Saved scan preset. Never accepts auth/authorized: extra="forbid" rejects them with 422."""
+    model_config = ConfigDict(extra="forbid")
+    name: Optional[Annotated[str, StringConstraints(max_length=200)]] = None
+    target_url: Annotated[str, StringConstraints(max_length=2000)] = ""
+    source_path: Annotated[str, StringConstraints(max_length=1000)] = ""
+    repo_url: Annotated[str, StringConstraints(max_length=300)] = ""
+    shallow: bool = False
+    profile: str = "standard"
+    api_spec: Annotated[str, StringConstraints(max_length=2000)] = ""
+    graphql_url: Annotated[str, StringConstraints(max_length=2000)] = ""
+    scope: List[Annotated[str, StringConstraints(max_length=200)]] = Field(default_factory=list)
+    tools: Dict[str, bool] = Field(default_factory=dict)
+    licenses: bool = False
+
+
+class SettingsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    timeout_multiplier: Union[StrictInt, StrictFloat] = 1.0
+    tool_timeouts: Dict[str, StrictInt] = Field(default_factory=dict)
+    exclude_paths: List[StrictStr] = Field(default_factory=list)
+
+
+class BulkSuppressIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    finding_ids: List[Annotated[str, StringConstraints(max_length=100)]] = Field(min_length=1, max_length=500)
+    status: Literal["false_positive", "accepted"]
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    expires_days: Optional[int] = Field(default=None, ge=1, le=365)
+    days: Optional[int] = Field(default=None, ge=1, le=365)
+
+
+class RevokeItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target_url: str
+    source_path: str
+    finding_id: str
+
+
+class RevokeSuppressionsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: List[RevokeItem] = Field(min_length=1, max_length=500)
+
+
 class ScanIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     target_url: str = ""
@@ -123,6 +169,8 @@ class ScanIn(BaseModel):
     api_spec: str = ""
     graphql_url: str = ""
     auth: AuthIn = Field(default_factory=AuthIn)
+    project_id: Optional[int] = None
+    exclude_paths: List[str] = Field(default_factory=list)
 
     def to_config(self) -> ScanConfig:
         a = self.auth
@@ -134,7 +182,8 @@ class ScanIn(BaseModel):
         return ScanConfig(target_url=self.target_url, source_path=self.source_path, profile=self.profile,
                           phases=self.phases, authorized=self.authorized, scope=self.scope, tools=self.tools,
                           api_spec=self.api_spec, graphql_url=self.graphql_url, auth=auth,
-                          repo_url=self.repo_url, shallow=self.shallow, licenses=self.licenses)
+                          repo_url=self.repo_url, shallow=self.shallow, licenses=self.licenses,
+                          project_id=self.project_id, exclude_paths=list(self.exclude_paths))
 
 
 def _host_ok(host_header: str) -> bool:
@@ -190,11 +239,13 @@ def create_app(token: str, history_db=None, output_dir: Optional[Path] = None,
                allowed_origins: Optional[List[str]] = None, jobs: Optional[JobManager] = None,
                ui_dir: Optional[Path] = None, launch_nonce: Optional[str] = None,
                installer: Optional[Installer] = None, refresher: Optional[databases.Refresher] = None,
-               remover: Optional[Remover] = None, ai_settings: Optional[ai.AISettings] = None) -> FastAPI:
+               remover: Optional[Remover] = None, ai_settings: Optional[ai.AISettings] = None,
+               settings_store: Optional[SettingsStore] = None) -> FastAPI:
     if len(token or "") < 16:
         raise ValueError("API token must be at least 16 characters.")
     extra_origins = set(allowed_origins or [])
     manager = jobs or JobManager(history_db=history_db, output_dir=output_dir)
+    store = settings_store if settings_store is not None else SettingsStore()
     @asynccontextmanager
     async def lifespan(_app):
         yield
@@ -264,11 +315,65 @@ def create_app(token: str, history_db=None, output_dir: Optional[Path] = None,
             return {"found": False}
         return {"found": True, "config": cfg.to_dict()}
 
+    # ---- user settings (timeouts & path exclusions) ----------------------
+    @app.get("/api/settings")
+    def settings_get():
+        return store.load()
+
+    @app.put("/api/settings")
+    def settings_put(body: SettingsIn):
+        try:
+            return store.save(body.model_dump())
+        except SettingsError as e:
+            raise HTTPException(422, str(e))
+
+    @app.post("/api/settings/reset")
+    def settings_reset():
+        return store.reset()
+
+    # ---- saved projects (scan presets) -----------------------------------
+    @app.get("/api/projects")
+    def projects_list():
+        return history().list_projects()
+
+    @app.post("/api/projects", status_code=201)
+    def project_create(body: ProjectIn):
+        try:
+            return history().create_project(body.model_dump(exclude_unset=True))
+        except ValueError as e:
+            msg = str(e)
+            raise HTTPException(409 if "already exists" in msg else 422, msg)
+
+    @app.put("/api/projects/{project_id}")
+    def project_update(project_id: int, body: ProjectIn):
+        if not history().get_project(project_id):
+            raise HTTPException(404, "Unknown project.")
+        try:
+            updated = history().update_project(project_id, body.model_dump(exclude_unset=True))
+        except ValueError as e:
+            msg = str(e)
+            raise HTTPException(409 if "already exists" in msg else 422, msg)
+        if updated is None:
+            raise HTTPException(404, "Unknown project.")
+        return updated
+
+    @app.delete("/api/projects/{project_id}", status_code=204)
+    def project_delete(project_id: int):
+        if not history().delete_project(project_id):
+            raise HTTPException(404, "Unknown project.")
+
     # ---- scans -----------------------------------------------------------
     @app.post("/api/scans", status_code=202)
     def start_scan(body: ScanIn):
+        if body.project_id is not None and not history().get_project(body.project_id):
+            raise HTTPException(404, "Unknown project.")
         try:
             config = body.to_config()
+            validated_excludes = validate_exclude_paths(body.exclude_paths)
+            user_settings = store.load()
+            config.timeout_multiplier = user_settings.get("timeout_multiplier")
+            config.tool_timeouts = dict(user_settings.get("tool_timeouts") or {})
+            config.exclude_paths = merge_exclude_paths(user_settings.get("exclude_paths") or [], validated_excludes)
             check_scan_allowed(config)
         except (AuthorizationError, ValueError) as e:       # some messages quote the input: scrub credentials
             secrets = AuthConfig(header=body.auth.header.get_secret_value(),
@@ -481,8 +586,14 @@ def create_app(token: str, history_db=None, output_dir: Optional[Path] = None,
 
     # ---- history ---------------------------------------------------------
     @app.get("/api/history")
-    def history_list(limit: int = Query(50, ge=1, le=500), target_url: Optional[str] = None):
-        return [_live(r) for r in history().list_scans(limit, target_url)]
+    def history_list(limit: int = Query(50, ge=1, le=500), target_url: Optional[str] = None,
+                     project_id: Optional[int] = None):
+        return [_live(r) for r in history().list_scans(limit, target_url, project_id=project_id)]
+
+    @app.get("/api/history/trends")     # before /api/history/{scan_id}: "trends" must not parse as an int scan id
+    def history_trends(project_id: Optional[int] = None, target_url: str = "", source_path: str = "",
+                       limit: int = Query(30, ge=1, le=100)):
+        return history().get_trends(project_id=project_id, target_url=target_url, source_path=source_path, limit=limit)
 
     def _scan(scan_id: int) -> dict:
         s = history().get_scan(scan_id)
@@ -593,6 +704,37 @@ def create_app(token: str, history_db=None, output_dir: Optional[Path] = None,
         if not history().unsuppress(scan_id, finding_id[:100]):
             raise HTTPException(404, "This finding is not in that scan.")
 
+    @app.post("/api/history/{scan_id}/findings/suppress-bulk")
+    def suppress_findings_bulk(scan_id: int, body: BulkSuppressIn):
+        _scan(scan_id)
+        days = body.expires_days if body.expires_days is not None else body.days
+        try:
+            count = history().suppress_bulk(scan_id, [fid[:100] for fid in body.finding_ids],
+                                            body.status, body.reason, days=days)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        return {"suppressed": count}
+
+    @app.get("/api/suppressions")
+    def suppressions_list(status: Optional[Literal["false_positive", "accepted"]] = None,
+                          target: Optional[str] = None,
+                          expiring_within_days: Optional[int] = Query(default=None, ge=1, le=365),
+                          include_expired: bool = True):
+        try:
+            return history().list_suppressions(status=status, target=target,
+                                               expiring_within_days=expiring_within_days,
+                                               include_expired=include_expired)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+
+    @app.post("/api/suppressions/revoke")
+    def suppressions_revoke(body: RevokeSuppressionsIn):
+        try:
+            count = history().revoke_suppressions([item.model_dump() for item in body.items])
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        return {"revoked": count}
+
     # ---- reports ---------------------------------------------------------
     @app.get("/api/history/{scan_id}/report.{fmt}")
     def report(scan_id: int, fmt: str):
@@ -604,7 +746,9 @@ def create_app(token: str, history_db=None, output_dir: Optional[Path] = None,
         hidden = [f for f in s["findings"] if "suppressed" in f]
         s = {**s, "findings": [f for f in s["findings"] if "suppressed" not in f]}
         if fmt == "html":
-            return Response(render_html(s["findings"], target, s["tools"], suppressed=len(hidden), enrichment=s["enrichment"]),
+            return Response(render_html(s["findings"], target, s["tools"], suppressed=len(hidden),
+                                        enrichment=s["enrichment"], exclude_paths=s.get("exclude_paths"),
+                                        excluded_count=s.get("excluded_count", 0)),
                             media_type="text/html; charset=utf-8",
                             headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
         if fmt == "json":
@@ -621,7 +765,8 @@ def create_app(token: str, history_db=None, output_dir: Optional[Path] = None,
             try:
                 with tempfile.TemporaryDirectory() as tmp:
                     out = str(Path(tmp) / "r.pdf")
-                    write_pdf(s["findings"], out, target, s["tools"], enrichment=s["enrichment"])
+                    write_pdf(s["findings"], out, target, s["tools"], enrichment=s["enrichment"],
+                              exclude_paths=s.get("exclude_paths"), excluded_count=s.get("excluded_count", 0))
                     data = Path(out).read_bytes()
             except PdfError as e:
                 raise HTTPException(503, str(e))

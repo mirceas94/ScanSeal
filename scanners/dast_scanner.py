@@ -14,8 +14,9 @@ import re
 from typing import List, Optional
 
 from scanners.data_types import Finding, Severity
+from scanners.events import tool_status
 from scanners.graphql_audit import audit_graphql
-from scanners.http_auth import origin_scoped_get
+from scanners.http_auth import origin_scoped_get, preflight_auth_check
 from scanners.redact import scrub
 
 try:
@@ -83,6 +84,25 @@ class DASTScanner:
         if not url.startswith(("http://", "https://")):
             logging.info("DAST skipped, not a web URL: %s", url)
             return []
+        ctx = getattr(self, "ctx", None)
+        auth = getattr(self, "zap_auth", None)
+        secrets = auth.secrets() if auth is not None and hasattr(auth, "secrets") else ()
+        if auth is not None and getattr(auth, "header", ""):
+            result = await asyncio.to_thread(preflight_auth_check, url, auth, 10)
+            if result:
+                if result.get("ok"):
+                    if ctx:
+                        ctx.log(f"Auth preflight OK (HTTP {result.get('status_code')})", tool="dast")
+                else:
+                    reason = scrub(str(result.get("reason") or ""), secrets)
+                    logging.warning("Auth preflight failed: %s", reason)
+                    if ctx:
+                        ctx.log(
+                            f"Auth preflight warning — {reason} Check that the token or session is still valid, "
+                            "then update the login header and scan again.",
+                            tool="dast",
+                        )
+                    tool_status(ctx, "auth-preflight", "failed", 0, reason)
         findings: List[Finding] = []
         if getattr(self, "use_zap", True):  # ScanConfig.tools["zap"] = False switches it off
             findings = await self.zap_scan(
@@ -92,7 +112,6 @@ class DASTScanner:
                 ajax_minutes=getattr(self, "zap_ajax_minutes", 0),
             )
         graphql_url = (getattr(self, "graphql_url", "") or "").strip()
-        ctx = getattr(self, "ctx", None)
         if graphql_url:
             if ctx:
                 ctx.log(f"Running built-in GraphQL security audit on {graphql_url}", tool="graphql")

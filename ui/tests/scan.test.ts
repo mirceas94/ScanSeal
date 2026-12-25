@@ -2,8 +2,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
-  activeToolsOn, applyRepoConfig, buildRequest, consentFor, defaultOn, emptyForm, hasUserinfo, hostOf, isLoopback, repoError, targetError, timeEstimate, toolOn, withProfile, withTool,
-  type ProfileInfo, type ToolInfo,
+  activeToolsOn, applyProject, applyRepoConfig, buildRequest, consentFor, defaultOn, emptyForm, hasUserinfo, hostOf, isLoopback, projectPayload, repoError, targetError, timeEstimate, toolOn, withProfile, withTool,
+  type ProfileInfo, type Project, type ToolInfo,
 } from "../src/lib/scan.ts"
 
 const ALL = (q: boolean, s = true, d = true) => ({ quick: q, standard: s, deep: d })
@@ -154,4 +154,104 @@ test("applyRepoConfig applies profile, tool overrides, licenses, and scope into 
     tools: { nuclei: false },
     scope: ["staging.example.com"],
   })
+})
+
+test("project_id and exclude_paths are sent only when set", () => {
+  const f = { ...emptyForm(), source_path: "/work/src" }
+  assert.deepEqual(buildRequest(f, false), { profile: "standard", source_path: "/work/src" })
+  const withProject = { ...f, project_id: 7, exclude_paths: [" vendor/** ", "", "tests/fixtures/**"] }
+  assert.deepEqual(buildRequest(withProject, false), {
+    profile: "standard",
+    source_path: "/work/src",
+    project_id: 7,
+    exclude_paths: ["vendor/**", "tests/fixtures/**"],
+  })
+  assert.equal("project_id" in buildRequest({ ...f, project_id: null }, false), false)
+  assert.equal("exclude_paths" in buildRequest({ ...f, exclude_paths: [] }, false), false)
+})
+
+test("applyRepoConfig applies exclude_paths when present and leaves them untouched when absent", () => {
+  const base = { ...emptyForm(), source_path: "/work/src", exclude_paths: ["old/**"] }
+  const kept = applyRepoConfig(base, { licenses: true }, TOOLS)
+  assert.deepEqual(kept.exclude_paths, ["old/**"])
+  const applied = applyRepoConfig(base, { exclude_paths: ["tests/fixtures/**", "vendor/**"] }, TOOLS)
+  assert.deepEqual(applied.exclude_paths, ["tests/fixtures/**", "vendor/**"])
+  assert.deepEqual(buildRequest(applied, false).exclude_paths, ["tests/fixtures/**", "vendor/**"])
+})
+
+test("applyProject loads preset fields, preserves auth and exclude paths, and keeps source/repo exclusive", () => {
+  const auth = { ...emptyForm().auth, mode: "header" as const, header: "Authorization: Bearer secret" }
+  const base = { ...emptyForm(), auth, exclude_paths: ["vendor/**"], project_id: 2 }
+  const project: Project = {
+    id: 5,
+    name: "Shop API",
+    target_url: "https://shop.example",
+    source_path: "C:\\src\\shop",
+    repo_url: "https://github.com/org/shop",
+    shallow: true,
+    profile: "deep",
+    api_spec: "openapi.yaml",
+    graphql_url: "https://shop.example/graphql",
+    scope: ["shop.example"],
+    tools: { nuclei: true },
+    licenses: true,
+    created: 1,
+    updated: 2,
+    scan_count: 3,
+    last_scan_at: 4,
+  }
+  const next = applyProject(base, project)
+  assert.equal(next.project_id, 5)
+  assert.equal(next.target_url, "https://shop.example")
+  assert.equal(next.source_path, "C:\\src\\shop")
+  assert.equal(next.repo_url, "")
+  assert.equal(next.shallow, true)
+  assert.equal(next.licenses, true)
+  assert.equal(next.profile, "deep")
+  assert.equal(next.api_spec, "openapi.yaml")
+  assert.equal(next.graphql_url, "https://shop.example/graphql")
+  assert.deepEqual(next.scope, ["shop.example"])
+  assert.deepEqual(next.tools, { nuclei: true })
+  assert.deepEqual(next.exclude_paths, ["vendor/**"])
+  assert.deepEqual(next.auth, auth)
+
+  const repoOnly = applyProject(base, { ...project, source_path: "", repo_url: "https://github.com/org/shop" })
+  assert.equal(repoOnly.source_path, "")
+  assert.equal(repoOnly.repo_url, "https://github.com/org/shop")
+})
+
+test("projectPayload allowlists form fields and never emits credentials", () => {
+  const f = {
+    ...emptyForm(),
+    target_url: " https://shop.example ",
+    source_path: " /src/shop ",
+    shallow: true,
+    licenses: true,
+    profile: "deep",
+    api_spec: " spec.yaml ",
+    graphql_url: " https://shop.example/graphql ",
+    scope: ["shop.example"],
+    tools: { nuclei: true },
+    auth: { ...emptyForm().auth, mode: "header" as const, header: "Authorization: Bearer secret" },
+    project_id: 9,
+    exclude_paths: ["vendor/**"],
+  }
+  const payload = projectPayload(f, "  Shop API  ")
+  assert.deepEqual(payload, {
+    name: "Shop API",
+    target_url: "https://shop.example",
+    source_path: "/src/shop",
+    repo_url: "",
+    shallow: true,
+    profile: "deep",
+    api_spec: "spec.yaml",
+    graphql_url: "https://shop.example/graphql",
+    scope: ["shop.example"],
+    tools: { nuclei: true },
+    licenses: true,
+  })
+  for (const forbidden of ["auth", "authorized", "project_id", "exclude_paths"]) {
+    assert.equal(forbidden in payload, false, forbidden)
+  }
+  assert.equal(JSON.stringify(payload).includes("secret"), false)
 })

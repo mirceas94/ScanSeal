@@ -88,7 +88,7 @@ def _missing_failed_badparse_timeout():
     assert run(a) == [] and a.status["status"] == "failed" and "boom" in a.status["detail"]
     a = Fake(); a.script = "print('not json')"
     assert run(a) == [] and a.status["status"] == "failed" and "parse" in a.status["detail"]
-    a = Fake(); a.script = "import time; time.sleep(30)"; a.timeout = 1
+    a = Fake(); a.script = "import time; time.sleep(30)"; a.effective_timeout = lambda: 1  # bypass the 90 s floor
     assert run(a) == [] and a.status["status"] == "timeout"
 
 

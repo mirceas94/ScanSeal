@@ -27,6 +27,17 @@ def test_normalize_tech_tags_mapping_and_version_stripping():
     assert got == ["nginx", "aspnet", "springboot", "nextjs", "wordpress", "apache", "python", "joomla", "graphql"], got
 
 
+def test_normalize_tech_tags_expanded_entries():
+    got = normalize_tech_tags([
+        "Astro", "SvelteKit", "Spring-Boot:3.2", "ASP.NET Core:8.0", ".NET",
+        "Amazon Web Services", "Amazon S3", "Fly.io", "Argo CD", "Palo Alto", "F5", "Adobe ColdFusion",
+    ])
+    assert got == [
+        "astro", "sveltekit", "springboot", "aspnet", "dotnet",
+        "aws", "s3", "flyio", "argocd", "palo-alto", "f5", "coldfusion",
+    ], got
+
+
 def test_normalize_tech_tags_rejects_flags_and_metacharacters():
     bad = [
         "-tags",

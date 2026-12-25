@@ -56,6 +56,7 @@ class Finding:
     # Normalized classification (see scanners/normalize.py)
     cwe_ids: Optional[List[str]] = None      # e.g. ["CWE-79"]
     cvss_score: Optional[float] = None
+    fingerprint: Optional[str] = None        # line-independent code/secret fingerprint (survives line drift)
 
     # Exploitation data added when a stored scan is read (backend/enrich.py); never stored, so to_dict leaves it out
     epss: Optional[float] = None             # 0-1 chance of exploitation in the next 30 days
@@ -90,6 +91,7 @@ class Finding:
             "cve_ids": self.cve_ids,
             "timestamp": self.timestamp,
             "cwe_ids": self.cwe_ids,
-            "cvss_score": self.cvss_score
+            "cvss_score": self.cvss_score,
+            "fingerprint": self.fingerprint
         }
 

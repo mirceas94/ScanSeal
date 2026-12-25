@@ -67,7 +67,7 @@ def test_profiles():
     assert "-tags" in cs and "-tags" not in cd and "-ni" in cs
     assert cs[cs.index("-severity") + 1] == "low,medium,high,critical" and "info" in cd[cd.index("-severity") + 1]
     assert cs[cs.index("-etags") + 1] == "dos,fuzz,bruteforce,intrusive"
-    assert std.timeout == 900 and deep.timeout == 3600
+    assert std.timeout == 1800 and deep.timeout == 3600
 
 
 def test_detected_tech_tags_standard_only():

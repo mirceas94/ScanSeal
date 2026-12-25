@@ -1,20 +1,51 @@
-import { FileUp, GitCompareArrows, Search, Trash2 } from "lucide-react"
+import { FileUp, GitCompareArrows, History as HistoryIcon, Search, ShieldOff, Trash2 } from "lucide-react"
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { Link, useNavigate, useSearchParams } from "react-router-dom"
+import { SuppressionsView } from "@/components/SuppressionsView"
 import { Dotted, Tag } from "@/components/Tag"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { api } from "@/lib/api"
-import { comparable, filterScanRows, labelOf, type ScanRow } from "@/lib/history"
+import { comparable, filterScanRows, filterScansByProject, labelOf, type ScanRow } from "@/lib/history"
 import { duration, SEVERITIES } from "@/lib/live"
+import type { Project } from "@/lib/scan"
 import { SEV_BAR, SEV_INK } from "@/lib/severity"
 import { cn } from "@/lib/utils"
 import { Empty, Page } from "@/pages/Placeholder"
 
-const LEAD = "Past scans, SARIF imports, and regression comparisons. Click any scan to open its findings."
+const LEAD = "Past scans, SARIF imports, regression comparisons, and suppression decisions."
 const when = (s: number) => new Date(s * 1000).toLocaleString().replace(/ (AM|PM)$/, "\u00a0$1")
 
 const LIMIT = 200     // the list loads at most this many: say so instead of implying that is every scan
+
+function useProjects(): { projects: Project[]; loaded: boolean } {
+  const [projects, setProjects] = useState<Project[]>([])
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
+    let dead = false
+    api<Project[]>("/api/projects").then(
+      (rows) => {
+        if (dead) return
+        setProjects(Array.isArray(rows) ? rows : [])
+        setLoaded(true)
+      },
+      () => {
+        if (!dead) setLoaded(true)
+      },
+    )
+    return () => {
+      dead = true
+    }
+  }, [])
+  return { projects, loaded }
+}
+
+function chipClass(on: boolean): string {
+  return cn(
+    "inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-label font-semibold transition-colors",
+    on ? "border-primary bg-select text-paper" : "border-line-strong bg-surface/60 text-mute hover:border-field hover:text-paper",
+  )
+}
 
 function useRows(): { rows: ScanRow[] | null; error: string; reload: () => void } {
   const [rows, setRows] = useState<ScanRow[] | null>(null)
@@ -111,7 +142,7 @@ function MiniSeverity({ counts }: { counts: Record<string, number> }) {
   )
 }
 
-function ScanTableRow({ s, canCompare, onDeleted }: { s: ScanRow; canCompare: boolean; onDeleted: () => void }) {
+function ScanTableRow({ s, canCompare, projectName, onDeleted }: { s: ScanRow; canCompare: boolean; projectName?: string; onDeleted: () => void }) {
   const nav = useNavigate()
   const [asking, setAsking] = useState(false)
   const [problem, setProblem] = useState("")
@@ -148,6 +179,13 @@ function ScanTableRow({ s, canCompare, onDeleted }: { s: ScanRow; canCompare: bo
           <Tag tone={tone} className="shrink-0">
             {s.status}
           </Tag>
+          {projectName && (
+            <span title={`Saved project: ${projectName}`} className="min-w-0 shrink-0">
+              <Tag tone="accent" className="max-w-[14rem] normal-case tracking-normal">
+                <span className="min-w-0 truncate">{projectName}</span>
+              </Tag>
+            </span>
+          )}
         </div>
         <div className="mt-0.5 text-[11.5px] text-mute">
           <Dotted
@@ -204,95 +242,179 @@ function ScanTableRow({ s, canCompare, onDeleted }: { s: ScanRow; canCompare: bo
 }
 
 export default function History() {
+  const [params, setParams] = useSearchParams()
+  const tab: "scans" | "suppressions" = params.get("tab") === "suppressions" ? "suppressions" : "scans"
   const { rows, error, reload } = useRows()
+  const { projects, loaded: projectsLoaded } = useProjects()
   const [query, setQuery] = useState("")
-  const filtered = useMemo(() => (rows ? filterScanRows(rows, query) : []), [rows, query])
+  const [projectFilter, setProjectFilter] = useState<number | null>(null)
 
-  if (error)
-    return (
-      <Page title="Scans" lead={LEAD}>
-        <Empty title="Scans could not be loaded" kind="problem">
-          {error}{" "}
-          <button type="button" onClick={reload} className="font-semibold text-primary-ink underline">
-            Try again
-          </button>
-        </Empty>
-      </Page>
-    )
-  if (!rows)
-    return (
-      <Page title="Scans" lead={LEAD}>
-        <Empty title="Loading scans" kind="busy">Reading saved scans…</Empty>
-      </Page>
-    )
+  useEffect(() => {
+    if (projectsLoaded && projectFilter !== null && !projects.some((p) => p.id === projectFilter)) {
+      setProjectFilter(null)
+    }
+  }, [projectsLoaded, projects, projectFilter])
+
+  const projectNames = useMemo(() => new Map(projects.map((p) => [p.id, p.name])), [projects])
+  const filtered = useMemo(() => {
+    if (!rows) return []
+    return filterScanRows(filterScansByProject(rows, projectFilter), query)
+  }, [rows, projectFilter, query])
+
+  const setTab = (next: "scans" | "suppressions") => {
+    const p = new URLSearchParams(params)
+    if (next === "suppressions") p.set("tab", "suppressions")
+    else p.delete("tab")
+    setParams(p, { replace: true })
+  }
 
   return (
-    <Page title="Scans" lead={LEAD} actions={<ImportSarif onDone={reload} />}>
-      {rows.length === 0 ? (
-        <Empty title="No scans yet">
-          Finished scans appear here, newest first.{" "}
-          <Link to="/new" className="font-semibold text-primary-ink underline">
-            Start a scan
-          </Link>
-          .
-        </Empty>
-      ) : (
-        <div className="grid gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative min-w-[16rem] max-w-md flex-1">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-mute" aria-hidden="true" />
-              <Input
-                type="search"
-                aria-label="Filter scans"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter by target, profile, status, or #id…"
-                className="pl-8"
-              />
-            </div>
-            <p className="text-label text-mute tabular-nums" aria-live="polite">
-              Showing <strong className="text-paper">{filtered.length}</strong> of {rows.length >= LIMIT ? `the newest ${LIMIT}` : rows.length}{" "}
-              {rows.length === 1 ? "scan" : "scans"}
-            </p>
-          </div>
-
-          {filtered.length === 0 ? (
-            <Empty title="No scans match that filter">
-              Try another target, profile, or scan ID, or{" "}
-              <button type="button" onClick={() => setQuery("")} className="cursor-pointer font-semibold text-primary-ink underline">
-                clear the filter
-              </button>
-              .
-            </Empty>
-          ) : (
-            <div className="sheet overflow-x-auto">
-              <table className="ruled">
-                <thead>
-                  <tr>
-                    <th className="w-16">Scan</th>
-                    <th>Target &amp; run</th>
-                    <th className="hidden whitespace-nowrap md:table-cell">Findings</th>
-                    <th className="whitespace-nowrap text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((s) => (
-                    <ScanTableRow
-                      key={s.id}
-                      s={s}
-                      canCompare={comparable(rows, s.id).length > 0}
-                      onDeleted={() => {
-                        reload()
-                        document.querySelector<HTMLElement>("main h1")?.focus()
-                      }}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+    <Page title="Scans" lead={LEAD} actions={tab === "scans" ? <ImportSarif onDone={reload} /> : undefined}>
+      <div className="grid gap-5">
+        <div
+          role="tablist"
+          aria-label="Scans and suppressions views"
+          className="inline-flex w-fit items-center rounded-md border border-line-strong bg-well p-0.5"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "scans"}
+            onClick={() => setTab("scans")}
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-1.5 rounded px-3 py-1 text-label font-semibold transition-colors",
+              tab === "scans" ? "bg-select text-primary-ink shadow-xs" : "text-mute hover:text-paper",
+            )}
+          >
+            <HistoryIcon className="size-3.5" aria-hidden="true" />
+            Scans
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "suppressions"}
+            onClick={() => setTab("suppressions")}
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-1.5 rounded px-3 py-1 text-label font-semibold transition-colors",
+              tab === "suppressions" ? "bg-select text-primary-ink shadow-xs" : "text-mute hover:text-paper",
+            )}
+          >
+            <ShieldOff className="size-3.5" aria-hidden="true" />
+            Suppressions
+          </button>
         </div>
-      )}
+
+        {tab === "suppressions" ? (
+          <SuppressionsView />
+        ) : error ? (
+          <Empty title="Scans could not be loaded" kind="problem">
+            {error}{" "}
+            <button type="button" onClick={reload} className="font-semibold text-primary-ink underline">
+              Try again
+            </button>
+          </Empty>
+        ) : !rows ? (
+          <Empty title="Loading scans" kind="busy">
+            Reading saved scans…
+          </Empty>
+        ) : rows.length === 0 ? (
+          <Empty title="No scans yet">
+            Finished scans appear here, newest first.{" "}
+            <Link to="/new" className="font-semibold text-primary-ink underline">
+              Start a scan
+            </Link>
+            .
+          </Empty>
+        ) : (
+          <div className="grid gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="relative min-w-[16rem] max-w-md flex-1">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-mute" aria-hidden="true" />
+                <Input
+                  type="search"
+                  aria-label="Filter scans"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Filter by target, profile, status, or #id…"
+                  className="pl-8"
+                />
+              </div>
+              <p className="text-label text-mute tabular-nums" aria-live="polite">
+                Showing <strong className="text-paper">{filtered.length}</strong> of {rows.length >= LIMIT ? `the newest ${LIMIT}` : rows.length}{" "}
+                {rows.length === 1 ? "scan" : "scans"}
+              </p>
+            </div>
+
+            {projects.length > 0 && (
+              <div role="group" aria-label="Filter scans by project" className="flex flex-wrap items-center gap-1.5">
+                <button type="button" aria-pressed={projectFilter === null} onClick={() => setProjectFilter(null)} className={chipClass(projectFilter === null)}>
+                  All projects
+                </button>
+                {projects.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={projectFilter === p.id}
+                    onClick={() => setProjectFilter(p.id)}
+                    title={p.target_url || p.source_path || p.name}
+                    className={chipClass(projectFilter === p.id)}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {filtered.length === 0 ? (
+              <Empty title="No scans match that filter">
+                Try another target, profile, or scan ID{projectFilter !== null ? ", or project" : ""}, or{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("")
+                    setProjectFilter(null)
+                  }}
+                  className="cursor-pointer font-semibold text-primary-ink underline"
+                >
+                  clear the filter
+                </button>
+                .
+              </Empty>
+            ) : (
+              <div className="sheet overflow-x-auto">
+                <table className="ruled">
+                  <thead>
+                    <tr>
+                      <th className="w-16">Scan</th>
+                      <th>Target &amp; run</th>
+                      <th className="hidden whitespace-nowrap md:table-cell">Findings</th>
+                      <th className="whitespace-nowrap text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((s) => (
+                      <ScanTableRow
+                        key={s.id}
+                        s={s}
+                        canCompare={comparable(rows, s.id).length > 0}
+                        projectName={
+                          s.project_id !== null && s.project_id !== undefined
+                            ? projectNames.get(s.project_id) ?? `Project #${s.project_id}`
+                            : undefined
+                        }
+                        onDeleted={() => {
+                          reload()
+                          document.querySelector<HTMLElement>("main h1")?.focus()
+                        }}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </Page>
   )
 }

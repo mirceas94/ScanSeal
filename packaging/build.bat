@@ -5,7 +5,10 @@ call npm --prefix ui install || goto fail
 call npm --prefix ui run build || goto fail
 REM --clear: an old .venv-build from another Python keeps its old setuptools, which breaks PyInstaller on Python 3.12+
 REM --upgrade-deps: the fresh venv gets the newest pip, so pip stops saying an update is available (updating your own pip does not reach this venv)
-python -m venv --clear --upgrade-deps .venv-build || goto fail
+REM a window with an outdated PATH has no "python": the py launcher in C:\Windows still finds it
+set "PY=python"
+where python >nul 2>&1 || set "PY=py -3.13"
+%PY% -m venv --clear --upgrade-deps .venv-build || goto fail
 .venv-build\Scripts\python.exe -m pip install -r requirements.txt pyinstaller==6.22.3 || goto fail
 REM PyInstaller empties dist\ScanSeal, which would delete the tools installed into a copy run from there: park them, put them back at the end
 mkdir dist\_keep 2>nul

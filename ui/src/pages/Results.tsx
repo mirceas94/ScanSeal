@@ -1,20 +1,23 @@
-import { AlertTriangle, ArrowLeft, Check, ChevronDown, Download, GitCompareArrows, Search, ShieldAlert, ShieldCheck, Wrench } from "lucide-react"
+import { AlertTriangle, ArrowLeft, Check, ChevronDown, Copy, Download, Filter, GitCompareArrows, Search, ShieldAlert, ShieldCheck, ShieldOff, TrendingUp, Wrench } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { CompareView } from "@/components/CompareView"
 import { FindingDetail, FindingDrawer } from "@/components/FindingDrawer"
 import { ScanSwitcher } from "@/components/ScanSwitcher"
 import { Dotted, Stamp, Tag } from "@/components/Tag"
+import { TrendView } from "@/components/TrendView"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { api, ApiError, apiFile, saveBlob } from "@/lib/api"
+import { buildCliCommandFromScan } from "@/lib/cliCommand"
 import { comparable, isRepo, type ScanRow } from "@/lib/history"
 import { duration, SEVERITIES, type Severity } from "@/lib/live"
 import {
   applyFilters, brokenTools, certificateOf, countBySeverity, facet, fileNameFrom, filtersActive, groupFindings, NO_FILTERS, placeOf,
   sortFindings, SUPPRESS_WORD, TOOL_TAG, toolsOf, verdictOf,
-  type Filters, type FindingFull, type GroupBy, type StoredScan, type ToolStatus,
+  type Filters, type FindingFull, type GroupBy, type StoredScan, type Suppression, type ToolStatus,
 } from "@/lib/results"
 import type { ToolInfo } from "@/lib/scan"
 import { SEV_BAR, SEV_INK, SEV_SOFT } from "@/lib/severity"
@@ -137,61 +140,85 @@ function Row({
   f,
   n,
   selected = false,
+  checked = false,
   showFixHint = false,
   onOpen,
+  onToggleCheck,
 }: {
   f: FindingFull
   n?: number
   selected?: boolean
+  checked?: boolean
   showFixHint?: boolean
   onOpen: () => void
+  onToggleCheck: (checked: boolean, range: boolean) => void
 }) {
   const meta = quickBadge(f)
+  const shiftRef = useRef(false)
   return (
-    <button
-      type="button"
-      data-finding-id={f.id}
-      aria-selected={selected}
-      onClick={onOpen}
+    <div
       className={cn(
-        "group relative grid w-full cursor-pointer items-center gap-x-3 border-b border-line px-4 py-3 text-left transition-colors duration-100",
-        n === undefined ? "grid-cols-[4.5rem_1fr_auto]" : "grid-cols-[2rem_4.5rem_1fr_auto]",
-        selected ? "bg-select/85" : "hover:bg-surface/65",
+        "group relative flex w-full items-stretch border-b border-line transition-colors duration-100",
+        selected ? "bg-select/85" : checked ? "bg-select/45" : "hover:bg-surface/65",
       )}
     >
       {selected && <span className="absolute inset-y-0 left-0 w-[3px] bg-primary" aria-hidden="true" />}
-      {n !== undefined && (
-        <span className={cn("font-mono text-label font-bold tabular-nums", selected ? "text-primary-ink" : "text-mute")}>
-          {String(n).padStart(2, "0")}
-        </span>
-      )}
-      <span className="justify-self-start">
-        <SevTag s={f.severity} />
+      <span className="flex shrink-0 items-center pl-3.5 pr-1">
+        <Checkbox
+          checked={checked}
+          onClick={(e) => {
+            shiftRef.current = e.shiftKey
+          }}
+          onChange={(e) => {
+            onToggleCheck(e.target.checked, shiftRef.current)
+            shiftRef.current = false
+          }}
+          aria-label={`Select finding ${f.title}`}
+        />
       </span>
-      <span className="min-w-0">
-        <span className="flex items-center gap-2">
-          <span className="truncate font-semibold text-paper" title={f.title}>
-            {f.title}
-          </span>
-          {f.known_exploited && (
-            <span className="shrink-0 rounded-sm bg-danger px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-danger-fg">
-              KEV
-            </span>
-          )}
-          {f.suppressed && <Tag tone="plain">{SUPPRESS_WORD[f.suppressed.status]}</Tag>}
-        </span>
-        <span className="mt-0.5 block truncate font-mono text-[11.5px] text-mute" title={placeOf(f)}>
-          <Dotted items={[placeOf(f), toolsOf(f).join(", ")]} />
-        </span>
-        {showFixHint && f.remediation && (
-          <span className="mt-1 block truncate text-[11.5px] text-paper/85">
-            <span className="font-bold uppercase tracking-wider text-primary-ink">Fix </span>
-            {f.remediation}
+      <button
+        type="button"
+        data-finding-id={f.id}
+        aria-selected={selected}
+        onClick={onOpen}
+        className={cn(
+          "relative grid min-w-0 flex-1 cursor-pointer items-center gap-x-3 py-3 pl-1 pr-4 text-left",
+          n === undefined ? "grid-cols-[4.5rem_1fr_auto]" : "grid-cols-[2rem_4.5rem_1fr_auto]",
+        )}
+      >
+        {n !== undefined && (
+          <span className={cn("font-mono text-label font-bold tabular-nums", selected ? "text-primary-ink" : "text-mute")}>
+            {String(n).padStart(2, "0")}
           </span>
         )}
-      </span>
-      {meta && <span className="hidden shrink-0 font-mono text-[11px] text-mute sm:inline">{meta}</span>}
-    </button>
+        <span className="justify-self-start">
+          <SevTag s={f.severity} />
+        </span>
+        <span className="min-w-0">
+          <span className="flex items-center gap-2">
+            <span className="truncate font-semibold text-paper" title={f.title}>
+              {f.title}
+            </span>
+            {f.known_exploited && (
+              <span className="shrink-0 rounded-sm bg-danger px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-danger-fg">
+                KEV
+              </span>
+            )}
+            {f.suppressed && <Tag tone="plain">{SUPPRESS_WORD[f.suppressed.status]}</Tag>}
+          </span>
+          <span className="mt-0.5 block truncate font-mono text-[11.5px] text-mute" title={placeOf(f)}>
+            <Dotted items={[placeOf(f), toolsOf(f).join(", ")]} />
+          </span>
+          {showFixHint && f.remediation && (
+            <span className="mt-1 block truncate text-[11.5px] text-paper/85">
+              <span className="font-bold uppercase tracking-wider text-primary-ink">Fix </span>
+              {f.remediation}
+            </span>
+          )}
+        </span>
+        {meta && <span className="hidden shrink-0 font-mono text-[11px] text-mute sm:inline">{meta}</span>}
+      </button>
+    </div>
   )
 }
 
@@ -478,9 +505,10 @@ export default function Results() {
   const { id: routeId } = useParams<{ id?: string }>()
   const [params, setParams] = useSearchParams()
   const scanParam = routeId ?? params.get("scan")
-  const tab: "findings" | "compare" = params.get("tab") === "compare" ? "compare" : "findings"
+  const tabParam = params.get("tab")
+  const tab: "findings" | "compare" | "trends" = tabParam === "compare" ? "compare" : tabParam === "trends" ? "trends" : "findings"
   const againstParam = parseNum(params.get("against"))
-  const h1 = useScreenHeading(tab === "compare" ? "Compare" : "Scan")
+  const h1 = useScreenHeading(tab === "compare" ? "Compare" : tab === "trends" ? "Trends" : "Scan")
 
   const { state, retry, refresh, rev } = useStoredScan(scanParam)
   const scan = state.kind === "ready" ? state.scan : null
@@ -491,15 +519,33 @@ export default function Results() {
   const [limit, setLimit] = useState(PAGE)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set())
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const [bulkStatus, setBulkStatus] = useState<Suppression["status"]>("false_positive")
+  const [bulkReason, setBulkReason] = useState("")
+  const [bulkDays, setBulkDays] = useState("")
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const [bulkError, setBulkError] = useState("")
+  const [copiedCli, setCopiedCli] = useState<"" | "yes" | "no">("")
   const listRef = useRef<HTMLDivElement>(null)
+  const selectAllRef = useRef<HTMLInputElement>(null)
+  const lastIndexRef = useRef<number | null>(null)
 
   useEffect(() => {
     setFilters(NO_FILTERS)
     setLimit(PAGE)
     setSelectedId(null)
     setDrawerOpen(false)
+    setCheckedIds(new Set())
+    setBulkOpen(false)
+    setBulkError("")
+    setCopiedCli("")
+    lastIndexRef.current = null
   }, [scan?.id])
   useEffect(() => setLimit(PAGE), [filters, by])
+  useEffect(() => {
+    lastIndexRef.current = null
+  }, [filters, by])
 
   const all = useMemo(() => scan?.findings ?? [], [scan])
   const counts = useMemo(() => countBySeverity(all), [all])
@@ -524,6 +570,14 @@ export default function Results() {
     }
     return out
   }, [groups, limit])
+
+  const selectedCount = checkedIds.size
+  const allVisibleSelected = shown.length > 0 && shown.every((f) => checkedIds.has(f.id))
+  const someVisibleSelected = shown.some((f) => checkedIds.has(f.id)) && !allVisibleSelected
+
+  useEffect(() => {
+    if (selectAllRef.current) selectAllRef.current.indeterminate = someVisibleSelected
+  }, [someVisibleSelected])
 
   const activeFinding = useMemo(() => {
     if (selectedId) {
@@ -560,10 +614,13 @@ export default function Results() {
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
 
   const setMode = useCallback(
-    (next: "findings" | "compare") => {
+    (next: "findings" | "compare" | "trends") => {
       const p = new URLSearchParams(params)
       if (next === "compare") {
         p.set("tab", "compare")
+      } else if (next === "trends") {
+        p.set("tab", "trends")
+        p.delete("against")
       } else {
         p.delete("tab")
         p.delete("against")
@@ -588,6 +645,55 @@ export default function Results() {
     if (typeof window !== "undefined" && !window.matchMedia("(min-width: 1280px)").matches) {
       setDrawerOpen(true)
     }
+  }
+
+  const clearSelection = useCallback(() => {
+    setCheckedIds(new Set())
+    lastIndexRef.current = null
+  }, [])
+
+  const toggleChecked = useCallback(
+    (id: string, nextChecked: boolean, range: boolean) => {
+      const index = visibleFlat.findIndex((f) => f.id === id)
+      const anchor = lastIndexRef.current
+      setCheckedIds((prev) => {
+        const next = new Set(prev)
+        if (range && anchor !== null && index >= 0 && anchor >= 0 && anchor < visibleFlat.length) {
+          const [a, b] = anchor < index ? [anchor, index] : [index, anchor]
+          for (let i = a; i <= b; i++) {
+            if (nextChecked) next.add(visibleFlat[i].id)
+            else next.delete(visibleFlat[i].id)
+          }
+        } else if (nextChecked) {
+          next.add(id)
+        } else {
+          next.delete(id)
+        }
+        return next
+      })
+      if (index >= 0) lastIndexRef.current = index
+    },
+    [visibleFlat],
+  )
+
+  const toggleAllVisible = (checked: boolean) => {
+    setCheckedIds((prev) => {
+      const next = new Set(prev)
+      for (const f of shown) {
+        if (checked) next.add(f.id)
+        else next.delete(f.id)
+      }
+      return next
+    })
+    lastIndexRef.current = null
+  }
+
+  const openBulk = () => {
+    setBulkStatus("false_positive")
+    setBulkReason("")
+    setBulkDays("")
+    setBulkError("")
+    setBulkOpen(true)
   }
 
   const lead = "Release gate verdict, scanner coverage, findings triage, and regression comparison."
@@ -645,6 +751,51 @@ export default function Results() {
   const patch = (p: Partial<Filters>) => setFilters((f) => ({ ...f, ...p }))
   const toggleSeverity = (s: Severity) =>
     patch({ severities: filters.severities.includes(s) ? filters.severities.filter((x) => x !== s) : [...filters.severities, s] })
+
+  const cliCommand = buildCliCommandFromScan(scan)
+  const isImportedScan = scan.profile.toLowerCase() === "imported" || /^imported\s*:/i.test(scan.source_path.trim())
+  const hasRealCliTarget = scan.target_url.trim() !== "" || (scan.source_path.trim() !== "" && !/^imported\s*:/i.test(scan.source_path.trim()))
+  const showCli = !isImportedScan || hasRealCliTarget
+  const excludePatterns = scan.exclude_paths ?? []
+  const excludedCount = scan.excluded_count ?? 0
+  const showExclusions = excludePatterns.length > 0 || excludedCount > 0
+
+  function copyCli() {
+    navigator.clipboard.writeText(cliCommand).then(
+      () => {
+        setCopiedCli("yes")
+        window.setTimeout(() => setCopiedCli(""), 2000)
+      },
+      () => {
+        setCopiedCli("no")
+        window.setTimeout(() => setCopiedCli(""), 3000)
+      },
+    )
+  }
+
+  async function submitBulk() {
+    if (bulkBusy || !bulkReason.trim() || selectedCount === 0) return
+    setBulkBusy(true)
+    setBulkError("")
+    try {
+      await api<{ suppressed: number }>(`/api/history/${scan!.id}/findings/suppress-bulk`, {
+        method: "POST",
+        body: JSON.stringify({
+          finding_ids: [...checkedIds],
+          status: bulkStatus,
+          reason: bulkReason.trim(),
+          expires_days: bulkDays ? Number(bulkDays) : null,
+        }),
+      })
+      setBulkOpen(false)
+      clearSelection()
+      refresh()
+    } catch (e) {
+      setBulkError(e instanceof Error && e.message ? e.message : "The local API did not answer.")
+    } finally {
+      setBulkBusy(false)
+    }
+  }
 
   return (
     <div className="flex min-h-full flex-col xl:h-full xl:overflow-hidden">
@@ -715,7 +866,33 @@ export default function Results() {
                     <span className="font-mono text-[11px] tabular-nums opacity-85">{baselineCount}</span>
                   )}
                 </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === "trends"}
+                  onClick={() => setMode("trends")}
+                  title={scan.project_id ? "Posture trends across scans of this saved project" : "Posture trends across complete scans of this target"}
+                  className={cn(
+                    "inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 text-label font-semibold transition-colors",
+                    tab === "trends" ? "bg-select text-primary-ink shadow-xs" : "text-mute hover:text-paper",
+                  )}
+                >
+                  <TrendingUp className="size-3.5" aria-hidden="true" />
+                  Trends
+                </button>
               </div>
+
+              {showCli && (
+                <Button type="button" variant="secondary" size="sm" onClick={copyCli} title={cliCommand}>
+                  {copiedCli === "yes" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                  {copiedCli === "yes" ? "Copied CLI" : "Copy CLI"}
+                </Button>
+              )}
+              {copiedCli === "no" && (
+                <span role="status" className="text-label font-medium text-danger-ink">
+                  Copy failed
+                </span>
+              )}
 
               <ExportMenu scan={scan} />
             </div>
@@ -733,11 +910,36 @@ export default function Results() {
                 ]}
               />
             </p>
-            {scan.target_url && scan.source_path && (
-              <p className="mt-0.5 font-mono text-[11.5px] text-mute">
-                {isRepo(scan.source_path) ? "Repository" : "Source"}: {scan.source_path}
-              </p>
-            )}
+            {(scan.target_url && scan.source_path) || showExclusions ? (
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                {scan.target_url && scan.source_path && (
+                  <p className="font-mono text-[11.5px] text-mute">
+                    {isRepo(scan.source_path) ? "Repository" : "Source"}: {scan.source_path}
+                  </p>
+                )}
+                {showExclusions && (
+                  <span
+                    title={[
+                      excludePatterns.length
+                        ? `Excluded path patterns:\n${excludePatterns.join("\n")}`
+                        : "Path exclusions were configured for this scan.",
+                      excludedCount > 0
+                        ? `${excludedCount} ${excludedCount === 1 ? "finding was" : "findings were"} filtered out by path exclusions.`
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join("\n\n")}
+                    className="inline-flex items-center gap-1 rounded-sm border border-line-strong bg-surface/70 px-1.5 py-0.5 text-[11px] font-semibold text-mute tabular-nums"
+                  >
+                    <Filter className="size-3" aria-hidden="true" />
+                    {excludePatterns.length > 0
+                      ? `${excludePatterns.length} path ${excludePatterns.length === 1 ? "pattern" : "patterns"} excluded`
+                      : "Path exclusions active"}
+                    {excludedCount > 0 && <span>· {excludedCount} filtered</span>}
+                  </span>
+                )}
+              </div>
+            ) : null}
           </div>
         </div>
       </header>
@@ -750,6 +952,13 @@ export default function Results() {
           onChangeAgainst={setAgainst}
           onSwitchToFindings={() => setMode("findings")}
           onScanMutated={refresh}
+        />
+      ) : tab === "trends" ? (
+        <TrendView
+          scanId={scan.id}
+          projectId={scan.project_id ?? null}
+          targetUrl={scan.target_url}
+          sourcePath={scan.source_path}
         />
       ) : (
         <>
@@ -833,6 +1042,17 @@ export default function Results() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-mute tabular-nums" aria-live="polite">
+                      {shown.length > 0 && (
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-paper">
+                          <Checkbox
+                            ref={selectAllRef}
+                            checked={allVisibleSelected}
+                            onChange={(e) => toggleAllVisible(e.target.checked)}
+                            aria-label="Select all visible findings"
+                          />
+                          Select all visible
+                        </label>
+                      )}
                       <span>
                         Showing <strong className="text-paper">{shown.length}</strong> of {filters.showSuppressed ? all.length : openFindings.length}
                       </span>
@@ -865,6 +1085,24 @@ export default function Results() {
                     </div>
                   </div>
 
+                  {selectedCount > 0 && (
+                    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-primary/40 bg-select/75 px-4 py-2">
+                      <p role="status" aria-live="polite" className="text-label font-semibold text-paper tabular-nums">
+                        {selectedCount} selected
+                        <span className="ml-2 hidden font-normal text-mute sm:inline">Shift+Click selects a range.</span>
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <Button type="button" variant="secondary" size="sm" onClick={openBulk}>
+                          <ShieldOff aria-hidden="true" />
+                          Suppress selected
+                        </Button>
+                        <Button type="button" variant="ghost" size="sm" onClick={clearSelection}>
+                          Clear
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
                   <div ref={listRef} className="min-h-0 flex-1 xl:overflow-y-auto">
                     {shown.length === 0 ? (
                       <div className="p-5">
@@ -895,8 +1133,10 @@ export default function Results() {
                                       f={f}
                                       n={fixNo.get(f.id)}
                                       selected={activeFinding?.id === f.id}
+                                      checked={checkedIds.has(f.id)}
                                       showFixHint={by === "fix" && g.key === "fix"}
                                       onOpen={() => openFinding(f)}
+                                      onToggleCheck={(nextChecked, range) => toggleChecked(f.id, nextChecked, range)}
                                     />
                                   </li>
                                 ))}
@@ -942,6 +1182,82 @@ export default function Results() {
           />
         </>
       )}
+
+      <Dialog
+        open={bulkOpen}
+        onOpenChange={(open) => {
+          if (!bulkBusy) setBulkOpen(open)
+        }}
+      >
+        <DialogContent className="p-5">
+          <DialogTitle>
+            Suppress {selectedCount} {selectedCount === 1 ? "finding" : "findings"}
+          </DialogTitle>
+          <DialogDescription className="mt-2 text-label">
+            Suppressed findings stay in history but are hidden from counts, reports, and Compare for this target. Pick a reason and optional expiry.
+          </DialogDescription>
+          <form
+            className="mt-4 grid gap-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void submitBulk()
+            }}
+          >
+            <fieldset className="grid gap-1">
+              <legend className="text-label font-semibold text-paper">Why</legend>
+              {(["false_positive", "accepted"] as const).map((k) => (
+                <label key={k} className="flex min-h-9 cursor-pointer items-center gap-2.5 text-label">
+                  <input
+                    type="radio"
+                    name="bulk-suppress-status"
+                    checked={bulkStatus === k}
+                    onChange={() => setBulkStatus(k)}
+                    className="size-4 accent-[var(--primary)]"
+                  />
+                  <span>{SUPPRESS_WORD[k]}</span>
+                </label>
+              ))}
+            </fieldset>
+            <div className="grid gap-1">
+              <label htmlFor="bulk-suppress-reason" className="text-label font-semibold text-paper">
+                Reason (required)
+              </label>
+              <textarea
+                id="bulk-suppress-reason"
+                className="min-h-20 w-full min-w-0 rounded-md border border-line-strong bg-well px-3 py-2 text-body text-paper placeholder:text-mute/80 transition-colors hover:border-field focus:border-primary"
+                value={bulkReason}
+                maxLength={500}
+                onChange={(e) => setBulkReason(e.target.value)}
+                placeholder="For example: test fixture, not reachable from the internet, fix planned for next release"
+              />
+            </div>
+            <div className="grid gap-1">
+              <label htmlFor="bulk-suppress-days" className="text-label font-semibold text-paper">
+                Expires
+              </label>
+              <select id="bulk-suppress-days" className={cn(SELECT, "w-full")} value={bulkDays} onChange={(e) => setBulkDays(e.target.value)}>
+                <option value="">Never (until undone)</option>
+                <option value="30">In 30 days</option>
+                <option value="90">In 90 days</option>
+                <option value="180">In 180 days</option>
+              </select>
+            </div>
+            {bulkError && (
+              <p role="alert" className="text-label font-medium text-danger-ink">
+                {bulkError}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="secondary" size="sm" disabled={bulkBusy} onClick={() => setBulkOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={bulkBusy || !bulkReason.trim() || selectedCount === 0}>
+                {bulkBusy ? "Suppressing…" : `Suppress ${selectedCount}`}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -19,6 +19,7 @@ from typing import Callable, Dict, List, Optional
 
 from backend import APP_VERSION, enrich
 from backend.scan_lock import ScanLock, ScanLockBusy
+from backend.settings_store import DEFAULT_SETTINGS_PATH, SettingsStore
 from scanners.auth_gate import AuthorizationError, check_scan_allowed
 from scanners.config_file import ConfigFileError, apply_repo_config, discover_config, load_config_file
 from scanners.data_types import Severity
@@ -80,7 +81,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def run_scan(config: ScanConfig, *, record_history: bool = True, history_db=None,
              sbom_path: Optional[str] = None, auto_repo_config: bool = False,
-             explicit_overrides: Optional[dict] = None, repo_cfg_out: Optional[list] = None):
+             explicit_overrides: Optional[dict] = None, repo_cfg_out: Optional[list] = None,
+             excluded_count_out: Optional[list] = None):
     """Run one scan. Returns (state, findings, tool statuses); state is complete | cancelled."""
     from scanners.orchestrator import SecurityAgentOrchestrator
 
@@ -103,9 +105,13 @@ def run_scan(config: ScanConfig, *, record_history: bool = True, history_db=None
         findings = asyncio.run(orch.run_full_scan(ctx, sbom_path=sbom_path or None))
     except KeyboardInterrupt:       # Ctrl+C: kill the tool processes, report nothing half-done
         ctx.cancel.cancel()
+        if excluded_count_out is not None:
+            excluded_count_out.append(int(getattr(orch, "_excluded_count", 0) or 0))
         return "cancelled", [], list(ctx.tool_statuses.values())
     if repo_cfg_out is not None and orch.loaded_repo_config is not None:
         repo_cfg_out.append(orch.loaded_repo_config)
+    if excluded_count_out is not None:
+        excluded_count_out.append(int(getattr(orch, "_excluded_count", 0) or 0))
     return ("cancelled" if getattr(orch, "cancelled", False) else "complete"), findings, list(ctx.tool_statuses.values())
 
 
@@ -122,7 +128,7 @@ def _merge_tool_overrides(enable: List[str], disable: List[str]) -> Dict[str, bo
 
 
 def main(argv: List[str], scan: Optional[Callable] = None, *,
-         history_db=None, enrich_db=None, lock_name: Optional[str] = None) -> int:
+         history_db=None, enrich_db=None, lock_name: Optional[str] = None, settings_path=None) -> int:
     a = build_parser().parse_args(argv)
     auth = AuthConfig()
     if a.auth_header_env:
@@ -150,6 +156,13 @@ def main(argv: List[str], scan: Optional[Callable] = None, *,
     if a.scope:
         explicit_fields.add("scope")
 
+    user_settings = None
+    if settings_path is not None or DEFAULT_SETTINGS_PATH.is_file():
+        try:
+            user_settings = SettingsStore(settings_path).load()
+        except Exception:
+            user_settings = None
+
     repo_cfg = None
     try:
         tools_override = _merge_tool_overrides(a.enable, a.disable)
@@ -171,14 +184,12 @@ def main(argv: List[str], scan: Optional[Callable] = None, *,
             scope=list(a.scope),
             tools=tools_override,
             auth=auth,
+            exclude_paths=list(user_settings.get("exclude_paths") or []) if user_settings else [],
+            timeout_multiplier=user_settings.get("timeout_multiplier") if user_settings else None,
+            tool_timeouts=dict(user_settings.get("tool_timeouts") or {}) if user_settings else {},
         )
         if repo_cfg is not None:
             apply_repo_config(config, repo_cfg, explicit_fields=explicit_fields, explicit_tools=tools_override)
-            if repo_cfg.exclude_paths:
-                print(
-                    "Note: exclude_paths in .scanseal.toml is validated and reserved for v0.5.0 (path exclusion filtering is not applied yet).",
-                    file=sys.stderr,
-                )
         check_scan_allowed(config)      # refuse before any tool starts, with the UI's own message
     except (AuthorizationError, ConfigFileError, ValueError) as e:
         print(f"Refused: {scrub(str(e), secrets)}", file=sys.stderr)
@@ -192,6 +203,7 @@ def main(argv: List[str], scan: Optional[Callable] = None, *,
         return 2
 
     cloned_repo_cfgs: list = []
+    excluded_counts: list = []
     try:
         if scan is not None:
             state, findings, tools = scan(config)
@@ -204,6 +216,7 @@ def main(argv: List[str], scan: Optional[Callable] = None, *,
                 auto_repo_config=bool(a.repo and not a.no_config and not a.config),
                 explicit_overrides={"fields": explicit_fields, "tools": tools_override},
                 repo_cfg_out=cloned_repo_cfgs,
+                excluded_count_out=excluded_counts,
             )
     except Exception as e:
         print(f"Scan failed: {type(e).__name__}: {scrub(str(e), secrets)}", file=sys.stderr)
@@ -211,13 +224,9 @@ def main(argv: List[str], scan: Optional[Callable] = None, *,
     finally:
         lock.release()
 
+    excluded_count = excluded_counts[0] if excluded_counts else 0
     if cloned_repo_cfgs:
         repo_cfg = cloned_repo_cfgs[0]
-        if repo_cfg.exclude_paths:
-            print(
-                "Note: exclude_paths in .scanseal.toml is validated and reserved for v0.5.0 (path exclusion filtering is not applied yet).",
-                file=sys.stderr,
-            )
     fail_on = a.fail_on or (repo_cfg.fail_on if repo_cfg and repo_cfg.fail_on else "high")
 
     if state != "complete":
@@ -233,22 +242,23 @@ def main(argv: List[str], scan: Optional[Callable] = None, *,
     ]
 
     # Apply active suppressions from ScanHistory (without creating history.db when absent)
+    finding_dicts = [f.to_dict() for f in findings]
     active_suppressions: dict = {}
     db_path = Path(history_db) if history_db else DEFAULT_DB
     if not a.ignore_suppressions and db_path.is_file():
         try:
-            active_suppressions = ScanHistory(db_path)._active_suppressions(
-                config.target_url, config.repo_url or config.source_path
+            active_suppressions = ScanHistory(db_path).match_suppressions(
+                finding_dicts, config.target_url, config.repo_url or config.source_path
             )
         except Exception:
             active_suppressions = {}
 
     visible_findings = []
     suppressed_dicts = []
-    for f in findings:
-        if f.id and f.id in active_suppressions:
-            d = f.to_dict()
-            d["suppressed"] = active_suppressions[f.id]
+    for f, d in zip(findings, finding_dicts):
+        sup = active_suppressions.get(f.id) if f.id else None
+        if sup is not None:
+            d = {**d, "suppressed": sup}
             suppressed_dicts.append(d)
         else:
             visible_findings.append(f)
@@ -285,6 +295,8 @@ def main(argv: List[str], scan: Optional[Callable] = None, *,
                     "profile": config.profile,
                     "tools": safe_tools,
                     "enrichment": enrichment,
+                    "exclude_paths": list(config.exclude_paths),
+                    "excluded_count": excluded_count,
                 },
                 "findings": visible_dicts,
                 "suppressed": suppressed_dicts,
@@ -296,12 +308,14 @@ def main(argv: List[str], scan: Optional[Callable] = None, *,
             html = render_html(
                 visible_dicts, target_label, safe_tools,
                 suppressed=len(suppressed_dicts), enrichment=enrichment,
+                exclude_paths=config.exclude_paths, excluded_count=excluded_count,
             )
             with open(a.html, "w", encoding="utf-8") as fh:
                 fh.write(html)
         if a.pdf:
             from scanners.report_pdf import write_pdf
-            write_pdf(visible_dicts, a.pdf, target_label, safe_tools, enrichment=enrichment)
+            write_pdf(visible_dicts, a.pdf, target_label, safe_tools, enrichment=enrichment,
+                      exclude_paths=config.exclude_paths, excluded_count=excluded_count)
         if a.sbom and scan is not None and not os.path.isfile(a.sbom):
             from scanners.sbom import write_sbom
             if config.source_path and os.path.isdir(config.source_path):

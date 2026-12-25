@@ -18,7 +18,7 @@ For each finding it:
 import hashlib
 import os
 import re
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
 from scanners.data_types import Finding, Severity
@@ -123,10 +123,79 @@ def _origin_path(url: str) -> Tuple[str, str]:
     return f"{p.scheme}://{(p.hostname or '').lower()}:{port}", (p.path.rstrip("/") or "/")
 
 
+def _fp_rel_path(path: str) -> str:
+    """Normalize a relative file path the same way _rel() does for stored locations."""
+    path = (path or "").replace("\\", "/")
+    path = path[2:] if path.startswith("./") else path
+    return path.lower() if os.name == "nt" else path
+
+
+def _evidence_snippet(evidence: Optional[str], title: str = "") -> str:
+    for raw in (evidence or "").splitlines():
+        if raw.strip():
+            return re.sub(r"\s+", " ", raw).strip()[:200]
+    return re.sub(r"\s+", " ", (title or "")).strip().lower()[:200]
+
+
+def compute_fingerprint(f: Finding, kind: str, rel_path: str) -> Optional[str]:
+    """Location-independent fingerprint for code/secret findings: excludes the line number,
+    so a finding keeps its fingerprint when the code moves down the file. None for other kinds."""
+    if kind not in ("code", "secret") or not rel_path:
+        return None
+    rule_id_or_cwe = (f.rule_id or (f.cwe_ids[0] if f.cwe_ids else "") or "").strip().lower()
+    snippet = _evidence_snippet(f.evidence, f.title)
+    digest = hashlib.sha1(repr((kind, rel_path, rule_id_or_cwe, snippet)).encode(),
+                          usedforsecurity=False).hexdigest()[:12].upper()
+    return "FP-" + digest
+
+
+def finding_fingerprint(finding_dict: dict) -> Optional[str]:
+    """Fingerprint of a stored finding dict: its stored fingerprint, else computed from its fields."""
+    if not isinstance(finding_dict, dict):
+        return None
+    stored = finding_dict.get("fingerprint")
+    if stored:
+        return stored
+    loc = (finding_dict.get("location") or "").strip()
+    title = finding_dict.get("title") or ""
+    if loc.startswith(("http://", "https://")):
+        return None
+    tool_source = finding_dict.get("tool_source") or []
+    if any("MOCK" in str(t).upper() for t in tool_source):
+        return None
+    rule_id = str(finding_dict.get("rule_id") or "")
+    if rule_id.startswith(("trivy.license", "guarddog.")):
+        return None
+    fid = str(finding_dict.get("id") or "")
+    title_l = title.lower()
+    if finding_dict.get("cve_ids") or fid.startswith(("TRIVY-CVE", "TRIVY-GHSA", "PIP-", "NPM-")) \
+            or title_l.startswith("vulnerable dependency"):
+        return None
+    if fid.startswith("NMAP-") or title_l.startswith("open port") or " -> " in loc:
+        return None
+    if loc:
+        path, _ = _split_file_loc(loc)
+    else:
+        path = finding_dict.get("file_path") or ""
+    if not path:
+        return None
+    rel_path = _fp_rel_path(path)
+    cwe_ids = finding_dict.get("cwe_ids") or []
+    kind = "secret" if cwe_ids and cwe_ids[0] == "CWE-798" else "code"
+    rule_id_or_cwe = (rule_id or (cwe_ids[0] if cwe_ids else "") or "").strip().lower()
+    snippet = _evidence_snippet(finding_dict.get("evidence"), title)
+    digest = hashlib.sha1(repr((kind, rel_path, rule_id_or_cwe, snippet)).encode(),
+                          usedforsecurity=False).hexdigest()[:12].upper()
+    return "FP-" + digest
+
+
 class FindingNormalizer:
-    def __init__(self, source_root: str = "", strip_root: bool = False):
+    def __init__(self, source_root: str = "", strip_root: bool = False,
+                 exclude_fn: Optional[Callable[[str], bool]] = None):
         self.source_root = os.path.abspath(source_root) if source_root else ""
         self.strip_root = strip_root       # a temporary clone: shown paths are repo-relative, the folder name never appears
+        self.exclude_fn = exclude_fn       # optional path predicate: excluded findings are dropped and counted
+        self.excluded_count = 0
         self.by_key: Dict[tuple, Finding] = {}
         self._dep_alias: Dict[tuple, tuple] = {}   # (pkg, any vuln id/alias) -> key
 
@@ -136,6 +205,11 @@ class FindingNormalizer:
             f.scanner_name = phase or "Unknown"
         if self.strip_root and self.source_root:
             f.file_path, f.location = self._shown(f.file_path), self._shown(f.location)
+        if self.exclude_fn is not None:
+            candidate = self._exclude_candidate(f)
+            if candidate and self.exclude_fn(candidate):
+                self.excluded_count += 1
+                return f, False
         f.tool_source = list(f.tool_source or [])
         f.cve_ids = sorted(set(f.cve_ids or []))
         f.references = list(dict.fromkeys(f.references or []))
@@ -151,6 +225,7 @@ class FindingNormalizer:
         code = "A06" if key[0] == "dep" else next(
             (CWE_TO_OWASP[n] for n in map(_cwe_num, f.cwe_ids) if n in CWE_TO_OWASP), _KIND_OWASP.get(key[0]))
         f.owasp_category = owasp_label(code) if code else ""
+        f.fingerprint = compute_fingerprint(f, key[0], key[1])
         if key in self.by_key:
             return self._merge(self.by_key[key], f), False
         f.id = "SA-" + hashlib.sha1(repr(key).encode(), usedforsecurity=False).hexdigest()[:10].upper()
@@ -194,6 +269,22 @@ class FindingNormalizer:
         path = path.replace("\\", "/")
         path = path[2:] if path.startswith("./") else path
         return path.lower() if os.name == "nt" else path    # Windows paths ignore case; Config.py and config.py differ elsewhere
+
+    def _exclude_candidate(self, f: Finding) -> Optional[str]:
+        """Path to test against exclude_fn: file_path, else the file part of a non-URL/non-port location
+        (including the manifest path on the left of 'manifest -> pkg@ver')."""
+        if f.file_path:
+            return f.file_path
+        loc = (f.location or "").strip()
+        if not loc or loc.startswith(("http://", "https://")):
+            return None
+        if (f.id or "").startswith("NMAP-") or (f.title or "").lower().startswith("open port"):
+            return None
+        if " -> " in loc:
+            left = loc.split(" -> ", 1)[0].strip()
+            return left or None
+        path, _ = _split_file_loc(loc)
+        return path or None
 
     def _key(self, f: Finding, hdr) -> Tuple[tuple, List[tuple]]:
         loc = (f.location or "").strip()
@@ -252,4 +343,6 @@ class FindingNormalizer:
             cur.cvss_score = new.cvss_score
         if new.scanner_name and new.scanner_name not in cur.scanner_name.split(", "):
             cur.scanner_name += ", " + new.scanner_name
+        if not cur.fingerprint and new.fingerprint:
+            cur.fingerprint = new.fingerprint
         return cur

@@ -7,7 +7,7 @@ how hard (profile), and which phases run. Profiles map to concrete tool settings
 """
 
 from dataclasses import dataclass, field
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 PHASES = ("network", "sast", "dependency", "dast")
 
@@ -16,8 +16,8 @@ PROFILE_RANK: Dict[str, int] = {"quick": 0, "standard": 1, "deep": 2}
 PROFILES: Dict[str, dict] = {
     "quick":    {"zap_depth": "shallow", "zap_timeout": 300,  "nmap": False, "zap_ajax_minutes": 0,
                  "label": "Quick - fast passive check: headers, TLS, DNS, Semgrep, Gitleaks, Trivy & passive ZAP (~1-3 min)"},
-    "standard": {"zap_depth": "medium",  "zap_timeout": 900,  "nmap": True,  "zap_ajax_minutes": 3,
-                 "label": "Standard - release gate: adds Nmap, WAF check, Checkov, TruffleHog, Grype, ZAP active, Katana, Nuclei & ffuf (~5-15 min)"},
+    "standard": {"zap_depth": "medium",  "zap_timeout": 1800,  "nmap": True,  "zap_ajax_minutes": 3,
+                 "label": "Standard - release gate: adds Nmap, WAF check, Checkov, TruffleHog, Grype, ZAP active, Katana, Nuclei & ffuf (~5-60 min)"},
     "deep":     {"zap_depth": "deep",    "zap_timeout": 3600, "nmap": True,  "zap_ajax_minutes": 10,
                  "label": "Deep - exhaustive audit: adds recursive feroxbuster, deep Dalfox XSS fuzzing & extended ZAP/Nuclei (~20-60 min)"},
 }
@@ -72,6 +72,10 @@ class ScanConfig:
     repo_url: str = ""                   # https://github.com/<owner>/<repo>: cloned for the scan, then deleted (scanners.repo)
     shallow: bool = False                # repo only: latest commit, skips the history (older leaked secrets stay hidden)
     licenses: bool = False               # Trivy license notes (Low/Info, never a vulnerability); off unless switched on
+    project_id: Optional[int] = None     # saved project (scan preset) this scan belongs to
+    exclude_paths: List[str] = field(default_factory=list)      # repo-relative glob patterns filtered from source findings
+    timeout_multiplier: Optional[float] = None                   # user setting: multiply each tool's base timeout
+    tool_timeouts: Dict[str, int] = field(default_factory=dict)  # per-tool timeout overrides in seconds
     crawled: List[str] = field(default_factory=list, init=False, repr=False, compare=False)   # set by Katana during the scan, read by Dalfox, SQLMap, Nuclei
     detected_tech: List[str] = field(default_factory=list, init=False, repr=False, compare=False)  # set by httpx (network), read by Nuclei (Standard)
 

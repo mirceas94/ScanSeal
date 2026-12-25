@@ -52,11 +52,12 @@ class KatanaAdapter(ToolAdapter):
         return self.limits[2] + 60
 
     def build_cmd(self, exe, target, workdir):
-        depth, _, secs = self.limits
+        depth, _, _ = self.limits
+        budget = max(30, self.effective_timeout() - 60)
         self._target = target
         self._out = os.path.join(workdir, "katana.jsonl")
         cmd = [exe, "-u", target, "-jsonl", "-o", self._out, "-silent", "-nc", "-duc", "-fs", "fqdn",
-               "-d", str(depth), "-c", "5", "-rl", "50", "-timeout", "5", "-retry", "0", "-ct", f"{secs}s", "-ef", _STATIC]
+               "-d", str(depth), "-c", "5", "-rl", "50", "-timeout", "5", "-retry", "0", "-ct", f"{budget}s", "-ef", _STATIC]
         header = self._auth_header()
         if header:
             hdr_path = os.path.join(workdir, "katana-headers.txt")

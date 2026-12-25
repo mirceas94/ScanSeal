@@ -6,6 +6,7 @@ import logging
 import os
 
 from scanners.data_types import Severity
+from scanners.exclude import is_excluded
 from tools.adapters import register, ToolAdapter
 
 _SKIP = {".git", ".venv", "venv", "node_modules", "__pycache__", "site-packages", "build", "dist"}
@@ -26,9 +27,12 @@ class HadolintAdapter(ToolAdapter):
     name = "hadolint"
     ok_codes = (0, 1)        # exit 1 = rule violations found
     timeout = 300
+    _files = ()
 
     def applies(self, target):
-        self._files = find_dockerfiles(target)
+        exclude_paths = getattr(self.config, "exclude_paths", ()) or ()
+        self._files = [f for f in find_dockerfiles(target)
+                       if not is_excluded(f, exclude_paths, target)]
         return bool(self._files)
 
     def build_cmd(self, exe, target, workdir):

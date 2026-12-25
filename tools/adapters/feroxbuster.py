@@ -23,7 +23,8 @@ class FeroxbusterAdapter(DiscoveryAdapter):
             logout_rx = self._auth_logout_regex()
             cfg_path = os.path.join(workdir, "ferox-config.toml")
             lines = [
-                f"headers = {{ {json.dumps(pair[0])} = {json.dumps(pair[1])} }}",
+                f"headers = {{ {json.dumps(pair[0], ensure_ascii=False)} = "
+                f"{json.dumps(pair[1], ensure_ascii=False)} }}",
                 "redirects = false",
             ]
             if logout_rx:
@@ -33,9 +34,10 @@ class FeroxbusterAdapter(DiscoveryAdapter):
             wordlist = wordlist_for(workdir, logout_rx)
         else:
             self.cwd = None
+        budget = max(30, self.effective_timeout() - 30)
         return [exe, "-u", target, "-w", wordlist, "--json", "-o", self._out, "--silent", "--no-state",
                 "-d", "3" if self.deep else "2", "-t", "20", "--rate-limit", "50", "--timeout", "5",
-                "--time-limit", f"{int(self.timeout) - 30}s", "-s", *map(str, HIT_CODES)]
+                "--time-limit", f"{budget}s", "-s", *map(str, HIT_CODES)]
 
     def parse(self, result, workdir):
         if not os.path.exists(self._out):

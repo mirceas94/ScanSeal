@@ -27,43 +27,42 @@ the programs the installer only **downloads and runs as separate programs**. Gen
 | pywebview 6.2.1 | BSD License | https://pywebview.flowrl.com/ |
 | requests 2.34.2 | Apache Software License | https://requests.readthedocs.io |
 | setuptools 84.2.1 | MIT | https://github.com/pypa/setuptools |
-| starlette 1.10.0 | BSD-3-Clause | https://github.com/Kludex/starlette |
+| starlette 1.11.2 | BSD-3-Clause | https://github.com/Kludex/starlette |
 | typing_extensions 4.16.0 | PSF-2.0 | https://github.com/python/typing_extensions/issues |
 | typing-inspection 0.4.5 | MIT | https://github.com/pydantic/typing-inspection |
 | urllib3 2.8.1 | MIT | https://github.com/urllib3/urllib3/blob/main/CHANGES.rst |
-| uvicorn 0.55.0 | BSD-3-Clause | https://github.com/Kludex/uvicorn/releases |
+| uvicorn 0.58.0 | BSD-3-Clause | https://github.com/Kludex/uvicorn/releases |
 | websockets 17.4 | BSD-3-Clause | https://github.com/python-websockets/websockets |
-| @fontsource-variable/jetbrains-mono 5.3.0 | OFL-1.1 | https://www.npmjs.com/package/@fontsource-variable/jetbrains-mono |
-| @fontsource-variable/public-sans 5.3.0 | OFL-1.1 | https://www.npmjs.com/package/@fontsource-variable/public-sans |
-| @radix-ui/env-check 0.0.2 | MIT | https://www.npmjs.com/package/@radix-ui/env-check |
-| @radix-ui/primitive 1.2.1 | MIT | https://www.npmjs.com/package/@radix-ui/primitive |
-| @radix-ui/react-compose-refs 1.1.6 | MIT | https://www.npmjs.com/package/@radix-ui/react-compose-refs |
-| @radix-ui/react-context 1.3.1 | MIT | https://www.npmjs.com/package/@radix-ui/react-context |
-| @radix-ui/react-dialog 1.3.2 | MIT | https://www.npmjs.com/package/@radix-ui/react-dialog |
-| @radix-ui/react-dismissable-layer 1.2.2 | MIT | https://www.npmjs.com/package/@radix-ui/react-dismissable-layer |
-| @radix-ui/react-focus-guards 1.2.1 | MIT | https://www.npmjs.com/package/@radix-ui/react-focus-guards |
-| @radix-ui/react-focus-scope 1.3.2 | MIT | https://www.npmjs.com/package/@radix-ui/react-focus-scope |
-| @radix-ui/react-id 1.1.5 | MIT | https://www.npmjs.com/package/@radix-ui/react-id |
-| @radix-ui/react-portal 1.2.1 | MIT | https://www.npmjs.com/package/@radix-ui/react-portal |
-| @radix-ui/react-presence 1.1.12 | MIT | https://www.npmjs.com/package/@radix-ui/react-presence |
-| @radix-ui/react-primitive 2.2.1 | MIT | https://www.npmjs.com/package/@radix-ui/react-primitive |
-| @radix-ui/react-slot 1.5.1 | MIT | https://www.npmjs.com/package/@radix-ui/react-slot |
-| @radix-ui/react-use-callback-ref 1.1.6 | MIT | https://www.npmjs.com/package/@radix-ui/react-use-callback-ref |
-| @radix-ui/react-use-controllable-state 1.3.1 | MIT | https://www.npmjs.com/package/@radix-ui/react-use-controllable-state |
-| @radix-ui/react-use-effect-event 0.0.6 | MIT | https://www.npmjs.com/package/@radix-ui/react-use-effect-event |
-| @radix-ui/react-use-layout-effect 1.1.5 | MIT | https://www.npmjs.com/package/@radix-ui/react-use-layout-effect |
+| @fontsource-variable/jetbrains-mono 5.3.1 | OFL-1.1 | https://www.npmjs.com/package/@fontsource-variable/jetbrains-mono |
+| @fontsource-variable/public-sans 5.3.1 | OFL-1.1 | https://www.npmjs.com/package/@fontsource-variable/public-sans |
+| @radix-ui/react-compose-refs 1.1.7 | MIT | https://www.npmjs.com/package/@radix-ui/react-compose-refs |
+| @radix-ui/react-context 1.3.2 | MIT | https://www.npmjs.com/package/@radix-ui/react-context |
+| @radix-ui/react-dialog 1.3.6 | MIT | https://www.npmjs.com/package/@radix-ui/react-dialog |
+| @radix-ui/react-dismissable-layer 1.2.5 | MIT | https://www.npmjs.com/package/@radix-ui/react-dismissable-layer |
+| @radix-ui/react-focus-guards 1.2.2 | MIT | https://www.npmjs.com/package/@radix-ui/react-focus-guards |
+| @radix-ui/react-focus-scope 1.3.5 | MIT | https://www.npmjs.com/package/@radix-ui/react-focus-scope |
+| @radix-ui/react-id 1.1.7 | MIT | https://www.npmjs.com/package/@radix-ui/react-id |
+| @radix-ui/react-portal 1.3.1 | MIT | https://www.npmjs.com/package/@radix-ui/react-portal |
+| @radix-ui/react-presence 1.1.15 | MIT | https://www.npmjs.com/package/@radix-ui/react-presence |
+| @radix-ui/react-primitive 2.2.4 | MIT | https://www.npmjs.com/package/@radix-ui/react-primitive |
+| @radix-ui/react-slot 1.5.4 | MIT | https://www.npmjs.com/package/@radix-ui/react-slot |
+| @radix-ui/react-use-callback-ref 1.1.7 | MIT | https://www.npmjs.com/package/@radix-ui/react-use-callback-ref |
+| @radix-ui/react-use-controllable-state 1.3.4 | MIT | https://www.npmjs.com/package/@radix-ui/react-use-controllable-state |
+| @radix-ui/react-use-effect-event 0.0.7 | MIT | https://www.npmjs.com/package/@radix-ui/react-use-effect-event |
+| @radix-ui/react-use-layout-effect 1.1.6 | MIT | https://www.npmjs.com/package/@radix-ui/react-use-layout-effect |
+| @radix-ui/utils 0.0.6 | MIT | https://www.npmjs.com/package/@radix-ui/utils |
 | class-variance-authority 0.7.1 | Apache-2.0 | https://www.npmjs.com/package/class-variance-authority |
 | clsx 2.1.1 | MIT | https://www.npmjs.com/package/clsx |
 | cookie 1.1.1 | MIT | https://www.npmjs.com/package/cookie |
 | detect-node-es 1.1.0 | MIT | https://www.npmjs.com/package/detect-node-es |
 | get-nonce 1.0.1 | MIT | https://www.npmjs.com/package/get-nonce |
-| lucide-react 1.83.0 | ISC | https://www.npmjs.com/package/lucide-react |
+| lucide-react 1.94.0 | ISC | https://www.npmjs.com/package/lucide-react |
 | react 19.3.1 | MIT | https://www.npmjs.com/package/react |
 | react-dom 19.3.1 | MIT | https://www.npmjs.com/package/react-dom |
 | react-remove-scroll 2.7.2 | MIT | https://www.npmjs.com/package/react-remove-scroll |
 | react-remove-scroll-bar 2.3.8 | MIT | https://www.npmjs.com/package/react-remove-scroll-bar |
-| react-router 7.18.7 | MIT | https://www.npmjs.com/package/react-router |
-| react-router-dom 7.18.7 | MIT | https://www.npmjs.com/package/react-router-dom |
+| react-router 7.18.8 | MIT | https://www.npmjs.com/package/react-router |
+| react-router-dom 7.18.8 | MIT | https://www.npmjs.com/package/react-router-dom |
 | react-style-singleton 2.2.3 | MIT | https://www.npmjs.com/package/react-style-singleton |
 | scheduler 0.28.0 | MIT | https://www.npmjs.com/package/scheduler |
 | set-cookie-parser 2.7.3 | MIT | https://www.npmjs.com/package/set-cookie-parser |
@@ -1388,7 +1387,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 ```
 
-#### starlette 1.10.0
+#### starlette 1.11.2
 
 ```text
 Copyright © 2018, [Encode OSS Ltd](https://www.encode.io/).
@@ -1756,7 +1755,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### uvicorn 0.55.0
+#### uvicorn 0.58.0
 
 ```text
 Copyright © 2017-present, [Encode OSS Ltd](https://www.encode.io/).
@@ -1819,7 +1818,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### License texts: web interface (npm)
 
-#### @fontsource-variable/jetbrains-mono 5.3.0
+#### @fontsource-variable/jetbrains-mono 5.3.1
 
 ```text
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) JetBrainsMono-Italic[wght].ttf: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
@@ -1917,7 +1916,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-#### @fontsource-variable/public-sans 5.3.0
+#### @fontsource-variable/public-sans 5.3.1
 
 ```text
 Copyright 2015 The Public Sans Project Authors (https://github.com/uswds/public-sans) PublicSans-Italic[wght].ttf: Copyright 2015 The Public Sans Project Authors (https://github.com/uswds/public-sans)
@@ -2015,7 +2014,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-#### @radix-ui/env-check 0.0.2
+#### @radix-ui/react-compose-refs 1.1.7
 
 ```text
 MIT License
@@ -2041,7 +2040,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### @radix-ui/primitive 1.2.1
+#### @radix-ui/react-context 1.3.2
 
 ```text
 MIT License
@@ -2067,7 +2066,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### @radix-ui/react-compose-refs 1.1.6
+#### @radix-ui/react-dialog 1.3.6
 
 ```text
 MIT License
@@ -2093,7 +2092,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### @radix-ui/react-context 1.3.1
+#### @radix-ui/react-dismissable-layer 1.2.5
 
 ```text
 MIT License
@@ -2119,7 +2118,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### @radix-ui/react-dialog 1.3.2
+#### @radix-ui/react-focus-guards 1.2.2
 
 ```text
 MIT License
@@ -2145,7 +2144,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### @radix-ui/react-dismissable-layer 1.2.2
+#### @radix-ui/react-focus-scope 1.3.5
 
 ```text
 MIT License
@@ -2171,7 +2170,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### @radix-ui/react-focus-guards 1.2.1
+#### @radix-ui/react-id 1.1.7
 
 ```text
 MIT License
@@ -2197,7 +2196,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### @radix-ui/react-focus-scope 1.3.2
+#### @radix-ui/react-portal 1.3.1
 
 ```text
 MIT License
@@ -2223,7 +2222,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### @radix-ui/react-id 1.1.5
+#### @radix-ui/react-presence 1.1.15
 
 ```text
 MIT License
@@ -2249,7 +2248,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### @radix-ui/react-portal 1.2.1
+#### @radix-ui/react-primitive 2.2.4
 
 ```text
 MIT License
@@ -2275,7 +2274,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### @radix-ui/react-presence 1.1.12
+#### @radix-ui/react-slot 1.5.4
 
 ```text
 MIT License
@@ -2301,7 +2300,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### @radix-ui/react-primitive 2.2.1
+#### @radix-ui/react-use-callback-ref 1.1.7
 
 ```text
 MIT License
@@ -2327,7 +2326,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### @radix-ui/react-slot 1.5.1
+#### @radix-ui/react-use-controllable-state 1.3.4
 
 ```text
 MIT License
@@ -2353,7 +2352,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### @radix-ui/react-use-callback-ref 1.1.6
+#### @radix-ui/react-use-effect-event 0.0.7
 
 ```text
 MIT License
@@ -2379,7 +2378,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### @radix-ui/react-use-controllable-state 1.3.1
+#### @radix-ui/react-use-layout-effect 1.1.6
 
 ```text
 MIT License
@@ -2405,33 +2404,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### @radix-ui/react-use-effect-event 0.0.6
-
-```text
-MIT License
-
-Copyright (c) 2022 WorkOS
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-#### @radix-ui/react-use-layout-effect 1.1.5
+#### @radix-ui/utils 0.0.6
 
 ```text
 MIT License
@@ -2746,7 +2719,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### lucide-react 1.83.0
+#### lucide-react 1.94.0
 
 ```text
 ISC License
@@ -2878,7 +2851,7 @@ SOFTWARE.
 (no license file in the package: see the project page)
 ```
 
-#### react-router 7.18.7
+#### react-router 7.18.8
 
 ```text
 MIT License
@@ -2906,7 +2879,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### react-router-dom 7.18.7
+#### react-router-dom 7.18.8
 
 ```text
 MIT License
@@ -3133,7 +3106,7 @@ modify them, so their licenses do not apply to ScanSeal's code. Their terms appl
 | zizmor | MIT | pip zizmor | https://github.com/zizmorcore/zizmor |
 | GuardDog | Apache-2.0 | pip guarddog==2.10.0 | https://github.com/DataDog/guarddog |
 | Schemathesis | MIT | pip schemathesis | https://github.com/schemathesis/schemathesis |
-| SkillSpector | Apache-2.0 | pip skillspector @ https://files.pythonhosted.org/packages/bd/ef/5d3e1d3c0b7c8c4081eb0e350456cc88b3c15b56a51700825037f40e58a1/skillspector-2.13.8-py3-none-any.whl#sha256=ad3e91a23830434d798cba46d3cf7b431990f64e6b7397939713305e55da1332 | https://github.com/NVIDIA/SkillSpector |
+| SkillSpector | Apache-2.0 | pip skillspector @ https://files.pythonhosted.org/packages/2e/41/daeae520d50b40641eea81f4da62f507bd041ead1839f5dafc41e54a3494/skillspector-2.14.0-py3-none-any.whl#sha256=c3e5b68d1094562676cfaf2b12c15935cac06f7b9e9916498cec6b61419109af | https://github.com/NVIDIA/SkillSpector |
 | WAFW00F | BSD-3-Clause | pip wafw00f | https://github.com/EnableSecurity/wafw00f |
 | checkdmarc | Apache-2.0 | pip checkdmarc | https://github.com/domainaware/checkdmarc |
 | ShellCheck | GPL-3.0 | winget koalaman.shellcheck | https://www.shellcheck.net/ |

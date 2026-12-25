@@ -19,6 +19,7 @@ from typing import List, Optional
 from dataclasses import dataclass
 
 from scanners.data_types import Finding, Severity
+from scanners.exclude import is_excluded, semgrep_exclude_args
 from tools.binpath import which
 from scanners.events import arun_cmd, ticking, tool_status
 
@@ -31,14 +32,22 @@ SECRET_SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dis
 SECRET_MAX_BYTES = 1024 * 1024
 
 
-def secret_files(root):
-    """Paths under `root` worth a secret pattern check (see SECRET_EXTS), without descending into SECRET_SKIP_DIRS."""
+def secret_files(root, exclude_paths=()):
+    """Paths under `root` worth a secret pattern check (see SECRET_EXTS), without descending into SECRET_SKIP_DIRS
+    or folders/files matching `exclude_paths`."""
+    patterns = tuple(exclude_paths or ())
     for folder, dirs, files in os.walk(root):
-        dirs[:] = [d for d in dirs if d not in SECRET_SKIP_DIRS]
+        if patterns:
+            dirs[:] = [d for d in dirs if d not in SECRET_SKIP_DIRS
+                       and not is_excluded(os.path.join(folder, d), patterns, root)]
+        else:
+            dirs[:] = [d for d in dirs if d not in SECRET_SKIP_DIRS]
         for name in files:
             low = name.lower()
             if os.path.splitext(low)[1] in SECRET_EXTS or low.startswith(".env"):
                 path = os.path.join(folder, name)
+                if patterns and is_excluded(path, patterns, root):
+                    continue
                 try:
                     if os.path.getsize(path) <= SECRET_MAX_BYTES:
                         yield path
@@ -92,6 +101,7 @@ class SASTScanner:
     
     def __init__(self, config_path: Optional[str] = None):
         self.config_path = config_path or str(Path(__file__).parent.parent / "configs" / "semgrep.yml")
+        self.exclude_paths = []
         
         # Semgrep default rules for web application security
         self.default_rules = [
@@ -147,7 +157,12 @@ class SASTScanner:
                 # Always run secret checks even without Semgrep
                 logging.info("Running secret pattern checks...")
                 ctx = getattr(self, 'ctx', None)
-                candidates = list(secret_files(target_path))
+                exclude_paths = getattr(self, "exclude_paths", ()) or ()
+                candidates = list(secret_files(target_path, exclude_paths))
+                if exclude_paths:
+                    source_root = str(target_path)
+                    candidates = [p for p in candidates
+                                  if not is_excluded(p, exclude_paths, source_root)]
                 if ctx:
                     ctx.log(f"Scanning {len(candidates)} file(s) with built-in secret patterns", tool="secrets")
                 t_sec = time.monotonic()
@@ -186,7 +201,12 @@ class SASTScanner:
             tool_status(ctx, "semgrep", "missing", 0, "not installed")
             return findings
 
-        cmd = [semgrep, "scan", "--json", "--quiet", "--config", self.config_path, directory]
+        exclude_paths = getattr(self, "exclude_paths", ()) or ()
+        try:
+            exclude_args = semgrep_exclude_args(exclude_paths)
+        except ValueError:
+            exclude_args = []
+        cmd = [semgrep, "scan", "--json", "--quiet", "--config", self.config_path, *exclude_args, directory]
         rules = os.environ.get("SEMGREP_RULES", "")
         if rules:
             cmd[-1:-1] = ["--config", rules]

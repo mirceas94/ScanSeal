@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
+### Added
+- **Saved Projects (scan presets)** — save target, profile, scope, API/GraphQL URLs, license notes, and tool overrides as named presets on **New scan**, reload or update them in one click, and filter **Scans** by project. When a scan belongs to a Saved Project, **Compare** and **Trends** follow the project across target port or URL changes. Presets never store login headers, passwords, or authorization flags.
+- **Bulk suppress & Suppression Manager** — select multiple findings on a scan's results (including `Shift+Click` range selection and **Select all visible**) and suppress them in one step. A new **Suppressions** tab on **Scans** (`/scans?tab=suppressions`) lists every active, expiring (`<14 days`), and expired suppression with search, filters, and single or bulk **Revoke**.
+- **Line-drift resilient suppressions** — code and secret findings now carry a location-independent fingerprint (excluding line numbers), so inserting lines earlier in a file no longer resurrects a suppressed false positive. Duplicate identical lines in the same file stay protected from ambiguous matches, and clicking **Undo** revokes fingerprint-matched suppressions cleanly.
+- **Suppression-aware Trends view** — switch between **Findings**, **Compare**, and **Trends** on any scan. An inline SVG chart (with an accessible data table toggle) plots open findings by severity and suppressed counts across up to 30 complete runs alongside clickable release-gate verdict markers (`READY`, `NOT READY`, `INCOMPLETE`) that reflect active suppressions and broken tools.
+- **Custom timeouts & universal path exclusions** — a new **Scan timeouts & exclusions** section in **Settings** (saved to `%USERPROFILE%\.scanseal\settings.json`) lets you scale all scanner timeouts (`0.5×`–`4.0×`), set per-tool timeout overrides (`90`–`7200` s, keeping internal crawler/fuzzer budgets valid), and configure repo-relative `exclude_paths` globs (merged with repo-local `.scanseal.toml`). Path exclusions apply uniformly across all source and dependency scanners (pre-scan where supported plus universal post-filtering) and are disclosed in the Results header and HTML, PDF, and JSON reports.
+- **Dead-token auth preflight warning** — when header auth is configured, ScanSeal probes the target URL once before DAST starts and surfaces an actionable warning (and blocks a false `READY` verdict) if the server responds with `401`/`403` or redirects to a login page.
+- **CI ergonomics on New scan & Results** — **Copy CLI command** copies the exact PowerShell-safe `scanseal-cli.exe scan ...` invocation (never copying raw secrets; emits `--auth-header-env SCANSEAL_AUTH_HEADER` for header auth), and **Save as `.scanseal.toml`** exports your current desktop form settings straight into a valid repository config file.
+
+### Changed
+- **Longer time limits in Standard scans** — ZAP and Nuclei now get up to 30 minutes each instead of 15, so fewer Standard scans stop before all checks have run. A Standard scan can now take up to about an hour.
+- **Expanded technology detection for Nuclei** — `httpx` → Nuclei tag mapping in Standard now recognizes dozens more web frameworks, gateways, and infrastructure platforms (including Astro, SvelteKit, Remix, Phoenix, Hasura, Kong, MinIO, Prometheus, Harbor, Argo CD, Vault, Directus, PocketBase, Auth0, Okta, Varnish, and more).
+- **Updated pinned scanner versions & built-in Semgrep rules** — refreshed verified SHA-256 pins for TruffleHog (`3.101.0`), OSV-Scanner (`2.8.1`), and SkillSpector (`2.14.0`); expanded built-in offline `configs/semgrep.yml` from 6 to 11 rules (adding unsafe `yaml.load`, `verify=False`, React `dangerouslySetInnerHTML`, `child_process.exec`, and `tempfile.mktemp`).
+- **Hardened multi-cookie auth headers & `build.bat` Python lookup** — ensured multi-cookie and non-ASCII `Cookie:` headers serialize safely across TOML/YAML/INI tool config files, and made `packaging/build.bat` fall back to `py -3.13` when `python` is not on `PATH`.
+- **`.scanseal.toml` `exclude_paths` is now active** — removed the v0.4.0 "reserved for v0.5.0" notice; both the desktop app and `scanseal-cli.exe` now enforce `exclude_paths` and honor line-drift fingerprints on suppressions.
+
 ## [0.4.1] - 2026-12-16
 
 ### Changed
@@ -237,7 +255,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Export to HTML, PDF, JSON, SARIF and CycloneDX SBOM.
   - Windows installer built with Inno Setup 6.
 
-[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/mirceas94/ScanSeal/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/mirceas94/ScanSeal/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/mirceas94/ScanSeal/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/mirceas94/ScanSeal/compare/v0.3.9...v0.4.0
 [0.3.9]: https://github.com/mirceas94/ScanSeal/compare/v0.3.8...v0.3.9

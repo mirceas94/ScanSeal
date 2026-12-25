@@ -30,6 +30,7 @@ import tempfile
 import time
 from typing import Iterable, List, Optional, Sequence, Tuple
 
+from backend.settings_store import effective_timeout
 from scanners.data_types import Finding, Severity
 from scanners.events import arun_cmd, child_env, ticking
 from scanners.redact import scrub, scrub_finding
@@ -141,6 +142,10 @@ class ToolAdapter:
         """False = skip quietly (e.g. a TLS tool on an http:// target); status becomes 'skipped'."""
         return True
 
+    def effective_timeout(self) -> int:
+        """Timeout in seconds after user multipliers/overrides and the 90 s floor/7200 s cap."""
+        return effective_timeout(self.config, self.name, self.timeout)
+
     # --- registry-backed facts -------------------------------------------
     @property
     def spec(self) -> ToolSpec:
@@ -173,6 +178,7 @@ class ToolAdapter:
             return self._done("missing", 0, f"{self.spec.title} is not installed")
         self._progress(0, f"{self.spec.title}: starting")
         secrets = self._auth_secrets()
+        eff_t = self.effective_timeout()
         t0 = time.monotonic()
         with tempfile.TemporaryDirectory(prefix=f"sa-{self.name}-", ignore_cleanup_errors=True) as wd:
             try:
@@ -181,11 +187,11 @@ class ToolAdapter:
                 cmd = launch(cmd[0]) + cmd[1:]      # a venv's checkov.cmd: run its script with the venv's python
                 if self.ctx:
                     safe_cmd = format_cmd_for_log(cmd, wd, secrets)
-                    self._log(f"Running {self.spec.title} (timeout {int(self.timeout)}s): {safe_cmd}")
+                    self._log(f"Running {self.spec.title} (timeout {eff_t}s): {safe_cmd}")
                 # env only when the adapter sets some: it is added to child_env(), which keeps the git hardening
                 extra = {"env": {**child_env(), **self.env}} if self.env else {}
-                async with ticking(self.ctx, self.name, self.timeout):
-                    result = await arun_cmd(cmd, self.ctx, timeout=self.timeout, cwd=self.cwd, **extra)
+                async with ticking(self.ctx, self.name, eff_t):
+                    result = await arun_cmd(cmd, self.ctx, timeout=eff_t, cwd=self.cwd, **extra)
             except subprocess.TimeoutExpired:
                 # tools that write an output file as they go leave results behind: keep them (never pass raw cmd)
                 try:
@@ -194,7 +200,7 @@ class ToolAdapter:
                     partial = []
                 for f in partial:
                     scrub_finding(f, secrets)
-                self._done("timeout", len(partial), f"stopped after {int(self.timeout)} s"
+                self._done("timeout", len(partial), f"stopped after {eff_t} s"
                            + (" (partial results kept)" if partial else ""))
                 return partial
             except FileNotFoundError as e:
