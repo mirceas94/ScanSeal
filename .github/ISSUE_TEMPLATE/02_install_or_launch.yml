@@ -1,0 +1,97 @@
+name: "Install, update or startup problem"
+description: "Installer, updater, uninstaller, SmartScreen, antivirus, or a window that will not open"
+title: "[Install]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [Troubleshooting](https://github.com/mirceas94/ScanSeal/blob/main/README.md#troubleshooting) first: it covers SmartScreen, antivirus blocks, WebView2 and Java.
+
+        > [!WARNING]
+        > This issue is **public**. Remove API keys, tokens, auth headers, passwords, private hostnames and paths before you post.
+        > A security problem in ScanSeal itself, including any way around the consent gate, goes to [private vulnerability reporting](https://github.com/mirceas94/ScanSeal/security/advisories/new).
+  - type: dropdown
+    id: stage
+    attributes:
+      label: "What fails?"
+      options:
+        - "Downloading or verifying the installer"
+        - "Installing"
+        - "Installing tools during setup"
+        - "First launch"
+        - "Window is blank or does not open"
+        - "Updating"
+        - "Uninstalling"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "ScanSeal version"
+      description: "Settings → About & updates, `scanseal-cli.exe --version`, or the release tag you downloaded."
+      placeholder: |
+        0.5.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: "Windows version and build"
+      description: "Press Win+R and run `winver`."
+      placeholder: |
+        Windows 11 23H2 (build 22631)
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: "What happened?"
+      description: "Include the exact error message."
+    validations:
+      required: true
+  - type: textarea
+    id: security-software
+    attributes:
+      label: "Antivirus or endpoint protection"
+      description: "Product name, and anything listed in Windows Security → Protection history."
+    validations:
+      required: false
+  - type: textarea
+    id: setup-log
+    attributes:
+      label: "Setup log"
+      description: "`%TEMP%\\Setup Log *.txt`. It contains your user name in paths; remove it."
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: "App diagnostics"
+      description: "Settings → About & updates → Copy diagnostics."
+      placeholder: |
+        ScanSeal v0.5.0
+        Runtime: Packaged desktop
+        OS: Windows 11
+        Python: 3.11.9
+        Scanners: 18 of 30 installed
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "Screenshots or recording"
+      description: "Drag and drop files here. Check them for private data first."
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "Before you submit"
+      options:
+        - label: "I searched the open and closed issues and this is not a duplicate."
+          required: true
+        - label: "I removed secrets, auth headers, private targets and unpatched findings about real systems from everything above."
+          required: true

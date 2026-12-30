@@ -1,0 +1,90 @@
+name: "Accessibility barrier"
+description: "Keyboard, screen reader, contrast, zoom or motion problem"
+title: "[A11y]: "
+labels: ["accessibility", "bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tell us what stops you or slows you down.
+
+        > [!WARNING]
+        > This issue is **public**. Remove API keys, tokens, auth headers, passwords, private hostnames and paths before you post.
+        > A security problem in ScanSeal itself, including any way around the consent gate, goes to [private vulnerability reporting](https://github.com/mirceas94/ScanSeal/security/advisories/new).
+  - type: dropdown
+    id: barrier
+    attributes:
+      label: "Kind of barrier"
+      options:
+        - "Keyboard or focus"
+        - "Screen reader"
+        - "Color or contrast"
+        - "Zoom, text size or layout"
+        - "Motion or animation"
+        - "Exported report"
+        - "Installer"
+        - "Other"
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: "Screen or report"
+      placeholder: |
+        Results, finding detail
+    validations:
+      required: true
+  - type: input
+    id: assistive
+    attributes:
+      label: "Assistive technology and settings"
+      placeholder: |
+        NVDA 2024.4, 200% scaling
+    validations:
+      required: false
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: "What happens?"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "What should happen?"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "ScanSeal version"
+      description: "Settings → About & updates, `scanseal-cli.exe --version`, or the release tag you downloaded."
+      placeholder: |
+        0.5.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: "Windows version and build"
+      description: "Press Win+R and run `winver`."
+      placeholder: |
+        Windows 11 23H2 (build 22631)
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "Screenshots or recording"
+      description: "Drag and drop files here. Check them for private data first."
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "Before you submit"
+      options:
+        - label: "I searched the open and closed issues and this is not a duplicate."
+          required: true
+        - label: "I removed secrets, auth headers, private targets and unpatched findings about real systems from everything above."
+          required: true

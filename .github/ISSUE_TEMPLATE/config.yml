@@ -1,5 +1,14 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Report a security vulnerability (Private)
+  - name: Report a security vulnerability (private)
     url: https://github.com/mirceas94/ScanSeal/security/advisories/new
-    about: Please do NOT open a public issue for security bugs — use GitHub's private vulnerability reporting.
+    about: Never open a public issue for a security problem in ScanSeal.
+  - name: Ask a question
+    url: https://github.com/mirceas94/ScanSeal/discussions/categories/q-a
+    about: How do I use it, what does this finding mean, is this expected?
+  - name: Share a rough idea
+    url: https://github.com/mirceas94/ScanSeal/discussions/categories/ideas
+    about: Talk it through before writing a feature request.
+  - name: Troubleshooting
+    url: https://github.com/mirceas94/ScanSeal/blob/main/README.md#troubleshooting
+    about: Quick fixes for the most common problems.

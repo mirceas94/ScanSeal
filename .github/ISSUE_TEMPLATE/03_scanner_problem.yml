@@ -1,0 +1,172 @@
+name: "Scanner problem"
+description: "A tool is missing, fails, hangs, times out, will not install, or the verdict is INCOMPLETE"
+title: "[Tool]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Open the scan and click **Inspect** next to **Scanner coverage** to see why a tool did not run.
+
+        > [!WARNING]
+        > This issue is **public**. Remove API keys, tokens, auth headers, passwords, private hostnames and paths before you post.
+        > A security problem in ScanSeal itself, including any way around the consent gate, goes to [private vulnerability reporting](https://github.com/mirceas94/ScanSeal/security/advisories/new).
+  - type: dropdown
+    id: tool
+    attributes:
+      label: "Which scanner?"
+      multiple: true
+      options:
+        - "Semgrep"
+        - "Gitleaks"
+        - "Trivy"
+        - "pip-audit"
+        - "npm audit"
+        - "Nmap"
+        - "OWASP ZAP"
+        - "Nuclei"
+        - "Bandit"
+        - "Grype"
+        - "Syft"
+        - "sslyze"
+        - "ffuf"
+        - "feroxbuster"
+        - "httpx"
+        - "WAFW00F"
+        - "checkdmarc"
+        - "Checkov"
+        - "Hadolint"
+        - "ShellCheck"
+        - "zizmor"
+        - "TruffleHog"
+        - "Katana"
+        - "Dalfox"
+        - "SQLMap"
+        - "OSV-Scanner"
+        - "GuardDog"
+        - "Schemathesis"
+        - "SkillSpector"
+        - "MCP Scanner"
+        - "Built-in: HTTP security headers"
+        - "Built-in: secret patterns"
+        - "Built-in: sensitive-data response check"
+        - "Built-in: GraphQL audit"
+        - "Several of them"
+    validations:
+      required: true
+  - type: dropdown
+    id: symptom
+    attributes:
+      label: "What goes wrong?"
+      options:
+        - "Shown as missing"
+        - "Failed during a scan"
+        - "Timed out or hangs"
+        - "Very slow"
+        - "Keeps running after Stop"
+        - "Install fails"
+        - "Update fails"
+        - "Remove fails"
+        - "Disappears after install"
+    validations:
+      required: true
+  - type: dropdown
+    id: origin
+    attributes:
+      label: "How was the tool installed?"
+      options:
+        - "By ScanSeal"
+        - "By me, outside ScanSeal"
+        - "I do not know"
+        - "It is not installed"
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: "Scan profile"
+      options:
+        - "Quick"
+        - "Standard"
+        - "Deep"
+        - "Not sure"
+        - "Not related to a scan"
+    validations:
+      required: true
+  - type: dropdown
+    id: target-type
+    attributes:
+      label: "What were you scanning?"
+      multiple: true
+      options:
+        - "Website URL"
+        - "Local source folder"
+        - "Public GitHub repository"
+        - "OpenAPI spec"
+        - "GraphQL endpoint"
+        - "Imported SARIF file"
+        - "Not related to a scan"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "ScanSeal version"
+      description: "Settings → About & updates, `scanseal-cli.exe --version`, or the release tag you downloaded."
+      placeholder: |
+        0.5.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: "Windows version and build"
+      description: "Press Win+R and run `winver`."
+      placeholder: |
+        Windows 11 23H2 (build 22631)
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: "Reason shown by ScanSeal"
+      description: "From Scanner coverage → Inspect, or the install output."
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce"
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: "App diagnostics"
+      description: "Settings → About & updates → Copy diagnostics."
+      placeholder: |
+        ScanSeal v0.5.0
+        Runtime: Packaged desktop
+        OS: Windows 11
+        Python: 3.11.9
+        Scanners: 18 of 30 installed
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "Screenshots or recording"
+      description: "Drag and drop files here. Check them for private data first."
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "Before you submit"
+      options:
+        - label: "I searched the open and closed issues and this is not a duplicate."
+          required: true
+        - label: "I removed secrets, auth headers, private targets and unpatched findings about real systems from everything above."
+          required: true

@@ -1,0 +1,48 @@
+name: "Documentation"
+description: "Something in the docs is wrong, unclear or missing"
+title: "[Docs]: "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Typos and small fixes are welcome as direct pull requests.
+
+        > [!WARNING]
+        > This issue is **public**. Remove API keys, tokens, auth headers, passwords, private hostnames and paths before you post.
+        > A security problem in ScanSeal itself, including any way around the consent gate, goes to [private vulnerability reporting](https://github.com/mirceas94/ScanSeal/security/advisories/new).
+  - type: dropdown
+    id: problem
+    attributes:
+      label: "What is wrong?"
+      options:
+        - "Incorrect"
+        - "Out of date"
+        - "Unclear"
+        - "Missing"
+        - "Broken link or image"
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: "Where?"
+      placeholder: |
+        README.md, Troubleshooting
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: "What should change?"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "Before you submit"
+      options:
+        - label: "I searched the open and closed issues and this is not a duplicate."
+          required: true
+        - label: "I removed secrets, auth headers, private targets and unpatched findings about real systems from everything above."
+          required: true

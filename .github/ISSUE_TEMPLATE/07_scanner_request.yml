@@ -1,0 +1,111 @@
+name: "Request a scanner"
+description: "Propose an open-source security tool to add"
+title: "[Scanner]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [30 scanners already included](https://github.com/mirceas94/ScanSeal/blob/main/README.md#all-30-scanners). ScanSeal never bundles scanners: a tool must install cleanly on Windows.
+
+        > [!WARNING]
+        > This issue is **public**. Remove API keys, tokens, auth headers, passwords, private hostnames and paths before you post.
+        > A security problem in ScanSeal itself, including any way around the consent gate, goes to [private vulnerability reporting](https://github.com/mirceas94/ScanSeal/security/advisories/new).
+  - type: input
+    id: tool
+    attributes:
+      label: "Tool name and project URL"
+      placeholder: |
+        gosec - https://github.com/securego/gosec
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: "License"
+      placeholder: |
+        MIT, Apache-2.0, GPL-3.0
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: "Scan stage"
+      options:
+        - "Network"
+        - "Source code"
+        - "Dependencies / supply chain"
+        - "Web app / API"
+    validations:
+      required: true
+  - type: textarea
+    id: value
+    attributes:
+      label: "What does it catch that the current scanners miss?"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: "Windows install method"
+      options:
+        - "winget package"
+        - "pip (own Python environment)"
+        - "GitHub release binary (Windows x64, pinned SHA-256)"
+        - "Other or unsure"
+    validations:
+      required: true
+  - type: dropdown
+    id: traffic
+    attributes:
+      label: "Does it send attack-like traffic to the target?"
+      options:
+        - "No"
+        - "Yes"
+        - "I do not know"
+    validations:
+      required: true
+  - type: textarea
+    id: egress
+    attributes:
+      label: "What does it send over the network?"
+      description: "Telemetry, lookups, rule downloads, account or API key needs. Say if it works offline."
+    validations:
+      required: true
+  - type: dropdown
+    id: output
+    attributes:
+      label: "Machine-readable output"
+      options:
+        - "SARIF"
+        - "JSON"
+        - "Other structured format"
+        - "Text only"
+        - "I do not know"
+    validations:
+      required: true
+  - type: textarea
+    id: maintenance
+    attributes:
+      label: "Is it maintained?"
+      description: "Last release, activity, who maintains it."
+    validations:
+      required: false
+  - type: textarea
+    id: command
+    attributes:
+      label: "Example command"
+      render: powershell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "Before you submit"
+      options:
+        - label: "I searched the open and closed issues and this is not a duplicate."
+          required: true
+        - label: "I removed secrets, auth headers, private targets and unpatched findings about real systems from everything above."
+          required: true
+        - label: "I checked that this tool is not one of the 30 already included."
+          required: true
