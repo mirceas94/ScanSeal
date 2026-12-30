@@ -1,0 +1,95 @@
+name: "Feature request"
+description: "Suggest an improvement or a new capability"
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem first. A clear problem is more useful than a finished design. For a new scanner, use the scanner form.
+
+        > [!WARNING]
+        > This issue is **public**. Remove API keys, tokens, auth headers, passwords, private hostnames and paths before you post.
+        > A security problem in ScanSeal itself, including any way around the consent gate, goes to [private vulnerability reporting](https://github.com/mirceas94/ScanSeal/security/advisories/new).
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Area"
+      options:
+        - "Scanning and profiles"
+        - "Results and triage"
+        - "History, Compare and Trends"
+        - "Reports and exports"
+        - "Saved Projects"
+        - "Tools management"
+        - "Settings"
+        - "AI help"
+        - "Command line / CI"
+        - "Installer and updates"
+        - "Privacy and safety"
+        - "Other"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: "What problem do you have?"
+    validations:
+      required: true
+  - type: textarea
+    id: who
+    attributes:
+      label: "Who has it, and how often?"
+      placeholder: |
+        Solo developer, before every release
+    validations:
+      required: false
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "What would you like to happen?"
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: "Workarounds and alternatives"
+    validations:
+      required: false
+  - type: textarea
+    id: done
+    attributes:
+      label: "How would we know it works?"
+      description: "Example input and the result you expect."
+    validations:
+      required: false
+  - type: dropdown
+    id: network
+    attributes:
+      label: "Would it send data off the computer?"
+      description: "ScanSeal is local-first."
+      options:
+        - "No"
+        - "Yes"
+        - "I do not know"
+    validations:
+      required: true
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: "Would you help?"
+      options:
+        - "I can send a pull request"
+        - "I can test it"
+        - "Only suggesting"
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "Before you submit"
+      options:
+        - label: "I searched the open and closed issues and this is not a duplicate."
+          required: true
+        - label: "I removed secrets, auth headers, private targets and unpatched findings about real systems from everything above."
+          required: true

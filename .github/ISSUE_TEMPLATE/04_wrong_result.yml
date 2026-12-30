@@ -1,0 +1,151 @@
+name: "Wrong or missing result"
+description: "False positive, missed issue, wrong severity, bad merge or wrong verdict"
+title: "[Result]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ScanSeal merges, ranks and judges what scanners report. Report here if **ScanSeal** gets that wrong, or if a built-in check or a rule in `configs/semgrep.yml` is wrong.
+
+        If the scanner gives the same wrong result when run by itself, report it to that scanner's project.
+
+        > [!WARNING]
+        > This issue is **public**. Remove API keys, tokens, auth headers, passwords, private hostnames and paths before you post.
+        > A security problem in ScanSeal itself, including any way around the consent gate, goes to [private vulnerability reporting](https://github.com/mirceas94/ScanSeal/security/advisories/new).
+  - type: dropdown
+    id: problem
+    attributes:
+      label: "What is wrong?"
+      options:
+        - "False positive"
+        - "Missed a real issue"
+        - "Wrong severity or fix order"
+        - "Same issue listed twice"
+        - "Different issues merged into one"
+        - "Wrong CWE / OWASP / CVE / KEV / EPSS data"
+        - "Wrong verdict"
+        - "Suppression does not stick"
+        - "Compare or Trends shows the wrong change"
+        - "Fix advice is wrong or unsafe"
+    validations:
+      required: true
+  - type: dropdown
+    id: tool
+    attributes:
+      label: "Reported by (or expected from)"
+      multiple: true
+      options:
+        - "Semgrep"
+        - "Gitleaks"
+        - "Trivy"
+        - "pip-audit"
+        - "npm audit"
+        - "Nmap"
+        - "OWASP ZAP"
+        - "Nuclei"
+        - "Bandit"
+        - "Grype"
+        - "Syft"
+        - "sslyze"
+        - "ffuf"
+        - "feroxbuster"
+        - "httpx"
+        - "WAFW00F"
+        - "checkdmarc"
+        - "Checkov"
+        - "Hadolint"
+        - "ShellCheck"
+        - "zizmor"
+        - "TruffleHog"
+        - "Katana"
+        - "Dalfox"
+        - "SQLMap"
+        - "OSV-Scanner"
+        - "GuardDog"
+        - "Schemathesis"
+        - "SkillSpector"
+        - "MCP Scanner"
+        - "Built-in: HTTP security headers"
+        - "Built-in: secret patterns"
+        - "Built-in: sensitive-data response check"
+        - "Built-in: GraphQL audit"
+        - "I do not know"
+    validations:
+      required: true
+  - type: dropdown
+    id: upstream
+    attributes:
+      label: "Does the scanner alone give the same result?"
+      options:
+        - "No, only ScanSeal"
+        - "Yes, and it is a built-in check or ScanSeal rule"
+        - "I did not try"
+        - "Not applicable"
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: "Rule ID, CWE or CVE"
+      placeholder: |
+        CWE-89
+    validations:
+      required: false
+  - type: textarea
+    id: example
+    attributes:
+      label: "Minimal example or steps"
+      description: "The smallest made-up code, config or HTTP response that shows it, or the steps to see it. Never paste real secrets, even expired ones."
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "What ScanSeal showed"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "What it should show, and why"
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: "Scan profile"
+      options:
+        - "Quick"
+        - "Standard"
+        - "Deep"
+        - "Not sure"
+        - "Not related to a scan"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "ScanSeal version"
+      description: "Settings → About & updates, `scanseal-cli.exe --version`, or the release tag you downloaded."
+      placeholder: |
+        0.5.0
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "Screenshots or recording"
+      description: "Drag and drop files here. Check them for private data first."
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "Before you submit"
+      options:
+        - label: "I searched the open and closed issues and this is not a duplicate."
+          required: true
+        - label: "I removed secrets, auth headers, private targets and unpatched findings about real systems from everything above."
+          required: true

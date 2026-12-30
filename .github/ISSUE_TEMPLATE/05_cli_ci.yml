@@ -1,0 +1,97 @@
+name: "Command line or CI problem"
+description: "scanseal-cli, exit codes, .scanseal.toml or a pipeline"
+title: "[CLI]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        See the [command line reference](https://github.com/mirceas94/ScanSeal/blob/main/README.md#run-scans-from-the-command-line-or-ci) for options and exit codes.
+
+        > [!WARNING]
+        > This issue is **public**. Remove API keys, tokens, auth headers, passwords, private hostnames and paths before you post.
+        > A security problem in ScanSeal itself, including any way around the consent gate, goes to [private vulnerability reporting](https://github.com/mirceas94/ScanSeal/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: "ScanSeal version"
+      description: "Settings → About & updates, `scanseal-cli.exe --version`, or the release tag you downloaded."
+      placeholder: |
+        0.5.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: "Windows version or runner image"
+      placeholder: |
+        Windows 11 (build 22631), or windows-2022
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: "Where does it run?"
+      options:
+        - "Local PowerShell"
+        - "Local Command Prompt"
+        - "GitHub Actions"
+        - "Other CI system"
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: "Command"
+      description: "Replace hosts, paths and secrets with placeholders."
+      placeholder: |
+        scanseal-cli.exe scan --source . --fail-on high --sarif results.sarif
+      render: powershell
+    validations:
+      required: true
+  - type: input
+    id: exit-expected
+    attributes:
+      label: "Exit code you expected"
+      placeholder: |
+        0
+    validations:
+      required: false
+  - type: input
+    id: exit-actual
+    attributes:
+      label: "Exit code you got"
+      placeholder: |
+        2, or: it hangs
+    validations:
+      required: false
+  - type: textarea
+    id: output
+    attributes:
+      label: "Console output"
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: ".scanseal.toml"
+      description: "Redact `scope` hosts."
+      render: toml
+    validations:
+      required: false
+  - type: textarea
+    id: expected
+    attributes:
+      label: "What did you expect to happen?"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "Before you submit"
+      options:
+        - label: "I searched the open and closed issues and this is not a duplicate."
+          required: true
+        - label: "I removed secrets, auth headers, private targets and unpatched findings about real systems from everything above."
+          required: true
