@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Contributing guide** - `.github/CONTRIBUTING.md` explains setup, checks, pull request rules and where to report what.
 - **GitHub issue forms** - nine forms covering bugs, install and startup, scanner failures, wrong or missed results, command line and CI, features, new scanners, accessibility and documentation, each with a privacy check.
 
 ## [0.5.0] - 2026-12-25
