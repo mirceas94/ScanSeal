@@ -33,11 +33,12 @@ the programs the installer only **downloads and runs as separate programs**. Gen
 | urllib3 2.8.1 | MIT | https://github.com/urllib3/urllib3/blob/main/CHANGES.rst |
 | uvicorn 0.58.0 | BSD-3-Clause | https://github.com/Kludex/uvicorn/releases |
 | websockets 17.4 | BSD-3-Clause | https://github.com/python-websockets/websockets |
-| @fontsource-variable/jetbrains-mono 5.3.1 | OFL-1.1 | https://www.npmjs.com/package/@fontsource-variable/jetbrains-mono |
+| @fontsource-variable/jetbrains-mono 6.0.0 | OFL-1.1 | https://www.npmjs.com/package/@fontsource-variable/jetbrains-mono |
 | @fontsource-variable/public-sans 5.3.1 | OFL-1.1 | https://www.npmjs.com/package/@fontsource-variable/public-sans |
 | @radix-ui/react-compose-refs 1.1.7 | MIT | https://www.npmjs.com/package/@radix-ui/react-compose-refs |
 | @radix-ui/react-context 1.3.2 | MIT | https://www.npmjs.com/package/@radix-ui/react-context |
 | @radix-ui/react-dialog 1.3.6 | MIT | https://www.npmjs.com/package/@radix-ui/react-dialog |
+| @radix-ui/react-slot 1.5.4 | MIT | https://www.npmjs.com/package/@radix-ui/react-slot |
 | @radix-ui/react-dismissable-layer 1.2.5 | MIT | https://www.npmjs.com/package/@radix-ui/react-dismissable-layer |
 | @radix-ui/react-focus-guards 1.2.2 | MIT | https://www.npmjs.com/package/@radix-ui/react-focus-guards |
 | @radix-ui/react-focus-scope 1.3.5 | MIT | https://www.npmjs.com/package/@radix-ui/react-focus-scope |
@@ -46,6 +47,8 @@ the programs the installer only **downloads and runs as separate programs**. Gen
 | @radix-ui/react-presence 1.1.15 | MIT | https://www.npmjs.com/package/@radix-ui/react-presence |
 | @radix-ui/react-primitive 2.2.4 | MIT | https://www.npmjs.com/package/@radix-ui/react-primitive |
 | @radix-ui/react-slot 1.5.4 | MIT | https://www.npmjs.com/package/@radix-ui/react-slot |
+| @radix-ui/react-slot 1.5.6 | MIT | https://www.npmjs.com/package/@radix-ui/react-slot |
+| @radix-ui/utils 0.0.8 | MIT | https://www.npmjs.com/package/@radix-ui/utils |
 | @radix-ui/react-use-callback-ref 1.1.7 | MIT | https://www.npmjs.com/package/@radix-ui/react-use-callback-ref |
 | @radix-ui/react-use-controllable-state 1.3.4 | MIT | https://www.npmjs.com/package/@radix-ui/react-use-controllable-state |
 | @radix-ui/react-use-effect-event 0.0.7 | MIT | https://www.npmjs.com/package/@radix-ui/react-use-effect-event |
@@ -56,7 +59,7 @@ the programs the installer only **downloads and runs as separate programs**. Gen
 | cookie 1.1.1 | MIT | https://www.npmjs.com/package/cookie |
 | detect-node-es 1.1.0 | MIT | https://www.npmjs.com/package/detect-node-es |
 | get-nonce 1.0.1 | MIT | https://www.npmjs.com/package/get-nonce |
-| lucide-react 1.94.0 | ISC | https://www.npmjs.com/package/lucide-react |
+| lucide-react 1.96.0 | ISC | https://www.npmjs.com/package/lucide-react |
 | react 19.3.1 | MIT | https://www.npmjs.com/package/react |
 | react-dom 19.3.1 | MIT | https://www.npmjs.com/package/react-dom |
 | react-remove-scroll 2.7.2 | MIT | https://www.npmjs.com/package/react-remove-scroll |
@@ -1818,14 +1821,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### License texts: web interface (npm)
 
-#### @fontsource-variable/jetbrains-mono 5.3.1
+#### @fontsource-variable/jetbrains-mono 6.0.0
 
 ```text
-Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) JetBrainsMono-Italic[wght].ttf: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
-This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
+
+This license is copied below, and is also available with a FAQ at: https://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------
@@ -2092,6 +2095,32 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+#### @radix-ui/react-slot 1.5.4
+
+```text
+MIT License
+
+Copyright (c) 2022 WorkOS
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 #### @radix-ui/react-dismissable-layer 1.2.5
 
 ```text
@@ -2275,6 +2304,58 @@ SOFTWARE.
 ```
 
 #### @radix-ui/react-slot 1.5.4
+
+```text
+MIT License
+
+Copyright (c) 2022 WorkOS
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+#### @radix-ui/react-slot 1.5.6
+
+```text
+MIT License
+
+Copyright (c) 2022 WorkOS
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+#### @radix-ui/utils 0.0.8
 
 ```text
 MIT License
@@ -2719,7 +2800,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### lucide-react 1.94.0
+#### lucide-react 1.96.0
 
 ```text
 ISC License
